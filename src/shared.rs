@@ -1,0 +1,51 @@
+use crate::settings::Settings;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, RwLock};
+use std::time::Instant;
+
+pub struct PeerInfo {
+    pub name: String,
+    pub addr: std::net::SocketAddr,
+    pub last_seen: Instant,
+    pub last_sync: Option<Instant>,
+    pub last_result: String,
+}
+
+#[derive(Default)]
+pub struct Status {
+    pub peers: HashMap<String, PeerInfo>,
+    pub sync_msg: String,
+    pub backup_msg: String,
+    pub at_home: Option<bool>,
+    pub rig: Option<(f64, String)>,
+    pub rig_msg: String,
+}
+
+pub struct Shared {
+    pub settings: RwLock<Settings>,
+    pub status: Mutex<Status>,
+    /// Incrémenté quand des QSO arrivent d'un autre PC : l'interface recharge la liste
+    pub data_version: AtomicU64,
+    /// Positionné par l'interface après une saisie : déclenche une synchro immédiate
+    pub local_change: AtomicBool,
+    pub sync_now: AtomicBool,
+    pub backup_now: AtomicBool,
+    pub ctx: eframe::egui::Context,
+    pub db_path: std::path::PathBuf,
+}
+
+impl Shared {
+    pub fn settings(&self) -> Settings {
+        self.settings.read().unwrap().clone()
+    }
+    pub fn notify_data(&self) {
+        self.data_version.fetch_add(1, Ordering::SeqCst);
+        self.ctx.request_repaint();
+    }
+    pub fn status<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
+        let r = f(&mut self.status.lock().unwrap());
+        self.ctx.request_repaint();
+        r
+    }
+}

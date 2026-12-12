@@ -1,0 +1,110 @@
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// Identifiant unique de cette installation (généré au premier lancement)
+    pub device_id: String,
+    pub device_name: String,
+    /// Profil de station actif sur ce PC (fixe, portable, étranger...)
+    pub active_profile: String,
+
+    // Synchronisation réseau local
+    pub sync_enabled: bool,
+    /// Clé partagée : doit être identique sur tous les PC à synchroniser
+    pub sync_key: String,
+    pub sync_port: u16,
+    pub sync_interval_s: u64,
+
+    // Sauvegarde Nextcloud
+    pub nc_enabled: bool,
+    /// ex : https://cloud.example.fr  (ou http://192.168.1.10/nextcloud)
+    pub nc_url: String,
+    pub nc_user: String,
+    /// Mot de passe d'application Nextcloud (Paramètres > Sécurité > Appareils)
+    pub nc_password: String,
+    pub nc_folder: String,
+    /// SSID Wi-Fi du domicile, séparés par des virgules (vide = serveur joignable suffit)
+    pub home_ssids: String,
+    pub nc_interval_min: u64,
+    pub nc_keep: usize,
+
+    // Contrôle du poste (Hamlib rigctld)
+    pub rig_enabled: bool,
+    pub rig_host: String,
+    pub rig_port: u16,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            device_id: uuid::Uuid::new_v4().to_string(),
+            device_name: hostname(),
+            active_profile: String::new(),
+            sync_enabled: true,
+            sync_key: String::new(),
+            sync_port: 47821,
+            sync_interval_s: 60,
+            nc_enabled: false,
+            nc_url: String::new(),
+            nc_user: String::new(),
+            nc_password: String::new(),
+            nc_folder: "OndeLog".into(),
+            home_ssids: String::new(),
+            nc_interval_min: 30,
+            nc_keep: 30,
+            rig_enabled: false,
+            rig_host: "127.0.0.1".into(),
+            rig_port: 4532,
+        }
+    }
+}
+
+pub fn hostname() -> String {
+    std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .ok()
+        .or_else(|| std::fs::read_to_string("/etc/hostname").ok().map(|s| s.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "PC".into())
+}
+
+pub fn data_dir() -> PathBuf {
+    // Mode portable : un dossier "data" à côté de l'exécutable est prioritaire
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let p = dir.join("data");
+            if p.is_dir() {
+                return p;
+            }
+        }
+    }
+    let dir = directories::ProjectDirs::from("fr", "OndeLog", "OndeLog")
+        .map(|d| d.data_dir().to_path_buf())
+        .unwrap_or_else(|| PathBuf::from("ondelog-data"));
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+impl Settings {
+    fn path() -> PathBuf {
+        data_dir().join("settings.json")
+    }
+    pub fn load() -> Settings {
+        let s: Settings = std::fs::read_to_string(Self::path())
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        s.save();
+        s
+    }
+    pub fn save(&self) {
+        if let Ok(t) = serde_json::to_string_pretty(self) {
+            let tmp = Self::path().with_extension("tmp");
+            if std::fs::write(&tmp, t).is_ok() {
+                let _ = std::fs::rename(tmp, Self::path());
+            }
+        }
+    }
+}

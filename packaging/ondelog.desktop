@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OndeLog
+Comment=Carnet de trafic radioamateur
+Exec=ondelog
+Icon=ondelog
+Terminal=false
+Categories=HamRadio;Utility;
