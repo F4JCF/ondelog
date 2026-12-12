@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Outils (zig pour viser glibc 2.31 : Linux Mint 20 et suivants)
+      - name: "Outils (zig pour viser glibc 2.31, Linux Mint 20 et suivants)"
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q libasound2-dev pkg-config xvfb
