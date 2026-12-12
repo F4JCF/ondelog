@@ -44,7 +44,8 @@ pub fn default_rst(mode: &str) -> &'static str {
 /// Convertit un mode Hamlib en mode ADIF
 pub fn hamlib_mode(m: &str) -> &'static str {
     match m {
-        "USB" | "LSB" | "PKTUSB" | "PKTLSB" => "SSB",
+        "USB" | "LSB" => "SSB",
+        "PKTUSB" | "PKTLSB" => "FT8",
         "CW" | "CWR" => "CW",
         "FM" | "WFM" | "PKTFM" => "FM",
         "AM" | "PKTAM" => "AM",

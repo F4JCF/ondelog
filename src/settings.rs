@@ -30,8 +30,32 @@ pub struct Settings {
     pub nc_interval_min: u64,
     pub nc_keep: usize,
 
-    // Contrôle du poste (Hamlib rigctld)
+    // Contrôle du poste : "none", "cat" (port série natif) ou "rigctld" (Hamlib)
     pub rig_enabled: bool,
+    pub rig_backend: String,
+    pub cat_model: String,
+    pub cat_port: String,
+    pub cat_baud: u32,
+    pub cat_civ: u8,
+    pub cat_dtr: bool,
+    pub cat_rts: bool,
+
+    // Recherche d'indicatifs
+    pub lookup_enabled: bool,
+    /// Ordre d'interrogation, ex. ["qrz", "hamqth", "qrzcq"]
+    pub lookup_order: Vec<String>,
+    pub qrz_user: String,
+    pub qrz_password: String,
+    pub hamqth_user: String,
+    pub hamqth_password: String,
+    pub qrzcq_user: String,
+    pub qrzcq_password: String,
+
+    // Waterfall (entrée audio)
+    pub wf_enabled: bool,
+    pub wf_device: String,
+    pub wf_max_hz: f32,
+    pub show_station_panel: bool,
     pub rig_host: String,
     pub rig_port: u16,
 }
@@ -55,6 +79,25 @@ impl Default for Settings {
             nc_interval_min: 30,
             nc_keep: 30,
             rig_enabled: false,
+            rig_backend: "none".into(),
+            cat_model: "ic7300".into(),
+            cat_port: if cfg!(windows) { "COM3".into() } else { "/dev/ttyUSB0".into() },
+            cat_baud: 19200,
+            cat_civ: 0x94,
+            cat_dtr: false,
+            cat_rts: false,
+            lookup_enabled: true,
+            lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],
+            qrz_user: String::new(),
+            qrz_password: String::new(),
+            hamqth_user: String::new(),
+            hamqth_password: String::new(),
+            qrzcq_user: String::new(),
+            qrzcq_password: String::new(),
+            wf_enabled: false,
+            wf_device: String::new(),
+            wf_max_hz: 3000.0,
+            show_station_panel: true,
             rig_host: "127.0.0.1".into(),
             rig_port: 4532,
         }
@@ -96,6 +139,11 @@ impl Settings {
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
+        let mut s = s;
+        if s.rig_enabled && s.rig_backend == "none" {
+            s.rig_backend = "rigctld".into(); // reprise des réglages de la version 0.1
+            s.rig_enabled = false;
+        }
         s.save();
         s
     }

@@ -1,0 +1,501 @@
+//! Contrôle du poste (CAT) : lecture fréquence, mode, S-mètre, ROS (SWR) et émission.
+//!
+//! Protocoles natifs par port série : Icom CI-V, Kenwood / Elecraft, Yaesu (CAT texte récent)
+//! et Yaesu FT-817/818/857/897 (CAT binaire 5 octets). Hamlib rigctld reste disponible en option.
+
+use crate::shared::Shared;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct RigState {
+    pub freq: f64,
+    /// Mode dans la notation Hamlib : USB, LSB, CW, CWR, FM, AM, RTTY, PKTUSB…
+    pub mode: String,
+    /// Niveau du signal en dB par rapport à S9 (S0 = -54, S9 = 0, S9+60 = 60)
+    pub smeter: Option<f32>,
+    pub swr: Option<f32>,
+    pub tx: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Proto {
+    Icom,
+    Kenwood,
+    Elecraft,
+    YaesuNew,
+    YaesuOld,
+}
+
+pub struct Model {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub proto: Proto,
+    pub baud: u32,
+    pub civ: u8,
+}
+
+macro_rules! m {
+    ($id:expr, $n:expr, $p:ident, $b:expr, $c:expr) => {
+        Model { id: $id, name: $n, proto: Proto::$p, baud: $b, civ: $c }
+    };
+}
+
+pub const MODELS: &[Model] = &[
+    m!("ic705", "Icom IC-705", Icom, 19200, 0xA4),
+    m!("ic7300", "Icom IC-7300", Icom, 19200, 0x94),
+    m!("ic7610", "Icom IC-7610", Icom, 19200, 0x98),
+    m!("ic9700", "Icom IC-9700", Icom, 19200, 0xA2),
+    m!("ic905", "Icom IC-905", Icom, 19200, 0xAC),
+    m!("ic7100", "Icom IC-7100", Icom, 19200, 0x88),
+    m!("ic7000", "Icom IC-7000", Icom, 19200, 0x70),
+    m!("ic7851", "Icom IC-7851", Icom, 19200, 0x8E),
+    m!("ic7600", "Icom IC-7600", Icom, 19200, 0x7A),
+    m!("ic746", "Icom IC-746 / 746PRO", Icom, 9600, 0x66),
+    m!("ic706", "Icom IC-706MkIIG", Icom, 9600, 0x58),
+    m!("ic718", "Icom IC-718", Icom, 9600, 0x5E),
+    m!("xiegu", "Xiegu G90 / X6100 / X5105 (CI-V)", Icom, 19200, 0x70),
+    m!("icom", "Autre Icom (adresse CI-V à régler)", Icom, 19200, 0x94),
+    m!("ftdx101", "Yaesu FTDX101D / MP", YaesuNew, 38400, 0),
+    m!("ftdx10", "Yaesu FTDX10", YaesuNew, 38400, 0),
+    m!("ft710", "Yaesu FT-710", YaesuNew, 38400, 0),
+    m!("ft991", "Yaesu FT-991 / 991A", YaesuNew, 38400, 0),
+    m!("ft891", "Yaesu FT-891", YaesuNew, 38400, 0),
+    m!("ftdx3000", "Yaesu FTDX3000 / 1200 / 5000", YaesuNew, 38400, 0),
+    m!("ft950", "Yaesu FT-950 / FT-2000", YaesuNew, 38400, 0),
+    m!("ft817", "Yaesu FT-817 / 818", YaesuOld, 9600, 0),
+    m!("ft857", "Yaesu FT-857 / 897", YaesuOld, 9600, 0),
+    m!("ts890", "Kenwood TS-890S", Kenwood, 115200, 0),
+    m!("ts990", "Kenwood TS-990S", Kenwood, 115200, 0),
+    m!("ts590", "Kenwood TS-590S / SG", Kenwood, 115200, 0),
+    m!("ts480", "Kenwood TS-480", Kenwood, 57600, 0),
+    m!("ts2000", "Kenwood TS-2000", Kenwood, 57600, 0),
+    m!("k3", "Elecraft K3 / K3S / K4", Elecraft, 38400, 0),
+    m!("kx3", "Elecraft KX2 / KX3", Elecraft, 38400, 0),
+];
+
+pub fn model(id: &str) -> &'static Model {
+    MODELS.iter().find(|m| m.id == id).unwrap_or(&MODELS[1])
+}
+
+pub fn list_ports() -> Vec<String> {
+    serialport::available_ports()
+        .map(|v| v.into_iter().map(|p| p.port_name).collect())
+        .unwrap_or_default()
+}
+
+// ------------------------------------------------------------------ conversions
+
+fn bcd(b: u8) -> u32 {
+    ((b >> 4) * 10 + (b & 0x0F)) as u32
+}
+
+/// Fréquence Icom : 5 octets BCD, poids faible en premier, en Hz
+pub fn icom_freq(d: &[u8]) -> f64 {
+    let mut f = 0u64;
+    for (i, b) in d.iter().take(5).enumerate() {
+        f += bcd(*b) as u64 * 100u64.pow(i as u32);
+    }
+    f as f64
+}
+
+/// Valeur de mesure Icom : 2 octets BCD "0120" -> 120
+pub fn icom_level(d: &[u8]) -> Option<u32> {
+    (d.len() >= 2).then(|| bcd(d[0]) * 100 + bcd(d[1]))
+}
+
+/// S-mètre sur échelle 0..=255 (S9 = s9) vers dB/S9
+pub fn smeter_db(v: f32, s9: f32, max: f32) -> f32 {
+    if v <= s9 {
+        -54.0 + v * 54.0 / s9
+    } else {
+        (v - s9) * 60.0 / (max - s9)
+    }
+}
+
+/// ROS sur échelle Icom 0..=255 : 0 = 1.0, 48 = 1.5, 80 = 2.0, 120 = 3.0
+pub fn icom_swr(v: f32) -> f32 {
+    let pts = [(0.0, 1.0), (48.0, 1.5), (80.0, 2.0), (120.0, 3.0), (255.0, 6.0)];
+    for w in pts.windows(2) {
+        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+        if v <= x1 {
+            return y0 + (v - x0) * (y1 - y0) / (x1 - x0);
+        }
+    }
+    6.0
+}
+
+fn icom_mode(m: u8, data: bool) -> String {
+    let base = match m {
+        0x00 => "LSB",
+        0x01 => "USB",
+        0x02 => "AM",
+        0x03 => "CW",
+        0x04 => "RTTY",
+        0x05 => "FM",
+        0x06 => "WFM",
+        0x07 => "CWR",
+        0x08 => "RTTYR",
+        0x17 => "DV",
+        _ => "USB",
+    };
+    if data && matches!(base, "USB" | "LSB" | "FM" | "AM") {
+        format!("PKT{base}")
+    } else {
+        base.into()
+    }
+}
+
+fn kenwood_mode(c: char) -> &'static str {
+    match c {
+        '1' => "LSB",
+        '2' => "USB",
+        '3' => "CW",
+        '4' => "FM",
+        '5' => "AM",
+        '6' => "RTTY",
+        '7' => "CWR",
+        '9' => "RTTYR",
+        _ => "USB",
+    }
+}
+
+fn yaesu_mode(c: char) -> &'static str {
+    match c {
+        '1' => "LSB",
+        '2' => "USB",
+        '3' => "CW",
+        '4' | 'B' => "FM",
+        '5' | 'D' => "AM",
+        '6' => "RTTY",
+        '7' => "CWR",
+        '8' => "PKTLSB",
+        '9' => "RTTYR",
+        'A' => "PKTFM",
+        'C' => "PKTUSB",
+        'E' => "FM",
+        _ => "USB",
+    }
+}
+
+fn digits(s: &str) -> Option<f64> {
+    let d: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
+    d.parse().ok()
+}
+
+// ------------------------------------------------------------------ pilotes série
+
+struct Serial {
+    port: Box<dyn serialport::SerialPort>,
+    proto: Proto,
+    civ: u8,
+}
+
+impl Serial {
+    fn open(sh: &Shared) -> Result<Serial, String> {
+        let cfg = sh.settings();
+        let m = model(&cfg.cat_model);
+        let mut port = serialport::new(cfg.cat_port.trim(), cfg.cat_baud)
+            .timeout(Duration::from_millis(300))
+            .data_bits(serialport::DataBits::Eight)
+            .stop_bits(if m.proto == Proto::YaesuOld { serialport::StopBits::Two } else { serialport::StopBits::One })
+            .parity(serialport::Parity::None)
+            .flow_control(serialport::FlowControl::None)
+            .open()
+            .map_err(|e| e.to_string())?;
+        // Certaines interfaces passent en émission si RTS/DTR sont actifs : on les force selon les réglages
+        let _ = port.write_request_to_send(cfg.cat_rts);
+        let _ = port.write_data_terminal_ready(cfg.cat_dtr);
+        let _ = port.clear(serialport::ClearBuffer::All);
+        Ok(Serial { port, proto: m.proto, civ: cfg.cat_civ })
+    }
+
+    // ---- Icom CI-V
+    fn civ(&mut self, cmd: &[u8]) -> std::io::Result<Vec<u8>> {
+        let mut frame = vec![0xFE, 0xFE, self.civ, 0xE0];
+        frame.extend_from_slice(cmd);
+        frame.push(0xFD);
+        let _ = self.port.clear(serialport::ClearBuffer::Input);
+        self.port.write_all(&frame)?;
+        let deadline = Instant::now() + Duration::from_millis(400);
+        let mut buf = vec![];
+        let mut b = [0u8; 1];
+        while Instant::now() < deadline {
+            match self.port.read(&mut b) {
+                Ok(1) => {
+                    buf.push(b[0]);
+                    if b[0] == 0xFD {
+                        // trame complète : FE FE dest src cmd ... FD
+                        let start = buf.windows(2).position(|w| w == [0xFE, 0xFE]);
+                        if let Some(s) = start {
+                            let f = &buf[s..];
+                            if f.len() >= 6 && f[3] == self.civ && (f[2] == 0xE0 || f[2] == 0x00) {
+                                if f[4] == 0xFA {
+                                    return Err(std::io::Error::other("NG"));
+                                }
+                                if f[4] == cmd[0] {
+                                    let skip = 5 + if cmd.len() > 1 && matches!(cmd[0], 0x15 | 0x1A | 0x1C) { cmd.len() - 1 } else { 0 };
+                                    return Ok(f[skip.min(f.len() - 1)..f.len() - 1].to_vec());
+                                }
+                            }
+                        }
+                        buf.clear(); // écho de notre propre trame ou autre trame : on ignore
+                    }
+                }
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::TimedOut => break,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "pas de réponse du poste"))
+    }
+
+    // ---- Kenwood / Yaesu texte
+    fn ask(&mut self, cmd: &str) -> std::io::Result<String> {
+        let _ = self.port.clear(serialport::ClearBuffer::Input);
+        self.port.write_all(cmd.as_bytes())?;
+        let prefix = &cmd[..2];
+        let deadline = Instant::now() + Duration::from_millis(400);
+        let mut s = String::new();
+        let mut b = [0u8; 1];
+        while Instant::now() < deadline {
+            match self.port.read(&mut b) {
+                Ok(1) => {
+                    if b[0] == b';' {
+                        if s.starts_with(prefix) {
+                            return Ok(s);
+                        }
+                        if s == "?" || s == "E" || s == "O" {
+                            return Err(std::io::Error::other("commande refusée"));
+                        }
+                        s.clear();
+                    } else {
+                        s.push(b[0] as char);
+                    }
+                }
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::TimedOut => break,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "pas de réponse du poste"))
+    }
+
+    // ---- Yaesu binaire 5 octets
+    fn bin(&mut self, cmd: u8, n: usize) -> std::io::Result<Vec<u8>> {
+        let _ = self.port.clear(serialport::ClearBuffer::Input);
+        self.port.write_all(&[0, 0, 0, 0, cmd])?;
+        let mut out = vec![0u8; n];
+        self.port.read_exact(&mut out)?;
+        Ok(out)
+    }
+
+    fn poll(&mut self, prev: &RigState, tick: u64) -> std::io::Result<RigState> {
+        let mut st = prev.clone();
+        match self.proto {
+            Proto::Icom => {
+                st.freq = icom_freq(&self.civ(&[0x03])?) / 1e6;
+                if tick % 4 == 0 {
+                    let m = self.civ(&[0x04])?;
+                    let data = self.civ(&[0x1A, 0x06]).map(|d| d.first().copied().unwrap_or(0) != 0).unwrap_or(false);
+                    st.mode = icom_mode(m.first().copied().unwrap_or(1), data);
+                }
+                st.tx = self.civ(&[0x1C, 0x00]).map(|d| d.first().copied().unwrap_or(0) == 1).unwrap_or(false);
+                st.smeter = self.civ(&[0x15, 0x02]).ok().and_then(|d| icom_level(&d)).map(|v| smeter_db(v as f32, 120.0, 241.0));
+                st.swr = if st.tx {
+                    self.civ(&[0x15, 0x12]).ok().and_then(|d| icom_level(&d)).map(|v| icom_swr(v as f32))
+                } else {
+                    Some(1.0)
+                };
+            }
+            Proto::Kenwood | Proto::Elecraft => {
+                st.freq = digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6;
+                if tick % 4 == 0 {
+                    let md = self.ask("MD;")?;
+                    let mut mode = kenwood_mode(md.chars().nth(2).unwrap_or('2')).to_string();
+                    let data = if self.proto == Proto::Kenwood {
+                        self.ask("DA;").map(|s| s.ends_with('1')).unwrap_or(false)
+                    } else {
+                        self.ask("DT;").map(|s| !s.ends_with('0')).unwrap_or(false)
+                    };
+                    if data && (mode == "USB" || mode == "LSB") {
+                        mode = format!("PKT{mode}");
+                    }
+                    st.mode = mode;
+                }
+                st.tx = self.ask("IF;").map(|s| s.chars().nth(28) == Some('1')).unwrap_or(false);
+                let (cmd, max) = if self.proto == Proto::Kenwood { ("SM0;", 30.0) } else { ("SM;", 21.0) };
+                st.smeter = self.ask(cmd).ok().and_then(|s| digits(&s[2..])).map(|v| smeter_db(v as f32, max / 2.0, max));
+                st.swr = if st.tx {
+                    self.ask("RM;").ok().and_then(|s| s.strip_prefix("RM1").and_then(digits)).map(|v| 1.0 + v as f32 / 10.0)
+                } else {
+                    Some(1.0)
+                };
+            }
+            Proto::YaesuNew => {
+                st.freq = digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6;
+                if tick % 4 == 0 {
+                    let md = self.ask("MD0;")?;
+                    st.mode = yaesu_mode(md.chars().nth(3).unwrap_or('2')).to_string();
+                }
+                st.tx = self.ask("TX;").map(|s| !s.ends_with('0')).unwrap_or(false);
+                st.smeter = self.ask("SM0;").ok().and_then(|s| digits(&s[3..])).map(|v| smeter_db(v as f32, 128.0, 255.0));
+                st.swr = if st.tx {
+                    self.ask("RM6;").ok().and_then(|s| digits(&s[3..])).map(|v| icom_swr(v as f32 * 0.94))
+                } else {
+                    Some(1.0)
+                };
+            }
+            Proto::YaesuOld => {
+                let d = self.bin(0x03, 5)?;
+                let f = bcd(d[0]) as u64 * 1_000_000 + bcd(d[1]) as u64 * 10_000 + bcd(d[2]) as u64 * 100 + bcd(d[3]) as u64;
+                st.freq = f as f64 * 10.0 / 1e6;
+                st.mode = match d[4] {
+                    0x00 => "LSB",
+                    0x01 => "USB",
+                    0x02 => "CW",
+                    0x03 => "CWR",
+                    0x04 => "AM",
+                    0x06 | 0x08 | 0x88 => "FM",
+                    0x0A => "PKTUSB",
+                    0x0C => "PKTFM",
+                    _ => "USB",
+                }
+                .into();
+                if let Ok(t) = self.bin(0xF7, 1) {
+                    st.tx = t[0] & 0x80 == 0 && t[0] != 0xFF;
+                }
+                if !st.tx {
+                    if let Ok(r) = self.bin(0xE7, 1) {
+                        let s = (r[0] & 0x0F) as f32; // 0..15 : S0..S9 puis +10..+60
+                        st.smeter = Some(if s <= 9.0 { -54.0 + s * 6.0 } else { (s - 9.0) * 10.0 });
+                    }
+                }
+                st.swr = None;
+            }
+        }
+        Ok(st)
+    }
+}
+
+// ------------------------------------------------------------------ rigctld (Hamlib)
+
+struct Rigctld {
+    r: BufReader<TcpStream>,
+    w: TcpStream,
+}
+
+impl Rigctld {
+    fn open(sh: &Shared) -> Result<Rigctld, String> {
+        let cfg = sh.settings();
+        let addr = format!("{}:{}", cfg.rig_host.trim(), cfg.rig_port);
+        let a = std::net::ToSocketAddrs::to_socket_addrs(&addr)
+            .map_err(|e| e.to_string())?
+            .next()
+            .ok_or("adresse invalide")?;
+        let s = TcpStream::connect_timeout(&a, Duration::from_secs(2)).map_err(|e| e.to_string())?;
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        Ok(Rigctld { w: s.try_clone().map_err(|e| e.to_string())?, r: BufReader::new(s) })
+    }
+    fn q(&mut self, cmd: &str, lines: usize) -> std::io::Result<Vec<String>> {
+        self.w.write_all(format!("{cmd}\n").as_bytes())?;
+        let mut out = vec![];
+        for _ in 0..lines {
+            let mut l = String::new();
+            self.r.read_line(&mut l)?;
+            out.push(l.trim().to_string());
+        }
+        Ok(out)
+    }
+    fn poll(&mut self, prev: &RigState) -> std::io::Result<RigState> {
+        let mut st = prev.clone();
+        st.freq = self.q("f", 1)?[0].parse::<f64>().unwrap_or(0.0) / 1e6;
+        st.mode = self.q("m", 2)?[0].clone();
+        st.tx = self.q("t", 1).map(|v| v[0] == "1").unwrap_or(false);
+        st.smeter = self.q("l STRENGTH", 1).ok().and_then(|v| v[0].parse().ok());
+        st.swr = self.q("l SWR", 1).ok().and_then(|v| v[0].parse().ok());
+        Ok(st)
+    }
+}
+
+pub fn start(sh: Arc<Shared>) {
+    std::thread::spawn(move || loop {
+        let cfg = sh.settings();
+        let backend = cfg.rig_backend.clone();
+        let sig = (cfg.rig_backend.clone(), cfg.cat_port.clone(), cfg.cat_baud, cfg.cat_model.clone(), cfg.cat_civ, cfg.cat_dtr, cfg.cat_rts, cfg.rig_host.clone(), cfg.rig_port);
+        if backend == "none" {
+            sh.status.lock().unwrap().rig = None;
+            std::thread::sleep(Duration::from_millis(500));
+            continue;
+        }
+        enum B {
+            S(Serial),
+            R(Rigctld),
+        }
+        let opened = if backend == "cat" { Serial::open(&sh).map(B::S) } else { Rigctld::open(&sh).map(B::R) };
+        let mut dev = match opened {
+            Ok(d) => d,
+            Err(e) => {
+                sh.status(|st| {
+                    st.rig = None;
+                    st.rig_msg = format!("Poste non connecté : {e}");
+                });
+                std::thread::sleep(Duration::from_secs(3));
+                continue;
+            }
+        };
+        sh.status(|st| st.rig_msg = "Poste connecté".into());
+        let mut state = RigState { mode: "USB".into(), ..Default::default() };
+        let mut tick = 0u64;
+        let mut fails = 0;
+        loop {
+            let c = sh.settings();
+            if (c.rig_backend.clone(), c.cat_port.clone(), c.cat_baud, c.cat_model.clone(), c.cat_civ, c.cat_dtr, c.cat_rts, c.rig_host.clone(), c.rig_port) != sig {
+                break; // réglages modifiés : on rouvre
+            }
+            let r = match &mut dev {
+                B::S(s) => s.poll(&state, tick),
+                B::R(r) => r.poll(&state),
+            };
+            match r {
+                Ok(new) => {
+                    fails = 0;
+                    if tick == 0 || new != state {
+                        state = new;
+                        sh.status.lock().unwrap().rig = Some(state.clone());
+                        sh.ctx.request_repaint();
+                    }
+                }
+                Err(e) => {
+                    fails += 1;
+                    if fails >= 3 {
+                        sh.status(|st| st.rig_msg = format!("Poste muet : {e}"));
+                        break;
+                    }
+                }
+            }
+            tick += 1;
+            std::thread::sleep(Duration::from_millis(120));
+        }
+        sh.status(|st| st.rig = None);
+        std::thread::sleep(Duration::from_secs(1));
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn conversions() {
+        // 14.074.000 Hz -> 00 40 07 14 00
+        assert_eq!(icom_freq(&[0x00, 0x40, 0x07, 0x14, 0x00]), 14_074_000.0);
+        assert_eq!(icom_level(&[0x01, 0x20]), Some(120));
+        assert!((smeter_db(120.0, 120.0, 241.0)).abs() < 0.01);
+        assert!((smeter_db(0.0, 120.0, 241.0) + 54.0).abs() < 0.01);
+        assert!((icom_swr(80.0) - 2.0).abs() < 0.01);
+        assert_eq!(digits("00014074000"), Some(14074000.0));
+        assert_eq!(yaesu_mode('C'), "PKTUSB");
+    }
+}

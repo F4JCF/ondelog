@@ -19,7 +19,19 @@ sont sur le même réseau, et une sauvegarde part sur **Nextcloud** quand vous �
 - **Import / export ADIF** (ADIF 3), avec détection des doublons à l'import. En ligne de commande : `ondelog --import carnet.adi`
   (pratique pour reprendre le carnet d'un autre logiciel).
 - **Statistiques** par bande et par mode, QSL reçues.
-- **Lecture du poste** via Hamlib `rigctld` (fréquence et mode remplis automatiquement).
+- **Pays et drapeau** : le pays DXCC (339 entités), le continent et la zone CQ sont trouvés à partir de l'indicatif
+  (y compris `EA/F4XXX`, `F4XXX/P`) et affichés avec le drapeau à la saisie et dans la liste. Ils sont enregistrés dans
+  les champs ADIF `COUNTRY`, `DXCC`, `CONT`, `CQZ`.
+- **Recherche d'indicatif** : nom, prénom, QTH et locator remplis automatiquement pendant la saisie depuis
+  **QRZ.com**, **HamQTH.com** et **QRZCQ.com** (ordre réglable, le premier qui répond gagne).
+- **CAT direct** (sans logiciel supplémentaire) : Icom CI-V (IC-705, IC-7300, IC-7610, IC-9700, IC-905, IC-7100…),
+  Yaesu (FTDX101, FTDX10, FT-710, FT-991/A, FT-891, FT-817/818/857/897…), Kenwood (TS-890, TS-990, TS-590, TS-480, TS-2000),
+  Elecraft (K3/K4, KX2/KX3), Xiegu. Fréquence, mode, émission/réception lus en continu. Hamlib `rigctld` reste disponible
+  pour les autres postes.
+- **Vu-mètres** S-mètre et ROS (SWR) lus par CAT, avec affichage animé.
+- **Waterfall** de l'audio reçu (codec audio USB du poste ou carte son), graduations en fréquence réelle en USB.
+- **Interface moderne** : thème sombre, polices Inter et JetBrains Mono, panneau station (fréquence, vu-mètres, waterfall)
+  masquable dans le menu *Affichage*.
 - Tableau virtualisé : seules les lignes visibles sont dessinées, la liste reste fluide avec des dizaines de milliers de QSO.
 
 ## Synchronisation entre PC (réseau local)
@@ -50,7 +62,15 @@ Dès l'arrivée au domicile, s'il y a du nouveau depuis la dernière sauvegarde,
 complète de la base **SQLite** (`ondelog-<PC>-<date>.adi/.sqlite`), puis au plus toutes les 30 min tant que des QSO sont ajoutés.
 Seules les N dernières sauvegardes de chaque PC sont gardées (30 par défaut). Menu *Réseau → Sauvegarder maintenant* pour forcer.
 
-## Contrôle du poste (Hamlib)
+## Contrôle du poste (CAT)
+
+*Paramètres → Poste (CAT) → CAT direct* : choisir le modèle, le port (`COM3` sous Windows, `/dev/ttyUSB0` ou `/dev/ttyACM0`
+sous Linux) et la vitesse. Réglez la même vitesse dans le menu du poste ; sur Icom, désactivez *CI-V USB Echo Back*.
+Sous Linux, ajoutez votre utilisateur au groupe `dialout` une fois : `sudo usermod -aG dialout $USER` puis redémarrez la session.
+
+Le waterfall se règle dans *Paramètres → Waterfall* : choisissez l'entrée « USB Audio CODEC » du poste.
+
+### Hamlib (option)
 
 Installer Hamlib (`sudo apt install libhamlib-utils` sous Mint, ou l'archive Windows de hamlib.github.io) et lancer par exemple
 `rigctld -m 3073 -r /dev/ttyUSB0 -s 19200` (le numéro de modèle est donné par `rigctl -l`). Activer ensuite
@@ -58,7 +78,7 @@ Installer Hamlib (`sudo apt install libhamlib-utils` sous Mint, ou l'archive Win
 
 ## Installation
 
-- **Windows** : décompresser `OndeLog-windows-x64.zip` et lancer `OndeLog.exe` (aucune installation, aucune DLL requise).
+- **Windows** : télécharger `OndeLog.exe` (ou le .zip) et le lancer (aucune installation, aucune DLL requise).
   Windows SmartScreen peut avertir que l'éditeur est inconnu : *Informations complémentaires → Exécuter quand même*.
 - **Linux Mint** (20 et suivants) : décompresser `OndeLog-linux-x64.tar.gz`, puis `./install.sh`.
   OndeLog apparaît dans le menu.

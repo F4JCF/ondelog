@@ -18,7 +18,7 @@ pub struct Status {
     pub sync_msg: String,
     pub backup_msg: String,
     pub at_home: Option<bool>,
-    pub rig: Option<(f64, String)>,
+    pub rig: Option<crate::cat::RigState>,
     pub rig_msg: String,
 }
 

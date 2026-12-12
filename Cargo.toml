@@ -1,6 +1,6 @@
 [package]
 name = "ondelog"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "OndeLog - carnet de trafic radioamateur léger, synchronisé en réseau local et sauvegardé sur Nextcloud"
 license = "GPL-3.0-or-later"
@@ -22,6 +22,13 @@ rand = "0.8"
 directories = "5"
 base64 = "0.22"
 if-addrs = "0.13"
+serialport = { version = "4", default-features = false }
+cpal = "0.15"
+rustfft = "6"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+winresource = "0.1"
 
 [profile.release]
 opt-level = 3
