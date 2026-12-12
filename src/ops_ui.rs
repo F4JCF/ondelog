@@ -6,84 +6,44 @@ use crate::{refs, theme};
 use eframe::egui::{self, Color32, RichText};
 
 impl App {
-    /// Grande barre d'outils sous les menus
-    pub(crate) fn toolbar(&mut self, ctx: &egui::Context) {
-        let frame = egui::Frame::default().fill(Color32::from_rgb(11, 47, 92)).inner_margin(egui::Margin::symmetric(6, 4));
-        egui::TopBottomPanel::top("toolbar").frame(frame).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                let has_op = self.active_op().is_some();
-                let tool = |ui: &mut egui::Ui, icon: &str, label: &str, enabled: bool, hl: bool| -> bool {
-                    let (w, h) = (112.0, 58.0);
-                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::click());
-                    let resp = if enabled { resp } else { resp.on_hover_text("Choisissez d'abord une opération") };
-                    let p = ui.painter();
-                    if hl {
-                        p.rect(rect.shrink(1.0), 8.0, Color32::from_rgb(20, 90, 170), egui::Stroke::new(2.0_f32, Color32::from_rgb(73, 179, 255)), egui::StrokeKind::Inside);
-                    } else if resp.hovered() && enabled {
-                        p.rect(rect.shrink(1.0), 8.0, Color32::from_rgb(22, 79, 140), egui::Stroke::new(1.0_f32, Color32::from_rgb(79, 182, 255)), egui::StrokeKind::Inside);
-                    }
-                    let col = if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) };
-                    p.text(rect.center_top() + egui::vec2(0.0, 6.0), egui::Align2::CENTER_TOP, icon, egui::FontId::proportional(24.0), col);
-                    p.text(rect.center_bottom() - egui::vec2(0.0, 6.0), egui::Align2::CENTER_BOTTOM, label, egui::FontId::proportional(12.0), col);
-                    enabled && resp.clicked()
-                };
-                if tool(ui, "🏠", "Nouvelle opération", true, !has_op && self.ops.is_empty()) {
-                    self.new_operation(None);
+    /// Menu « Opération » (activations)
+    pub(crate) fn op_menu(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button("Opération", |ui| {
+            let cur = self.active_op().cloned();
+            if ui.button("Nouvelle opération…").clicked() {
+                ui.close_menu();
+                self.new_operation(None);
+            }
+            if ui.add_enabled(cur.is_some(), egui::Button::new("Dupliquer l'opération en cours…")).clicked() {
+                ui.close_menu();
+                self.new_operation(cur.clone());
+            }
+            if ui.add_enabled(cur.is_some(), egui::Button::new("Modifier l'opération en cours…")).clicked() {
+                ui.close_menu();
+                self.op_win = cur.clone();
+            }
+            if ui.add_enabled(cur.is_some(), egui::Button::new("Supprimer l'opération en cours…")).clicked() {
+                ui.close_menu();
+                self.confirm_delete_op = cur.as_ref().map(|o| o.uuid.clone());
+            }
+            ui.separator();
+            if ui.add_enabled(cur.is_some(), egui::Button::new("Exporter l'opération (ADIF)…")).clicked() {
+                ui.close_menu();
+                if let Some(o) = &cur {
+                    let list: Vec<_> = self.qsos.iter().filter(|q| ex(q, "APP_ONDELOG_OP") == o.uuid).cloned().collect();
+                    let name = format!("{}-{}.adi", o.refs.replace([',', '/', ' '], "_"), o.date.replace('-', ""));
+                    self.export_adif(list, &name);
                 }
-                if tool(ui, "📂", "Dupliquer", has_op, false) {
-                    let o = self.active_op().cloned();
-                    self.new_operation(o);
-                }
-                if tool(ui, "🗑", "Supprimer", has_op, false) {
-                    self.confirm_delete_op = self.active_op().map(|o| o.uuid.clone());
-                }
-                if tool(ui, "💾", "Exporter ADIF", true, false) {
-                    match self.active_op().cloned() {
-                        Some(o) => {
-                            let list: Vec<_> = self.qsos.iter().filter(|q| ex(q, "APP_ONDELOG_OP") == o.uuid).cloned().collect();
-                            let name = format!("{}-{}.adi", o.refs.replace([',', '/', ' '], "_"), o.date.replace('-', ""));
-                            self.export_adif(list, &name);
-                        }
-                        None => {
-                            let t = self.targets();
-                            self.export_adif(t, "ondelog-selection.adi");
-                        }
-                    }
-                }
-                if tool(ui, "✉", "Cartes QSL", true, false) {
-                    self.qsl_win = Some(crate::qsl::Designer::new(self.targets()));
-                }
-                if tool(ui, "🌐", "Données hors ligne", true, false) {
-                    self.offline_win = true;
-                }
-                if tool(ui, "⚙", "Réglages", true, false) {
-                    self.settings_win = Some(self.shared.settings());
-                }
-                if tool(ui, "❓", "Aide", true, false) {
-                    self.about_win = true;
-                }
-                // bandeau F4JCF à droite
-                let avail = ui.available_width();
-                if avail > 200.0 {
-                    let h = 58.0;
-                    let size = self.banner.size_vec2();
-                    let w = (h * size.x / size.y).min(avail - 4.0);
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let (rect, _) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::hover());
-                        let uv = egui::Rect::from_min_max(egui::pos2(1.0 - w / (h * size.x / size.y), 0.0), egui::pos2(1.0, 1.0));
-                        ui.painter().image(self.banner.id(), rect, uv, Color32::WHITE);
-                        let call = self.active_op().map(|o| o.station_callsign.clone()).filter(|c| !c.is_empty()).or_else(|| {
-                            self.active_profile().map(|p| p.station_callsign.clone())
-                        }).unwrap_or_default().to_uppercase();
-                        if !call.is_empty() {
-                            let pos = rect.right_center() - egui::vec2(70.0, 4.0);
-                            let font = egui::FontId::proportional(26.0);
-                            ui.painter().text(pos + egui::vec2(2.0, 2.0), egui::Align2::RIGHT_CENTER, &call, font.clone(), Color32::from_black_alpha(170));
-                            ui.painter().text(pos, egui::Align2::RIGHT_CENTER, &call, font, Color32::WHITE);
-                        }
-                    });
-                }
-            });
+            }
+            if cur.is_some() && ui.button("Revenir au trafic courant (sans opération)").clicked() {
+                ui.close_menu();
+                self.set_active_op("");
+            }
+            ui.separator();
+            if ui.button("Données hors ligne (POTA, SOTA, WWFF…)…").clicked() {
+                ui.close_menu();
+                self.offline_win = true;
+            }
         });
     }
 

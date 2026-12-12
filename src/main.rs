@@ -232,7 +232,6 @@ struct App {
     offline_win: bool,
     op_win: Option<db::Operation>,
     confirm_delete_op: Option<String>,
-    banner: egui::TextureHandle,
     freq_edit: Option<String>,
     side: egui::TextureHandle,
     lookup_requested: std::collections::HashSet<String>,
@@ -264,7 +263,6 @@ impl App {
             let size = [img.width() as usize, img.height() as usize];
             ctx.load_texture(name, egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
         };
-        let banner = tex("banner", include_bytes!("../assets/banner.jpg"));
         let side = tex("side", include_bytes!("../assets/side.jpg"));
         let shared = Arc::new(Shared {
             settings: RwLock::new(settings),
@@ -325,7 +323,6 @@ impl App {
             offline_win: false,
             op_win: None,
             confirm_delete_op: None,
-            banner,
             freq_edit: None,
             side,
             lookup_requested: Default::default(),
@@ -627,19 +624,12 @@ impl App {
                         let p = idx.map(|i| self.profiles[i].clone()).unwrap_or_default();
                         self.profiles_win = Some((idx, p));
                     }
-                    if ui.button("Nouvelle opération (activation)…").clicked() {
-                        ui.close_menu();
-                        self.new_operation(None);
-                    }
-                    if ui.button("Données hors ligne (POTA, SOTA, WWFF…)…").clicked() {
-                        ui.close_menu();
-                        self.offline_win = true;
-                    }
                     if ui.button("Statistiques…").clicked() {
                         ui.close_menu();
                         self.stats_win = true;
                     }
                 });
+                self.op_menu(ui);
                 ui.menu_button("QSL", |ui| {
                     let n = if self.selected.is_empty() { self.view.len() } else { self.selected.len() };
                     ui.label(RichText::new(format!(
@@ -732,6 +722,15 @@ impl App {
                     ui.label(RichText::new(format!("Version installée : {}", updater::VERSION)).small().color(theme::MUTED));
                 });
                 ui.menu_button("Aide", |ui| {
+                    if ui.button("Mode d'emploi (PDF)").clicked() {
+                        ui.close_menu();
+                        let path = settings::data_dir().join(format!("OndeLog-mode-emploi-{}.pdf", updater::VERSION));
+                        if !path.exists() {
+                            let _ = std::fs::write(&path, include_bytes!("../assets/manuel.pdf"));
+                        }
+                        qsl::open_file(&path);
+                    }
+                    ui.separator();
                     if ui.button("À propos et licences…").clicked() {
                         ui.close_menu();
                         self.about_win = true;
@@ -1548,13 +1547,17 @@ impl App {
                         if let Some(t) = &self.wf_tex {
                             let r = ui.add(egui::Image::new(egui::load::SizedTexture::new(t.id(), size)).corner_radius(6.0));
                             let p = ui.painter_at(r.rect);
-                            let step = if wf_max > 3500.0 { 1000.0 } else { 500.0 };
+                            // graduations espacées d'au moins 70 px
+                            let step = [250.0, 500.0, 1000.0, 2000.0, 5000.0]
+                                .into_iter()
+                                .find(|st| r.rect.width() * st / wf_max >= 70.0)
+                                .unwrap_or(5000.0);
                             let mut hz = step;
                             while hz < wf_max {
                                 let x = r.rect.left() + r.rect.width() * hz / wf_max;
                                 p.line_segment([egui::pos2(x, r.rect.top()), egui::pos2(x, r.rect.top() + 6.0)], egui::Stroke::new(1.0_f32, Color32::WHITE));
                                 let label = match &rig {
-                                    Some(rg) if rg.mode.contains("USB") || rg.mode == "USB" => format!("{:.3}", rg.freq * 1000.0 + hz as f64 / 1000.0),
+                                    Some(rg) if rg.mode.contains("USB") || rg.mode == "USB" => format!("{:.1}", rg.freq * 1000.0 + hz as f64 / 1000.0),
                                     _ => format!("{hz:.0}"),
                                 };
                                 p.text(egui::pos2(x, r.rect.top() + 8.0), egui::Align2::CENTER_TOP, label, egui::FontId::monospace(10.0), Color32::from_white_alpha(200));
@@ -2396,7 +2399,6 @@ impl eframe::App for App {
         }
         let cfg = self.shared.settings();
         self.menu(ctx);
-        self.toolbar(ctx);
         self.status_bar(ctx);
         self.op_header(ctx);
         if cfg.show_station_panel {

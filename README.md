@@ -30,7 +30,7 @@ sont sur le même réseau, et une sauvegarde part sur **Nextcloud** quand vous �
   pour les autres postes.
 - **Vu-mètres** S-mètre et ROS (SWR) lus par CAT, avec affichage animé.
 - **Waterfall** de l'audio reçu (codec audio USB du poste ou carte son), graduations en fréquence réelle en USB.
-- **Interface moderne** : thème sombre, polices Inter et JetBrains Mono, panneau station (fréquence, vu-mètres, waterfall)
+- **Interface moderne** : thème bleu nuit, polices Inter et JetBrains Mono, panneau station (fréquence, vu-mètres, waterfall)
   masquable dans le menu *Affichage*.
 - Tableau virtualisé : seules les lignes visibles sont dessinées, la liste reste fluide avec des dizaines de milliers de QSO.
 
@@ -79,7 +79,7 @@ Installer Hamlib (`sudo apt install libhamlib-utils` sous Mint, ou l'archive Win
 ## Opérations et programmes d'activation
 
 Une opération regroupe les QSO d'une activation (POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS, WCA).
-Barre d'outils › Nouvelle opération : programme, référence(s), indicatif (/P), locator, puissance. Tant qu'elle est active,
+Menu Opération › Nouvelle opération : programme, référence(s), indicatif (/P), locator, puissance. Tant qu'elle est active,
 chaque QSO enregistré reçoit les champs ADIF de l'activation ; le panneau de gauche montre le compteur de validation.
 Le champ « Réf. P2P » de la saisie note la référence de la station contactée.
 

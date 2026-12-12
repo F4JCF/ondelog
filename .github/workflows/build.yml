@@ -104,6 +104,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          cp assets/manuel.pdf art/OndeLog-mode-emploi.pdf
           files=$(find art -type f)
           echo "$files"
           if gh release view "v$VER" > /dev/null 2>&1; then

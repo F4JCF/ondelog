@@ -721,7 +721,7 @@ impl Designer {
                     ui.horizontal_wrapped(|ui| {
                         let n = cards.len();
                         let can = n > 0;
-                        if ui.add_enabled(can, theme::primary(&format!("Exporter en PDF à imprimer ({n} cartes)…"))).clicked() {
+                        if ui.add_enabled(can, theme::primary(&format!("Exporter en PDF à imprimer ({n} carte{})…", if n > 1 { "s" } else { "" }))).clicked() {
                             if let Some(p) = rfd::FileDialog::new().set_file_name("cartes-qsl.pdf").add_filter("PDF", &["pdf"]).save_file() {
                                 match export_pdf(&mut self.renderer, &self.tpl, &cards, prof, &p) {
                                     Ok(n) => {
