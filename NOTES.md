@@ -1,6 +1,11 @@
-Nouveautés de la 0.4.0 :
-- Nouvelle vignette « Horloge » à côté du waterfall : heure UTC, heure locale, locator du profil, données solaires (SFI, A, K, SN) et conditions de propagation 80-40 / 30-20 / 17-15 / 12-10 pour le jour ou la nuit à votre locator (source hamqsl.com, N0NBH, actualisée toutes les 30 minutes et gardée hors ligne).
-- Plan de bandes IARU Région 1 sous les modes, dans la vignette Fréquence : segments colorés, repère sur la fréquence (rouge en émission) et nature du segment, par exemple « 70cm — Tous modes (438,000 – 440,000 MHz) ».
-- Logo d'OndeLog dans la fenêtre « À propos ».
-- QSL › Créer des cartes QSL personnalisées : à partir du carnet (sélection ou vue) ou d'un fichier ADIF. Fond en dégradé ou photo, textes libres avec champs automatiques ({MYCALL}, {CALL}, {NAME}, {MYGRID}…), images ou logos, tableau des QSO (1 à 6 par carte, regroupés par indicatif). Les éléments se déplacent à la souris sur l'aperçu. Export PDF A4 prêt à imprimer (3 cartes par page) ou images PNG en 300 dpi, avec marquage automatique « QSL papier envoyée ». Le modèle est gardé, et peut être enregistré ou rouvert.
-- Correction : la recherche d'indicatif (QRZ.com, HamQTH, QRZCQ) remplace maintenant le nom, le QTH et le locator remplis par la recherche précédente quand l'indicatif change. Ce que vous tapez vous-même n'est jamais écrasé.
+Nouveautés de la 0.5.0 :
+- Nouveau visuel bleu nuit inspiré de JCF Portable : grande barre d'outils (Nouvelle opération, Dupliquer, Supprimer, Exporter ADIF, Cartes QSL, Données hors ligne, Réglages, Aide) et bandeau F4JCF avec l'indicatif utilisé.
+- Opérations (activations POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS, WCA) :
+  - une liste dans le panneau de gauche, avec le nombre de QSO et le seuil de validation (par exemple 7/10 pour POTA) ;
+  - un bandeau en haut pour l'opération en cours : titre, références, fréquence, mode, puissance, heure UTC et état du CAT ;
+  - les nouveaux QSO reçoivent l'indicatif (/P), le locator et les champs ADIF de l'activation (MY_SIG, MY_SIG_INFO, MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF…) ;
+  - « Exporter ADIF » sort le fichier de l'opération, prêt à envoyer ;
+  - les opérations se synchronisent entre vos PC comme les QSO.
+- Données hors ligne : téléchargez à la maison les listes POTA, WWFF, SOTA, GMA, WWBOTA et PARC (bouton « Tout télécharger »), elles servent ensuite sur le terrain sans réseau. DFCF, DMF, DPLF, IOTA, ARLHS et WCA : import d'un fichier CSV (référence ; nom ; latitude ; longitude) ou saisie à la main.
+- Nouveau champ « Réf. P2P » dans la saisie : la référence de la station contactée, avec suggestions et saisie abrégée (« fr2477 » devient FR-2477, « eu5 » devient EU-005).
+- PARC : la clé API personnelle se règle dans Paramètres › Recherche.

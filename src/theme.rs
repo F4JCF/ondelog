@@ -1,17 +1,18 @@
-//! Thème visuel : sombre, moderne, accent bleu ; polices Inter et JetBrains Mono.
+//! Thème visuel : bleu nuit (inspiré de JCF Portable), accent bleu vif et orange ; polices Inter et JetBrains Mono.
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle};
 use std::sync::Arc;
 
-pub const BG: Color32 = Color32::from_rgb(13, 17, 23);
-pub const PANEL: Color32 = Color32::from_rgb(18, 23, 30);
-pub const CARD: Color32 = Color32::from_rgb(24, 30, 39);
-pub const BORDER: Color32 = Color32::from_rgb(41, 49, 61);
-pub const TEXT: Color32 = Color32::from_rgb(222, 228, 236);
-pub const MUTED: Color32 = Color32::from_rgb(132, 145, 162);
-pub const ACCENT: Color32 = Color32::from_rgb(56, 139, 253);
+pub const BG: Color32 = Color32::from_rgb(5, 19, 42);
+pub const PANEL: Color32 = Color32::from_rgb(7, 26, 53);
+pub const CARD: Color32 = Color32::from_rgb(11, 40, 78);
+pub const BORDER: Color32 = Color32::from_rgb(31, 111, 194);
+pub const TEXT: Color32 = Color32::from_rgb(234, 244, 255);
+pub const MUTED: Color32 = Color32::from_rgb(160, 190, 225);
+pub const ACCENT: Color32 = Color32::from_rgb(29, 140, 240);
 pub const CYAN: Color32 = Color32::from_rgb(80, 220, 255);
 pub const GREEN: Color32 = Color32::from_rgb(63, 185, 80);
 pub const AMBER: Color32 = Color32::from_rgb(240, 175, 40);
+pub const ORANGE: Color32 = Color32::from_rgb(242, 140, 15);
 pub const RED: Color32 = Color32::from_rgb(248, 81, 73);
 
 pub fn apply(ctx: &egui::Context) {
@@ -41,27 +42,27 @@ pub fn apply(ctx: &egui::Context) {
         v.panel_fill = PANEL;
         v.window_fill = CARD;
         v.extreme_bg_color = BG;
-        v.faint_bg_color = Color32::from_rgb(21, 27, 35);
+        v.faint_bg_color = Color32::from_rgb(9, 33, 66);
         v.window_stroke = Stroke::new(1.0_f32, BORDER);
         v.window_corner_radius = egui::CornerRadius::same(10);
         v.menu_corner_radius = egui::CornerRadius::same(8);
-        v.selection.bg_fill = Color32::from_rgba_unmultiplied(56, 139, 253, 90);
+        v.selection.bg_fill = Color32::from_rgba_unmultiplied(29, 140, 240, 110);
         v.selection.stroke = Stroke::new(1.0_f32, ACCENT);
         v.hyperlink_color = ACCENT;
         let r = egui::CornerRadius::same(6);
         v.widgets.noninteractive.bg_fill = PANEL;
-        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(20, 66, 118));
         v.widgets.noninteractive.corner_radius = r;
-        v.widgets.inactive.bg_fill = Color32::from_rgb(33, 40, 51);
-        v.widgets.inactive.weak_bg_fill = Color32::from_rgb(33, 40, 51);
-        v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+        v.widgets.inactive.bg_fill = Color32::from_rgb(14, 52, 98);
+        v.widgets.inactive.weak_bg_fill = Color32::from_rgb(14, 52, 98);
+        v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(26, 79, 134));
         v.widgets.inactive.corner_radius = r;
-        v.widgets.hovered.bg_fill = Color32::from_rgb(45, 54, 68);
-        v.widgets.hovered.weak_bg_fill = Color32::from_rgb(45, 54, 68);
+        v.widgets.hovered.bg_fill = Color32::from_rgb(22, 79, 140);
+        v.widgets.hovered.weak_bg_fill = Color32::from_rgb(22, 79, 140);
         v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, ACCENT);
         v.widgets.hovered.corner_radius = r;
-        v.widgets.active.bg_fill = Color32::from_rgb(40, 90, 170);
-        v.widgets.active.weak_bg_fill = Color32::from_rgb(40, 90, 170);
+        v.widgets.active.bg_fill = Color32::from_rgb(29, 111, 196);
+        v.widgets.active.weak_bg_fill = Color32::from_rgb(29, 111, 196);
         v.widgets.active.corner_radius = r;
         v.widgets.open.corner_radius = r;
     });
@@ -77,7 +78,7 @@ pub fn card() -> egui::Frame {
 }
 
 pub fn primary(text: &str) -> egui::Button<'static> {
-    egui::Button::new(egui::RichText::new(text.to_string()).strong().color(Color32::WHITE)).fill(ACCENT)
+    egui::Button::new(egui::RichText::new(text.to_string()).strong().color(Color32::WHITE)).fill(ORANGE)
 }
 
 pub fn section(ui: &mut egui::Ui, text: &str) {

@@ -10,6 +10,8 @@ mod db;
 mod dxcc;
 mod lookup;
 mod qsl;
+mod ops_ui;
+mod refs;
 mod solar;
 mod theme;
 mod updater;
@@ -79,6 +81,7 @@ fn qsl_summary(q: &Qso, sent: bool) -> String {
 enum ViewFilter {
     All,
     ActiveProfile,
+    ActiveOperation,
     PaperToSend,
     PaperNotReceived,
     LotwNotSent,
@@ -87,9 +90,10 @@ enum ViewFilter {
 }
 
 impl ViewFilter {
-    const ALL: [ViewFilter; 7] = [
+    const ALL: [ViewFilter; 8] = [
         ViewFilter::All,
         ViewFilter::ActiveProfile,
+        ViewFilter::ActiveOperation,
         ViewFilter::PaperToSend,
         ViewFilter::PaperNotReceived,
         ViewFilter::LotwNotSent,
@@ -100,6 +104,7 @@ impl ViewFilter {
         match self {
             ViewFilter::All => "Tous les QSO",
             ViewFilter::ActiveProfile => "Profil actif uniquement",
+            ViewFilter::ActiveOperation => "Opération en cours",
             ViewFilter::PaperToSend => "QSL papier à envoyer (demandée / en file)",
             ViewFilter::PaperNotReceived => "QSL papier envoyée, non reçue",
             ViewFilter::LotwNotSent => "LoTW non envoyés",
@@ -107,10 +112,11 @@ impl ViewFilter {
             ViewFilter::ClublogNotSent => "Club Log non envoyés",
         }
     }
-    fn keep(self, q: &Qso, profile: &str) -> bool {
+    fn keep(self, q: &Qso, profile: &str, op: &str) -> bool {
         match self {
             ViewFilter::All => true,
             ViewFilter::ActiveProfile => ex(q, "APP_ONDELOG_PROFILE") == profile,
+            ViewFilter::ActiveOperation => !op.is_empty() && ex(q, "APP_ONDELOG_OP") == op,
             ViewFilter::PaperToSend => matches!(ex(q, "QSL_SENT"), "R" | "Q"),
             ViewFilter::PaperNotReceived => ex(q, "QSL_SENT") == "Y" && !matches!(ex(q, "QSL_RCVD"), "Y" | "V"),
             ViewFilter::LotwNotSent => !matches!(ex(q, "LOTW_QSL_SENT"), "Y" | "I"),
@@ -132,6 +138,9 @@ struct Form {
     auto_time: bool,
     editing: bool,
     focus_call: bool,
+    /// référence de la station contactée (point à point)
+    p2p_prog: String,
+    p2p_ref: String,
 }
 
 impl Form {
@@ -144,6 +153,8 @@ impl Form {
             auto_time: true,
             editing: false,
             focus_call: true,
+            p2p_prog: String::new(),
+            p2p_ref: String::new(),
         }
     }
     /// Prépare le QSO suivant en gardant fréquence, bande, mode et puissance
@@ -158,6 +169,7 @@ impl Form {
             ..Default::default()
         };
         self.q = keep;
+        self.p2p_ref.clear();
         self.auto_time = true;
         self.editing = false;
         self.focus_call = true;
@@ -170,6 +182,9 @@ impl Form {
         self.time = t.to_string();
         self.auto_time = false;
         self.editing = true;
+        let (p, r) = refs::their_ref(&q.extra).unwrap_or_default();
+        self.p2p_prog = p;
+        self.p2p_ref = r;
     }
 }
 
@@ -211,6 +226,14 @@ struct App {
     about_win: bool,
     logo: egui::TextureHandle,
     qsl_win: Option<qsl::Designer>,
+    ops: Vec<db::Operation>,
+    refdb: Option<refs::RefDb>,
+    refs_job: Arc<Mutex<refs::Job>>,
+    offline_win: bool,
+    op_win: Option<db::Operation>,
+    confirm_delete_op: Option<String>,
+    banner: egui::TextureHandle,
+    side: egui::TextureHandle,
     lookup_requested: std::collections::HashSet<String>,
     audio_cache: Vec<String>,
     // fenêtres
@@ -235,6 +258,13 @@ impl App {
             let size = [img.width() as usize, img.height() as usize];
             ctx.load_texture("logo", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
         };
+        let tex = |name: &str, bytes: &[u8]| {
+            let img = image::load_from_memory(bytes).expect("image").to_rgba8();
+            let size = [img.width() as usize, img.height() as usize];
+            ctx.load_texture(name, egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
+        };
+        let banner = tex("banner", include_bytes!("../assets/banner.jpg"));
+        let side = tex("side", include_bytes!("../assets/side.jpg"));
         let shared = Arc::new(Shared {
             settings: RwLock::new(settings),
             status: Mutex::new(Default::default()),
@@ -287,6 +317,14 @@ impl App {
             about_win: false,
             logo,
             qsl_win: None,
+            ops: vec![],
+            refdb: refs::RefDb::open().ok(),
+            refs_job: Default::default(),
+            offline_win: false,
+            op_win: None,
+            confirm_delete_op: None,
+            banner,
+            side,
             lookup_requested: Default::default(),
             audio_cache: vec![],
             settings_win: None,
@@ -310,12 +348,21 @@ impl App {
             app.set_active_profile(&name);
         }
         app.form.q.tx_pwr = app.active_profile().map(|p| p.tx_pwr.clone()).unwrap_or_default();
+        if let Some(o) = app.active_op() {
+            if !o.tx_pwr.is_empty() {
+                app.form.q.tx_pwr = o.tx_pwr.clone();
+            }
+            app.filter = ViewFilter::ActiveOperation;
+        } else if !app.shared.settings().active_op.is_empty() {
+            app.set_active_op("");
+        }
         app
     }
 
     fn reload(&mut self) {
         self.qsos = self.db.all_active();
         self.profiles = self.db.profiles(false);
+        self.ops = self.db.operations(false);
         self.view_key = None;
         self.dupe_cache.0 = "\u{0}".into();
         self.seen_version = self.shared.data_version.load(Ordering::SeqCst);
@@ -334,6 +381,32 @@ impl App {
         self.profiles.iter().find(|p| p.name == name)
     }
 
+    fn active_op(&self) -> Option<&db::Operation> {
+        let id = self.shared.settings().active_op;
+        if id.is_empty() {
+            return None;
+        }
+        self.ops.iter().find(|o| o.uuid == id)
+    }
+
+    fn set_active_op(&mut self, id: &str) {
+        let mut s = self.shared.settings.write().unwrap();
+        s.active_op = id.to_string();
+        s.save();
+        drop(s);
+        if let Some(o) = self.ops.iter().find(|o| o.uuid == id) {
+            if !o.tx_pwr.is_empty() {
+                self.form.q.tx_pwr = o.tx_pwr.clone();
+            }
+        }
+        self.filter = if id.is_empty() { ViewFilter::All } else { ViewFilter::ActiveOperation };
+        self.view_key = None;
+    }
+
+    fn op_count(&self, id: &str) -> usize {
+        self.qsos.iter().filter(|q| ex(q, "APP_ONDELOG_OP") == id).count()
+    }
+
     fn set_active_profile(&mut self, name: &str) {
         let mut s = self.shared.settings.write().unwrap();
         s.active_profile = name.to_string();
@@ -348,8 +421,9 @@ impl App {
     }
 
     fn refresh_view(&mut self) {
-        let profile = self.shared.settings().active_profile;
-        let key = (self.search.to_uppercase(), self.filter as u8, profile.clone(), self.qsos.len());
+        let cfg = self.shared.settings();
+        let (profile, op) = (cfg.active_profile, cfg.active_op);
+        let key = (self.search.to_uppercase(), self.filter as u8, format!("{profile}|{op}"), self.qsos.len());
         if self.view_key.as_ref() == Some(&key) {
             return;
         }
@@ -358,7 +432,7 @@ impl App {
             .qsos
             .iter()
             .enumerate()
-            .filter(|(_, q)| self.filter.keep(q, &profile))
+            .filter(|(_, q)| self.filter.keep(q, &profile, &op))
             .filter(|(_, q)| {
                 needle.is_empty()
                     || q.call.contains(&needle)
@@ -414,6 +488,31 @@ impl App {
         if !f.editing {
             if let Some(p) = self.active_profile() {
                 p.apply(&mut q);
+            }
+            if let Some(o) = self.active_op() {
+                o.apply(&mut q);
+                if !o.tx_pwr.is_empty() && q.tx_pwr.is_empty() {
+                    q.tx_pwr = o.tx_pwr.clone();
+                }
+            }
+        }
+        // référence point à point
+        for k in refs::THEIR_KEYS {
+            q.extra.remove(*k);
+        }
+        let p2p_prog = self.form.p2p_prog.clone();
+        if !p2p_prog.is_empty() && !self.form.p2p_ref.trim().is_empty() {
+            let full = match &self.refdb {
+                Some(db) => db.expand(&p2p_prog, &self.form.p2p_ref, ""),
+                None => (self.form.p2p_ref.trim().to_uppercase(), None),
+            };
+            for (k, v) in refs::their_fields(&p2p_prog, &full.0) {
+                q.extra.insert(k.to_string(), v);
+            }
+            if q.gridsquare.is_empty() {
+                if let Some(info) = full.1 {
+                    q.gridsquare = info.grid.to_uppercase();
+                }
             }
         }
         if let Some(e) = dxcc::lookup(&q.call) {
@@ -525,6 +624,14 @@ impl App {
                         let p = idx.map(|i| self.profiles[i].clone()).unwrap_or_default();
                         self.profiles_win = Some((idx, p));
                     }
+                    if ui.button("Nouvelle opération (activation)…").clicked() {
+                        ui.close_menu();
+                        self.new_operation(None);
+                    }
+                    if ui.button("Données hors ligne (POTA, SOTA, WWFF…)…").clicked() {
+                        ui.close_menu();
+                        self.offline_win = true;
+                    }
                     if ui.button("Statistiques…").clicked() {
                         ui.close_menu();
                         self.stats_win = true;
@@ -595,7 +702,9 @@ impl App {
                 });
                 ui.menu_button("Affichage", |ui| {
                     let mut s = self.shared.settings();
-                    if ui.checkbox(&mut s.show_station_panel, "Panneau station (fréquence, vu-mètres, waterfall)").changed() {
+                    let mut changed = ui.checkbox(&mut s.show_station_panel, "Panneau station (fréquence, vu-mètres, waterfall)").changed();
+                    changed |= ui.checkbox(&mut s.show_ops, "Liste des opérations (activations)").changed();
+                    if changed {
                         s.save();
                         *self.shared.settings.write().unwrap() = s;
                     }
@@ -911,6 +1020,7 @@ impl App {
                         enter(r, ui);
                         ui.end_row();
                     }
+                    ops_ui::p2p_row(ui, &mut f.p2p_prog, &mut f.p2p_ref, self.refdb.as_ref());
                 });
 
                 egui::CollapsingHeader::new("QSL").default_open(false).show(ui, |ui| {
@@ -1876,6 +1986,14 @@ impl App {
                                 ui.end_row();
                             }
                         });
+                        ui.add_space(8.0);
+                        theme::section(ui, "Programmes d'activation");
+                        ui.horizontal(|ui| {
+                            ui.label("Clé API PARC");
+                            ui.add_sized([300.0, 22.0], egui::TextEdit::singleline(&mut s.parc_key).password(true));
+                        });
+                        ui.label(RichText::new("La liste des parcs PARC se télécharge avec une clé personnelle, à demander sur parc-community.com (page Contact).").color(theme::MUTED));
+                        ui.add_space(8.0);
                         ui.label(RichText::new("QRZ.com : l'accès XML complet nécessite un abonnement XML Data. HamQTH.com : compte gratuit. QRZCQ.com : compte gratuit (certaines données réservées au Premium). Laissez vide un service que vous n'utilisez pas.").color(theme::MUTED));
                     }
                     _ => {
@@ -2095,14 +2213,21 @@ impl eframe::App for App {
         if self.shared.data_version.load(Ordering::SeqCst) != self.seen_version {
             self.reload();
         }
+        let cfg = self.shared.settings();
         self.menu(ctx);
+        self.toolbar(ctx);
         self.status_bar(ctx);
-        if self.shared.settings().show_station_panel {
+        self.op_header(ctx);
+        if cfg.show_station_panel {
             self.station_panel(ctx);
+        }
+        if cfg.show_ops {
+            self.ops_panel(ctx);
         }
         self.entry_panel(ctx);
         self.log_table(ctx);
         self.windows(ctx);
+        self.ops_windows(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }
@@ -2114,6 +2239,19 @@ fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version") {
         println!("OndeLog {}", updater::VERSION);
+        return Ok(());
+    }
+    // ondelog --import-refs POTA all_parks_ext.csv : charge une liste de références déjà téléchargée
+    if let Some(i) = args.iter().position(|a| a == "--import-refs") {
+        let (prog, path) = (args.get(i + 1).expect("programme"), args.get(i + 2).expect("fichier"));
+        let raw = std::fs::read(path).expect("fichier illisible");
+        let rows = match refs::program(prog) {
+            Some(p) if !p.url.is_empty() && p.key != "PARC" => refs::parse_program(prog, &String::from_utf8_lossy(&raw)),
+            Some(_) => refs::parse_user_csv(prog, &raw),
+            None => panic!("programme inconnu : {prog}"),
+        };
+        let n = refs::RefDb::open().expect("base").replace(prog, rows.into_iter()).expect("enregistrement");
+        println!("{prog} : {n} références");
         return Ok(());
     }
     if let Some(i) = args.iter().position(|a| a == "--import") {

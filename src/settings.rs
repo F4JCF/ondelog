@@ -45,6 +45,12 @@ pub struct Settings {
     pub cat_power_off: bool,
     pub cat_rts: bool,
 
+    /// Opération (activation) en cours sur ce PC (uuid), vide : trafic courant
+    pub active_op: String,
+    pub show_ops: bool,
+    /// Clé API personnelle PARC (parc-community.com)
+    pub parc_key: String,
+
     // Recherche d'indicatifs
     pub lookup_enabled: bool,
     /// Ordre d'interrogation, ex. ["qrz", "hamqth", "qrzcq"]
@@ -94,6 +100,9 @@ impl Default for Settings {
             cat_power_on: false,
             cat_power_off: false,
             cat_rts: false,
+            active_op: String::new(),
+            show_ops: true,
+            parc_key: String::new(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],
             qrz_user: String::new(),

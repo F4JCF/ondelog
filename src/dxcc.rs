@@ -120,3 +120,7 @@ mod tests {
         assert!(lookup("F4JCF").unwrap().flag >= 0);
     }
 }
+
+pub fn count() -> usize {
+    table().entities.len()
+}

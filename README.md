@@ -76,6 +76,16 @@ Installer Hamlib (`sudo apt install libhamlib-utils` sous Mint, ou l'archive Win
 `rigctld -m 3073 -r /dev/ttyUSB0 -s 19200` (le numéro de modèle est donné par `rigctl -l`). Activer ensuite
 *Paramètres → Contrôle du poste* (127.0.0.1:4532 par défaut).
 
+## Opérations et programmes d'activation
+
+Une opération regroupe les QSO d'une activation (POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS, WCA).
+Barre d'outils › Nouvelle opération : programme, référence(s), indicatif (/P), locator, puissance. Tant qu'elle est active,
+chaque QSO enregistré reçoit les champs ADIF de l'activation ; le panneau de gauche montre le compteur de validation.
+Le champ « Réf. P2P » de la saisie note la référence de la station contactée.
+
+Données hors ligne : les listes POTA, WWFF, SOTA, GMA, WWBOTA et PARC se téléchargent à la maison et servent sans réseau.
+Pour les programmes sans liste publique, importez un CSV, ou en ligne de commande : `ondelog --import-refs DFCF chateaux.csv`.
+
 ## Cartes QSL personnalisées
 
 Menu QSL › Créer des cartes QSL personnalisées. Les QSO viennent du carnet (sélection, sinon la vue filtrée) ou d'un fichier ADIF.

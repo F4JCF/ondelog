@@ -76,6 +76,48 @@ impl Profile {
     }
 }
 
+/// Opération (activation) : programme, références, indicatif, date ; les QSO y sont rattachés
+/// par le champ APP_ONDELOG_OP.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Operation {
+    pub uuid: String,
+    pub title: String,
+    pub program: String,
+    /// références de l'activation, séparées par des virgules (activation multiple « n-fer »)
+    pub refs: String,
+    pub station_callsign: String,
+    pub operator: String,
+    pub my_gridsquare: String,
+    pub tx_pwr: String,
+    /// date de création AAAA-MM-JJ
+    pub date: String,
+    pub notes: String,
+    pub updated_at: i64,
+    pub deleted: bool,
+}
+
+impl Operation {
+    pub fn apply(&self, q: &mut Qso) {
+        if !self.station_callsign.is_empty() {
+            q.station_callsign = self.station_callsign.to_uppercase();
+        }
+        if !self.my_gridsquare.is_empty() {
+            q.my_gridsquare = self.my_gridsquare.to_uppercase();
+        }
+        if !self.operator.is_empty() {
+            q.extra.insert("OPERATOR".into(), self.operator.to_uppercase());
+        }
+        for k in crate::refs::MY_KEYS {
+            q.extra.remove(*k);
+        }
+        for (k, v) in crate::refs::my_fields(&self.program, &self.refs) {
+            q.extra.insert(k.to_string(), v);
+        }
+        q.extra.insert("APP_ONDELOG_OP".into(), self.uuid.clone());
+    }
+}
+
 pub fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
@@ -151,6 +193,11 @@ impl Db {
              CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
              CREATE TABLE IF NOT EXISTS profiles (
                 name TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS operations (
+                uuid TEXT PRIMARY KEY,
                 data TEXT NOT NULL,
                 updated_at INTEGER NOT NULL
              );
@@ -321,6 +368,52 @@ impl Db {
             let cur = local.iter().find(|l| l.name == p.name);
             if cur.map_or(true, |c| p.updated_at > c.updated_at) {
                 self.write_profile(p);
+                n += 1;
+            }
+        }
+        n
+    }
+
+    pub fn operations(&self, include_deleted: bool) -> Vec<Operation> {
+        let mut st = match self.conn.prepare("SELECT data FROM operations") {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        let mut v: Vec<Operation> = st
+            .query_map([], |r| r.get::<_, String>(0))
+            .map(|it| {
+                it.filter_map(|r| r.ok())
+                    .filter_map(|t| serde_json::from_str::<Operation>(&t).ok())
+                    .filter(|o| include_deleted || !o.deleted)
+                    .collect()
+            })
+            .unwrap_or_default();
+        v.sort_by(|a, b| (&b.date, b.updated_at).cmp(&(&a.date, a.updated_at)));
+        v
+    }
+
+    pub fn save_operation(&self, o: &mut Operation) {
+        if o.uuid.is_empty() {
+            o.uuid = uuid::Uuid::new_v4().to_string();
+        }
+        o.updated_at = now_ms();
+        self.write_operation(o);
+    }
+
+    fn write_operation(&self, o: &Operation) {
+        let _ = self.conn.execute(
+            "INSERT OR REPLACE INTO operations(uuid,data,updated_at) VALUES(?1,?2,?3)",
+            params![o.uuid, serde_json::to_string(o).unwrap_or_default(), o.updated_at],
+        );
+    }
+
+    pub fn merge_operations(&self, os: &[Operation]) -> usize {
+        let local = self.operations(true);
+        let mut n = 0;
+        for o in os {
+            let cur = local.iter().find(|l| l.uuid == o.uuid);
+            if cur.map_or(true, |c| o.updated_at > c.updated_at) {
+                self.write_operation(o);
                 n += 1;
             }
         }
