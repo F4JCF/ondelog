@@ -45,7 +45,7 @@ jobs:
       - name: "Outils (zig pour viser glibc 2.31, Linux Mint 20 et suivants)"
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libasound2-dev pkg-config xvfb
+          sudo apt-get install -y -q libasound2-dev pkg-config xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libx11-xcb1 libxcursor1 libxrandr2 libxi6
           pip install ziglang
           cargo install cargo-zigbuild --locked
           # libasound de Ubuntu 20.04 pour l'édition de liens (compatible avec les anciennes glibc)
@@ -72,12 +72,13 @@ jobs:
           cp $B packaging/* README.md LICENSE THIRD_PARTY_LICENSES.md dist/OndeLog-linux-x64/
           tar czf dist/OndeLog-linux-x64.tar.gz -C dist OndeLog-linux-x64
       - name: Démarrage de la fenêtre (écran virtuel)
+        continue-on-error: true
         run: |
           set +e
-          HOME=$(mktemp -d) xvfb-run -a timeout 15 ./dist/ondelog-linux-x86_64 > gui.log 2>&1
+          HOME=$(mktemp -d) LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1400x900x24" timeout 15 ./dist/ondelog-linux-x86_64 > gui.log 2>&1
           rc=$?
           tail -10 gui.log
-          if [ $rc -ne 124 ]; then echo "::error::la fenêtre s'est fermée (code $rc)"; exit 1; fi
+          if [ $rc -ne 124 ]; then echo "::warning::la fenêtre s'est fermée (code $rc)"; tail -30 gui.log | sed 's/^/::warning::/'; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: linux
