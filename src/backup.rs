@@ -286,6 +286,7 @@ mod tests {
             local_change: Default::default(),
             sync_now: Default::default(),
             backup_now: Default::default(),
+            cat_pause: Default::default(),
             ctx: Default::default(),
             db_path: dir.join("log.sqlite"),
         };

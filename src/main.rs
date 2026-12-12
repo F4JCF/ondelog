@@ -195,7 +195,8 @@ struct App {
     call_changed_at: Instant,
     last_call: String,
     lookup_applied: String,
-    ports_cache: Vec<String>,
+    ports_cache: Vec<(String, String)>,
+    probe: Arc<Mutex<(bool, Option<Result<(String, u32, f64), String>>)>>,
     settings_tab: u8,
     upd: Arc<Mutex<updater::UpdState>>,
     upd_win: bool,
@@ -227,6 +228,7 @@ impl App {
             local_change: Default::default(),
             sync_now: Default::default(),
             backup_now: Default::default(),
+            cat_pause: Default::default(),
             ctx,
             db_path: db::db_path(),
         });
@@ -261,6 +263,7 @@ impl App {
             last_call: String::new(),
             lookup_applied: String::new(),
             ports_cache: vec![],
+            probe: Default::default(),
             settings_tab: 0,
             upd: Default::default(),
             upd_win: false,
@@ -1587,9 +1590,11 @@ impl App {
                                 ui.end_row();
                                 ui.label("Port");
                                 ui.horizontal(|ui| {
-                                    egui::ComboBox::from_id_salt("port").selected_text(&s.cat_port).width(200.0).show_ui(ui, |ui| {
-                                        for p in &self.ports_cache {
-                                            ui.selectable_value(&mut s.cat_port, p.clone(), p);
+                                    let cur = self.ports_cache.iter().find(|(n, _)| *n == s.cat_port).map(|(n, d)| if d.is_empty() { n.clone() } else { format!("{n} — {d}") }).unwrap_or_else(|| s.cat_port.clone());
+                                    egui::ComboBox::from_id_salt("port").selected_text(cur).width(330.0).show_ui(ui, |ui| {
+                                        for (n, d) in &self.ports_cache {
+                                            let label = if d.is_empty() { n.clone() } else { format!("{n} — {d}") };
+                                            ui.selectable_value(&mut s.cat_port, n.clone(), label);
                                         }
                                     });
                                     if ui.button("⟳").on_hover_text("Rechercher les ports").clicked() {
@@ -1617,14 +1622,64 @@ impl App {
                                     }
                                     ui.end_row();
                                 }
-                                ui.label("Lignes de contrôle");
+                                ui.label("Marche / arrêt");
+                                ui.vertical(|ui| {
+                                    ui.checkbox(&mut s.cat_power_on, "Allumer le poste au lancement d'OndeLog");
+                                    ui.checkbox(&mut s.cat_power_off, "Éteindre le poste à la fermeture d'OndeLog");
+                                });
+                                ui.end_row();
+                                ui.label("Lignes RTS / DTR");
                                 ui.horizontal(|ui| {
-                                    ui.checkbox(&mut s.cat_dtr, "DTR");
-                                    ui.checkbox(&mut s.cat_rts, "RTS");
+                                    ui.checkbox(&mut s.cat_lines_auto, "Automatique (recommandé)");
+                                    if !s.cat_lines_auto {
+                                        ui.checkbox(&mut s.cat_rts, "RTS");
+                                        ui.checkbox(&mut s.cat_dtr, "DTR");
+                                    }
                                 });
                                 ui.end_row();
                             });
-                            ui.label(RichText::new("Réglez la même vitesse dans le menu du poste (Icom : CI-V Baud Rate, CI-V USB Echo Back OFF ; Yaesu : CAT RATE ; Kenwood : COM/USB). Laissez DTR et RTS décochés sauf si votre interface en a besoin : sur certaines, ils déclenchent l'émission.").color(theme::MUTED));
+                            ui.add_space(4.0);
+                            ui.horizontal_wrapped(|ui| {
+                                let (running, result) = self.probe.lock().unwrap().clone();
+                                if running {
+                                    ui.spinner();
+                                    ui.label("Recherche du poste sur les ports et vitesses…");
+                                } else {
+                                    if ui.add(theme::primary("Détecter le poste")).on_hover_text("Essaie chaque port série à chaque vitesse courante").clicked() {
+                                        let probe = self.probe.clone();
+                                        let sh = self.shared.clone();
+                                        let (m, civ, auto, rts, dtr, cur) = (s.cat_model.clone(), s.cat_civ, s.cat_lines_auto, s.cat_rts, s.cat_dtr, s.cat_port.clone());
+                                        *probe.lock().unwrap() = (true, None);
+                                        std::thread::spawn(move || {
+                                            sh.cat_pause.store(true, Ordering::SeqCst);
+                                            std::thread::sleep(std::time::Duration::from_millis(600));
+                                            let r = cat::probe(&m, civ, auto, rts, dtr, Some(cur));
+                                            sh.cat_pause.store(false, Ordering::SeqCst);
+                                            *probe.lock().unwrap() = (false, Some(r));
+                                            sh.ctx.request_repaint();
+                                        });
+                                    }
+                                    match result {
+                                        Some(Ok((port, baud, f))) => {
+                                            if s.cat_port != port || s.cat_baud != baud {
+                                                s.cat_port = port.clone();
+                                                s.cat_baud = baud;
+                                            }
+                                            ui.colored_label(theme::GREEN, format!("Poste trouvé sur {port} à {baud} bauds ({f:.4} MHz). Cliquez sur Enregistrer."));
+                                        }
+                                        Some(Err(e)) => {
+                                            ui.colored_label(theme::RED, format!("{e}. Le poste est-il allumé ? Vérifiez le câble, le pilote et le menu CAT du poste."));
+                                        }
+                                        None => {}
+                                    }
+                                }
+                            });
+                            ui.label(RichText::new(match cat::model(&s.cat_model).proto {
+                                cat::Proto::YaesuNew => "Yaesu (FT-991A, FT-710, FTDX10…) : câble USB direct, pilote Silicon Labs CP210x. Choisissez le port « Enhanced COM Port » (l'autre, « Standard », sert à la manipulation). Menu du poste : CAT RATE = même vitesse qu'ici (38400 conseillé), CAT RTS = ENABLE. Fermez les autres logiciels qui utilisent le port (WSJT-X, CAT Pilot, Hamlib…).",
+                                cat::Proto::Icom => "Icom : menu CI-V USB Baud Rate = même vitesse qu'ici (ou Auto), CI-V USB Echo Back = OFF, adresse CI-V identique au poste.",
+                                cat::Proto::YaesuOld => "FT-817/818/857/897 : câble CAT (CT-62 ou équivalent), menu CAT RATE = même vitesse qu'ici (4800 ou 9600 en général).",
+                                _ => "Kenwood / Elecraft : réglez la même vitesse dans le menu COM/USB du poste.",
+                            }).color(theme::MUTED));
                         } else if s.rig_backend == "rigctld" {
                             egui::Grid::new("g3b").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                                 ui.label("Hôte");
@@ -1847,6 +1902,10 @@ fn draw_flag(ui: &mut egui::Ui, flags: (egui::TextureId, egui::Vec2), slot: i32,
 }
 
 impl eframe::App for App {
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        cat::power_off(&self.shared);
+    }
+
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if self.shared.data_version.load(Ordering::SeqCst) != self.seen_version {
             self.reload();

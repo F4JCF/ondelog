@@ -37,7 +37,12 @@ pub struct Settings {
     pub cat_port: String,
     pub cat_baud: u32,
     pub cat_civ: u8,
+    /// RTS/DTR réglés automatiquement selon le poste
+    pub cat_lines_auto: bool,
     pub cat_dtr: bool,
+    /// Allumer le poste au lancement / l'éteindre à la fermeture
+    pub cat_power_on: bool,
+    pub cat_power_off: bool,
     pub cat_rts: bool,
 
     // Recherche d'indicatifs
@@ -84,7 +89,10 @@ impl Default for Settings {
             cat_port: if cfg!(windows) { "COM3".into() } else { "/dev/ttyUSB0".into() },
             cat_baud: 19200,
             cat_civ: 0x94,
+            cat_lines_auto: true,
             cat_dtr: false,
+            cat_power_on: false,
+            cat_power_off: false,
             cat_rts: false,
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

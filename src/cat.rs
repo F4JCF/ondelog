@@ -80,10 +80,43 @@ pub fn model(id: &str) -> &'static Model {
     MODELS.iter().find(|m| m.id == id).unwrap_or(&MODELS[1])
 }
 
-pub fn list_ports() -> Vec<String> {
-    serialport::available_ports()
-        .map(|v| v.into_iter().map(|p| p.port_name).collect())
-        .unwrap_or_default()
+/// Ports série disponibles : (nom, description). Les ports « Enhanced » (CAT des Yaesu) en premier.
+pub fn list_ports() -> Vec<(String, String)> {
+    let mut v: Vec<(String, String)> = serialport::available_ports()
+        .map(|v| {
+            v.into_iter()
+                .map(|p| {
+                    let desc = match &p.port_type {
+                        serialport::SerialPortType::UsbPort(u) => {
+                            let mut d = u.product.clone().unwrap_or_default();
+                            if d.is_empty() {
+                                d = u.manufacturer.clone().unwrap_or_default();
+                            }
+                            d
+                        }
+                        serialport::SerialPortType::BluetoothPort => "Bluetooth".into(),
+                        _ => String::new(),
+                    };
+                    (p.port_name, desc)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort_by_key(|(n, d)| (!d.to_lowercase().contains("enhanced"), n.clone()));
+    v
+}
+
+/// Lignes RTS/DTR : (rts, dtr). En automatique, les Yaesu récents, Kenwood et Elecraft les veulent actives
+/// (le menu CAT RTS du poste attend RTS) ; Icom et FT-817/857 les gardent inactives (risque d'émission
+/// sur certaines interfaces).
+pub fn lines(proto: Proto, auto: bool, rts: bool, dtr: bool) -> (bool, bool) {
+    if !auto {
+        return (rts, dtr);
+    }
+    match proto {
+        Proto::YaesuNew | Proto::Kenwood | Proto::Elecraft => (true, true),
+        Proto::Icom | Proto::YaesuOld => (false, false),
+    }
 }
 
 // ------------------------------------------------------------------ conversions
@@ -196,20 +229,78 @@ struct Serial {
 impl Serial {
     fn open(sh: &Shared) -> Result<Serial, String> {
         let cfg = sh.settings();
-        let m = model(&cfg.cat_model);
-        let mut port = serialport::new(cfg.cat_port.trim(), cfg.cat_baud)
+        Self::open_with(&cfg.cat_port, cfg.cat_baud, model(&cfg.cat_model).proto, cfg.cat_civ, cat_lines(&cfg))
+    }
+
+    fn open_with(port_name: &str, baud: u32, proto: Proto, civ: u8, (rts, dtr): (bool, bool)) -> Result<Serial, String> {
+        let mut port = serialport::new(port_name.trim(), baud)
             .timeout(Duration::from_millis(300))
             .data_bits(serialport::DataBits::Eight)
-            .stop_bits(if m.proto == Proto::YaesuOld { serialport::StopBits::Two } else { serialport::StopBits::One })
+            .stop_bits(if proto == Proto::YaesuOld { serialport::StopBits::Two } else { serialport::StopBits::One })
             .parity(serialport::Parity::None)
             .flow_control(serialport::FlowControl::None)
             .open()
             .map_err(|e| e.to_string())?;
-        // Certaines interfaces passent en émission si RTS/DTR sont actifs : on les force selon les réglages
-        let _ = port.write_request_to_send(cfg.cat_rts);
-        let _ = port.write_data_terminal_ready(cfg.cat_dtr);
+        let _ = port.write_request_to_send(rts);
+        let _ = port.write_data_terminal_ready(dtr);
         let _ = port.clear(serialport::ClearBuffer::All);
-        Ok(Serial { port, proto: m.proto, civ: cfg.cat_civ })
+        let mut s = Serial { port, proto, civ };
+        if matches!(proto, Proto::YaesuNew | Proto::Kenwood | Proto::Elecraft) {
+            // réveille la liaison et coupe l'auto-information (messages non demandés)
+            let _ = s.port.write_all(b";");
+            std::thread::sleep(Duration::from_millis(100));
+            let _ = s.port.write_all(b"AI0;");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        Ok(s)
+    }
+
+    /// Allume le poste (sans effet s'il est déjà allumé)
+    fn power(&mut self, on: bool, baud: u32) -> std::io::Result<()> {
+        match self.proto {
+            Proto::YaesuNew | Proto::Kenwood | Proto::Elecraft => {
+                let cmd: &[u8] = if on { b"PS1;" } else { b"PS0;" };
+                // poste éteint : le premier envoi réveille le processeur CAT, le second (≈1 s après) allume
+                self.port.write_all(cmd)?;
+                if on {
+                    std::thread::sleep(Duration::from_millis(1100));
+                    self.port.write_all(cmd)?;
+                }
+            }
+            Proto::Icom => {
+                if on {
+                    // préambule de FE (assez long pour réveiller le poste selon la vitesse)
+                    let n = match baud { b if b >= 115200 => 150, b if b >= 57600 => 75, b if b >= 38400 => 50, b if b >= 19200 => 25, b if b >= 9600 => 13, _ => 7 };
+                    let mut f = vec![0xFE; n];
+                    f.extend_from_slice(&[0xFE, 0xFE, self.civ, 0xE0, 0x18, 0x01, 0xFD]);
+                    self.port.write_all(&f)?;
+                } else {
+                    self.port.write_all(&[0xFE, 0xFE, self.civ, 0xE0, 0x18, 0x00, 0xFD])?;
+                }
+            }
+            Proto::YaesuOld => {
+                if on {
+                    self.port.write_all(&[0, 0, 0, 0, 0])?;
+                    std::thread::sleep(Duration::from_millis(100));
+                    self.port.write_all(&[0, 0, 0, 0, 0x0F])?;
+                } else {
+                    self.port.write_all(&[0, 0, 0, 0, 0x8F])?;
+                }
+            }
+        }
+        self.port.flush()
+    }
+
+    /// Lit seulement la fréquence (sert à vérifier que le poste répond)
+    fn freq_only(&mut self) -> std::io::Result<f64> {
+        Ok(match self.proto {
+            Proto::Icom => icom_freq(&self.civ(&[0x03])?) / 1e6,
+            Proto::YaesuOld => {
+                let d = self.bin(0x03, 5)?;
+                (bcd(d[0]) as u64 * 1_000_000 + bcd(d[1]) as u64 * 10_000 + bcd(d[2]) as u64 * 100 + bcd(d[3]) as u64) as f64 * 10.0 / 1e6
+            }
+            _ => digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6,
+        })
     }
 
     // ---- Icom CI-V
@@ -380,6 +471,75 @@ impl Serial {
     }
 }
 
+/// Éteint le poste (appelé à la fermeture du logiciel)
+pub fn power_off(sh: &Shared) {
+    let cfg = sh.settings();
+    if cfg.rig_backend != "cat" || !cfg.cat_power_off {
+        return;
+    }
+    sh.cat_pause.store(true, std::sync::atomic::Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(400)); // le temps que la boucle de lecture libère le port
+    for _ in 0..5 {
+        match Serial::open(sh) {
+            Ok(mut s) => {
+                let _ = s.power(false, cfg.cat_baud);
+                std::thread::sleep(Duration::from_millis(200));
+                return;
+            }
+            Err(_) => std::thread::sleep(Duration::from_millis(200)),
+        }
+    }
+}
+
+pub fn cat_lines(cfg: &crate::settings::Settings) -> (bool, bool) {
+    lines(model(&cfg.cat_model).proto, cfg.cat_lines_auto, cfg.cat_rts, cfg.cat_dtr)
+}
+
+/// Recherche le poste : essaie chaque port (ou seulement `only`) à chaque vitesse courante.
+/// Retourne (port, vitesse, fréquence en MHz).
+pub fn probe(model_id: &str, civ: u8, auto_lines: bool, rts: bool, dtr: bool, only: Option<String>) -> Result<(String, u32, f64), String> {
+    let m = model(model_id);
+    // le port déjà choisi d'abord, puis tous les ports détectés
+    let mut ports: Vec<String> = only.into_iter().filter(|p| !p.trim().is_empty()).collect();
+    for (n, _) in list_ports() {
+        if !ports.contains(&n) {
+            ports.push(n);
+        }
+    }
+    if ports.is_empty() {
+        return Err("aucun port série trouvé : vérifiez le câble USB et le pilote (Silicon Labs CP210x pour Yaesu / Icom)".into());
+    }
+    let mut bauds = vec![m.baud, 38400, 4800, 9600, 19200, 115200, 57600];
+    bauds.dedup();
+    let mut seen = std::collections::HashSet::new();
+    bauds.retain(|b| seen.insert(*b));
+    let mut errors = vec![];
+    for p in &ports {
+        for &b in &bauds {
+            match Serial::open_with(p, b, m.proto, civ, lines(m.proto, auto_lines, rts, dtr)) {
+                Ok(mut s) => {
+                    for _ in 0..2 {
+                        if let Ok(f) = s.freq_only() {
+                            if f > 0.0 {
+                                return Ok((p.clone(), b, f));
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    errors.push(format!("{p} : {e}"));
+                    break; // port inutilisable (occupé par un autre logiciel ?) : inutile d'essayer d'autres vitesses
+                }
+            }
+        }
+    }
+    let mut msg = format!("aucune réponse du {} (ports essayés : {})", m.name, ports.join(", "));
+    if !errors.is_empty() {
+        msg.push_str(&format!(". Erreurs : {}", errors.join(" ; ")));
+    }
+    Err(msg)
+}
+
 // ------------------------------------------------------------------ rigctld (Hamlib)
 
 struct Rigctld {
@@ -421,10 +581,16 @@ impl Rigctld {
 }
 
 pub fn start(sh: Arc<Shared>) {
+    let mut powered = false;
     std::thread::spawn(move || loop {
+        if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst) {
+            sh.status.lock().unwrap().rig = None;
+            std::thread::sleep(Duration::from_millis(200));
+            continue;
+        }
         let cfg = sh.settings();
         let backend = cfg.rig_backend.clone();
-        let sig = (cfg.rig_backend.clone(), cfg.cat_port.clone(), cfg.cat_baud, cfg.cat_model.clone(), cfg.cat_civ, cfg.cat_dtr, cfg.cat_rts, cfg.rig_host.clone(), cfg.rig_port);
+        let sig = (cfg.rig_backend.clone(), cfg.cat_port.clone(), cfg.cat_baud, cfg.cat_model.clone(), cfg.cat_civ, cat_lines(&cfg), cfg.rig_host.clone(), cfg.rig_port);
         if backend == "none" {
             sh.status.lock().unwrap().rig = None;
             std::thread::sleep(Duration::from_millis(500));
@@ -446,13 +612,27 @@ pub fn start(sh: Arc<Shared>) {
                 continue;
             }
         };
+        if let B::S(s) = &mut dev {
+            if cfg.cat_power_on && !powered {
+                powered = true;
+                sh.status(|st| st.rig_msg = "Allumage du poste…".into());
+                let _ = s.power(true, cfg.cat_baud);
+                // laisse le poste démarrer : on attend qu'il réponde (jusqu'à 20 s)
+                let t0 = Instant::now();
+                while t0.elapsed() < Duration::from_secs(20) && s.freq_only().is_err() {
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+            }
+        }
         sh.status(|st| st.rig_msg = "Poste connecté".into());
         let mut state = RigState { mode: "USB".into(), ..Default::default() };
         let mut tick = 0u64;
         let mut fails = 0;
         loop {
             let c = sh.settings();
-            if (c.rig_backend.clone(), c.cat_port.clone(), c.cat_baud, c.cat_model.clone(), c.cat_civ, c.cat_dtr, c.cat_rts, c.rig_host.clone(), c.rig_port) != sig {
+            if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst)
+                || (c.rig_backend.clone(), c.cat_port.clone(), c.cat_baud, c.cat_model.clone(), c.cat_civ, cat_lines(&c), c.rig_host.clone(), c.rig_port) != sig
+            {
                 break; // réglages modifiés : on rouvre
             }
             let r = match &mut dev {
@@ -479,8 +659,9 @@ pub fn start(sh: Arc<Shared>) {
             tick += 1;
             std::thread::sleep(Duration::from_millis(120));
         }
+        drop(dev); // libère le port tout de suite
         sh.status(|st| st.rig = None);
-        std::thread::sleep(Duration::from_secs(1));
+        std::thread::sleep(Duration::from_millis(if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst) { 100 } else { 1000 }));
     });
 }
 

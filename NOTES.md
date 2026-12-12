@@ -1,6 +1,5 @@
-Nouveautés de la 0.3.0 :
-- Mises à jour automatiques : menu « Mise à jour » (il passe en orange quand une nouvelle version est disponible). OndeLog télécharge la nouvelle version, vérifie son empreinte, la remplace et redémarre.
-- Licence GPL-3.0 et licences des composants (menu Aide › À propos et licences).
-- Rappel 0.2 : CAT direct Icom / Yaesu / Kenwood / Elecraft, S-mètre et ROS, waterfall, recherche QRZ.com / HamQTH / QRZCQ, drapeaux, nouveau thème, icône Call Book.
-
-Windows : OndeLog.exe (aucune installation). Linux Mint 20+ : OndeLog-linux-x64.tar.gz puis ./install.sh.
+Nouveautés de la 0.3.1 :
+- Yaesu FT-991A (et FT-710, FTDX10, FTDX101, FT-891…) : les lignes RTS et DTR sont maintenant activées automatiquement, comme l'attend le menu CAT RTS du poste. La liaison est réveillée à l'ouverture et l'auto-information est coupée.
+- Bouton « Détecter le poste » (Paramètres › Poste (CAT)) : essaie le port choisi puis tous les ports série, à toutes les vitesses courantes, et règle tout seul le bon port et la bonne vitesse.
+- Les ports sont affichés avec leur nom (par exemple « Enhanced COM Port » pour le CAT des Yaesu).
+- Nouvelle option : allumer le poste au lancement d'OndeLog et l'éteindre à la fermeture (Yaesu, Kenwood, Icom, FT-817/857/897).

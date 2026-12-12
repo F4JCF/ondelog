@@ -31,6 +31,8 @@ pub struct Shared {
     pub local_change: AtomicBool,
     pub sync_now: AtomicBool,
     pub backup_now: AtomicBool,
+    /// Libère le port série du poste (pendant la détection automatique)
+    pub cat_pause: AtomicBool,
     pub ctx: eframe::egui::Context,
     pub db_path: std::path::PathBuf,
 }
