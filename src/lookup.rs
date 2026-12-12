@@ -133,7 +133,7 @@ struct Sessions {
     qrzcq: Option<String>,
 }
 
-const AGENT: &str = concat!("OndeLog-", env!("CARGO_PKG_VERSION"));
+pub const AGENT: &str = concat!("OndeLog-", env!("CARGO_PKG_VERSION"));
 
 fn get(agent: &ureq::Agent, url: &str) -> Result<String, String> {
     agent

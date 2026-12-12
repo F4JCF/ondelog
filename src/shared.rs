@@ -20,6 +20,8 @@ pub struct Status {
     pub at_home: Option<bool>,
     pub rig: Option<crate::cat::RigState>,
     pub rig_msg: String,
+    pub solar: Option<crate::solar::Solar>,
+    pub solar_msg: String,
 }
 
 pub struct Shared {

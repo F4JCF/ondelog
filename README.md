@@ -76,6 +76,14 @@ Installer Hamlib (`sudo apt install libhamlib-utils` sous Mint, ou l'archive Win
 `rigctld -m 3073 -r /dev/ttyUSB0 -s 19200` (le numéro de modèle est donné par `rigctl -l`). Activer ensuite
 *Paramètres → Contrôle du poste* (127.0.0.1:4532 par défaut).
 
+## Cartes QSL personnalisées
+
+Menu QSL › Créer des cartes QSL personnalisées. Les QSO viennent du carnet (sélection, sinon la vue filtrée) ou d'un fichier ADIF.
+Le modèle (fond, photo, textes, logos, tableau des QSO) se règle à gauche ; les éléments se déplacent à la souris sur l'aperçu.
+Dans les textes, les champs entre accolades sont remplacés : {MYCALL} {OPERATOR} {MYGRID} {MYCITY} {MYCOUNTRY} {MYCQ} {MYRIG}
+{MYANT} {PWR} {MYSOTA} {MYPOTA} {CALL} {NAME} {QTH} {GRID} {COUNTRY} {DATE} {TIME} {BAND} {FREQ} {MODE} {RST} {COMMENT} {PSE_TNX}.
+Export PDF A4 (3 cartes par page, filet de découpe) ou PNG 300 dpi.
+
 ## Installation
 
 - **Windows** : télécharger `OndeLog.exe` (ou le .zip) et le lancer (aucune installation, aucune DLL requise).

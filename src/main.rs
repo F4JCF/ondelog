@@ -3,11 +3,14 @@
 mod adif;
 mod audio;
 mod backup;
+mod bandplan;
 mod bands;
 mod cat;
 mod db;
 mod dxcc;
 mod lookup;
+mod qsl;
+mod solar;
 mod theme;
 mod updater;
 mod settings;
@@ -45,6 +48,8 @@ const QSL_KINDS: &[(&str, &str, &str, &str, &str)] = &[
 fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
     q.extra.get(k).map(|s| s.as_str()).unwrap_or("")
 }
+const ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
+
 fn set_ex(q: &mut Qso, k: &str, v: &str) {
     if v.is_empty() {
         q.extra.remove(k);
@@ -195,6 +200,8 @@ struct App {
     call_changed_at: Instant,
     last_call: String,
     lookup_applied: String,
+    /// valeurs (nom, QTH, locator) écrites par la dernière recherche : remplaçables tant que l'opérateur n'y a pas touché
+    auto_fill: [String; 3],
     ports_cache: Vec<(String, String)>,
     probe: Arc<Mutex<(bool, Option<Result<(String, u32, f64), String>>)>>,
     settings_tab: u8,
@@ -202,6 +209,8 @@ struct App {
     upd_win: bool,
     upd_notified: bool,
     about_win: bool,
+    logo: egui::TextureHandle,
+    qsl_win: Option<qsl::Designer>,
     lookup_requested: std::collections::HashSet<String>,
     audio_cache: Vec<String>,
     // fenêtres
@@ -221,6 +230,11 @@ impl App {
             let size = [img.width() as usize, img.height() as usize];
             ctx.load_texture("flags", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
         };
+        let logo = {
+            let img = image::load_from_memory(ICON_PNG).expect("icône").to_rgba8();
+            let size = [img.width() as usize, img.height() as usize];
+            ctx.load_texture("logo", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
+        };
         let shared = Arc::new(Shared {
             settings: RwLock::new(settings),
             status: Mutex::new(Default::default()),
@@ -236,6 +250,7 @@ impl App {
         sync::start(shared.clone());
         backup::start(shared.clone());
         cat::start(shared.clone());
+        solar::start(shared.clone());
         let wf: Arc<Mutex<audio::Waterfall>> = Default::default();
         audio::start(shared.clone(), wf.clone());
         let lookup = lookup::Lookup::start(shared.clone());
@@ -262,6 +277,7 @@ impl App {
             call_changed_at: Instant::now(),
             last_call: String::new(),
             lookup_applied: String::new(),
+            auto_fill: Default::default(),
             ports_cache: vec![],
             probe: Default::default(),
             settings_tab: 0,
@@ -269,6 +285,8 @@ impl App {
             upd_win: false,
             upd_notified: false,
             about_win: false,
+            logo,
+            qsl_win: None,
             lookup_requested: Default::default(),
             audio_cache: vec![],
             settings_win: None,
@@ -519,6 +537,11 @@ impl App {
                         if self.selected.is_empty() { "la vue filtrée" } else { "la sélection" }
                     )).weak());
                     ui.separator();
+                    if ui.button(RichText::new("Créer des cartes QSL personnalisées…").strong()).clicked() {
+                        ui.close_menu();
+                        self.qsl_win = Some(qsl::Designer::new(self.targets()));
+                    }
+                    ui.separator();
                     for (label, sf, sd, rf, rd) in QSL_KINDS {
                         if ui.button(format!("Marquer {label} : envoyée aujourd'hui")).clicked() {
                             ui.close_menu();
@@ -605,8 +628,10 @@ impl App {
                 });
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(chrono::Utc::now().format("%d/%m/%Y  %H:%M:%S UTC").to_string()).monospace());
-                    ui.separator();
+                    if !self.shared.settings().show_station_panel {
+                        ui.label(RichText::new(chrono::Utc::now().format("%d/%m/%Y  %H:%M:%S UTC").to_string()).monospace());
+                        ui.separator();
+                    }
                     let active = self.shared.settings().active_profile;
                     let label = self
                         .active_profile()
@@ -711,6 +736,17 @@ impl App {
         if cur_call != self.last_call {
             self.last_call = cur_call.clone();
             self.call_changed_at = Instant::now();
+            // l'indicatif a changé : on efface ce que la recherche précédente avait rempli
+            if !self.form.editing {
+                let q = &mut self.form.q;
+                for (field, auto) in [&mut q.name, &mut q.qth, &mut q.gridsquare].into_iter().zip(self.auto_fill.iter_mut()) {
+                    if !auto.is_empty() && *field == *auto {
+                        field.clear();
+                    }
+                    auto.clear();
+                }
+                self.lookup_applied.clear();
+            }
         }
         let cfg = self.shared.settings();
         let lookup_ok = cfg.lookup_enabled && !self.form.editing && cur_call.len() >= 3;
@@ -727,14 +763,13 @@ impl App {
             if self.lookup_applied != cur_call {
                 self.lookup_applied = cur_call.clone();
                 let q = &mut self.form.q;
-                if q.name.is_empty() {
-                    q.name = info.full_name();
-                }
-                if q.qth.is_empty() {
-                    q.qth = info.qth.clone();
-                }
-                if q.gridsquare.is_empty() {
-                    q.gridsquare = info.grid.clone();
+                let vals = [info.full_name(), info.qth.clone(), info.grid.clone()];
+                for ((field, auto), v) in [&mut q.name, &mut q.qth, &mut q.gridsquare].into_iter().zip(self.auto_fill.iter_mut()).zip(vals) {
+                    // on remplace un champ vide ou rempli par une recherche précédente, jamais une saisie manuelle
+                    if field.is_empty() || *field == *auto {
+                        *field = v.clone();
+                        *auto = v;
+                    }
                 }
             }
         }
@@ -1118,6 +1153,72 @@ impl App {
 
     // ----------------------------------------------------------------------------- panneau station
 
+    fn clock_card(&mut self, ui: &mut egui::Ui) {
+        let now = chrono::Utc::now();
+        let grid = self.active_profile().map(|p| p.my_gridsquare.clone()).unwrap_or_default();
+        let (solar, solar_msg) = {
+            let st = self.shared.status.lock().unwrap();
+            (st.solar.clone(), st.solar_msg.clone())
+        };
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            theme::section(ui, "Horloge");
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(now.format("%H:%M:%S").to_string()).font(egui::FontId::monospace(28.0)).color(theme::CYAN));
+                ui.vertical(|ui| {
+                    ui.add_space(2.0);
+                    ui.label(RichText::new("UTC").small().strong().color(theme::CYAN));
+                    ui.label(RichText::new(now.format("%d/%m/%Y").to_string()).small().color(theme::MUTED));
+                });
+            });
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("Locale {}", chrono::Local::now().format("%H:%M"))).monospace().size(12.5));
+                if !grid.is_empty() {
+                    ui.label(RichText::new(grid.to_uppercase()).monospace().strong().color(theme::AMBER));
+                }
+            });
+            let day = solar::is_day(&grid);
+            match &solar {
+                Some(s) => {
+                    let r = ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        for (k, v) in [("SFI", &s.sfi), ("A", &s.a), ("K", &s.k), ("SN", &s.sn)] {
+                            ui.label(RichText::new(k).small().color(theme::MUTED));
+                            ui.label(RichText::new(v).small().strong());
+                            ui.add_space(3.0);
+                        }
+                    }).response;
+                    let r2 = ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 3.0;
+                        let when = if day { "day" } else { "night" };
+                        for g in solar::BAND_GROUPS {
+                            let cond = s.bands.get(&(g.to_string(), when.to_string())).map(|x| x.as_str()).unwrap_or("");
+                            let col = match cond { "Good" => theme::GREEN, "Fair" => theme::AMBER, "Poor" => theme::RED, _ => theme::MUTED };
+                            ui.label(RichText::new(g.replace("m-", "-").replace('m', "")).small());
+                            ui.label(RichText::new("●").small().color(col));
+                        }
+                        ui.label(RichText::new(if day { "(jour)" } else { "(nuit)" }).small().color(theme::MUTED));
+                    }).response;
+                    let fr = |c: &str| match c { "Good" => "bonne", "Fair" => "moyenne", "Poor" => "mauvaise", _ => "?" };
+                    let details: Vec<String> = solar::BAND_GROUPS.iter().map(|g| {
+                        let get = |t: &str| fr(s.bands.get(&(g.to_string(), t.to_string())).map(|x| x.as_str()).unwrap_or(""));
+                        format!("{} : jour {}, nuit {}", g.replace("m-", "-"), get("day"), get("night"))
+                    }).collect();
+                    let tip = format!(
+                        "Flux solaire {}, indice A {}, indice K {}, taches {}, rayons X {}\nChamp géomagnétique : {}, bruit : {}\n\n{}\n\nSource hamqsl.com (N0NBH), mise à jour {}{}",
+                        s.sfi, s.a, s.k, s.sn, s.xray, s.geomag, s.noise, details.join("\n"), s.updated,
+                        if solar_msg.is_empty() { String::new() } else { format!("\n{solar_msg}") }
+                    );
+                    r.union(r2).on_hover_text(tip);
+                }
+                None => {
+                    ui.label(RichText::new(if solar_msg.is_empty() { "Propagation : chargement…".to_string() } else { "Propagation indisponible".to_string() }).small().color(theme::MUTED))
+                        .on_hover_text(solar_msg);
+                }
+            }
+        });
+    }
+
     fn station_panel(&mut self, ctx: &egui::Context) {
         let rig = self.shared.status.lock().unwrap().rig.clone();
         let cfg = self.shared.settings();
@@ -1140,12 +1241,12 @@ impl App {
             (wf.msg.clone(), wf.max_hz)
         };
 
-        egui::TopBottomPanel::top("station").exact_height(150.0).frame(egui::Frame::default().fill(theme::BG).inner_margin(egui::Margin::same(8))).show(ctx, |ui| {
+        egui::TopBottomPanel::top("station").exact_height(174.0).frame(egui::Frame::default().fill(theme::BG).inner_margin(egui::Margin::same(8))).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 // --- Fréquence
                 theme::card().show(ui, |ui| {
                     ui.set_width(290.0);
-                    ui.set_height(112.0);
+                    ui.set_height(136.0);
                     ui.vertical(|ui| {
                         theme::section(ui, "Fréquence");
                         let (txt, col) = match &rig {
@@ -1170,12 +1271,16 @@ impl App {
                                 }
                             }
                         });
+                        if let Some(r) = &rig {
+                            ui.add_space(2.0);
+                            band_plan_bar(ui, r.freq, r.tx);
+                        }
                     });
                 });
                 // --- Vu-mètres
                 theme::card().show(ui, |ui| {
                     ui.set_width(300.0);
-                    ui.set_height(112.0);
+                    ui.set_height(136.0);
                     ui.vertical(|ui| {
                         let sm = rig.as_ref().and_then(|r| if r.tx { None } else { r.smeter });
                         let s_frac = sm.map(|db| if db <= 0.0 { ((db + 54.0) / 54.0 * 0.6).max(0.0) } else { 0.6 + (db / 60.0).min(1.0) * 0.4 });
@@ -1203,8 +1308,9 @@ impl App {
                     });
                 });
                 // --- Waterfall
+                let wf_w = (ui.available_width() - CLOCK_W - 40.0).max(160.0);
                 theme::card().inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                    let size = egui::vec2(ui.available_width(), 120.0);
+                    let size = egui::vec2(wf_w, 144.0);
                     if cfg.wf_enabled {
                         if let Some(t) = &self.wf_tex {
                             let r = ui.add(egui::Image::new(egui::load::SizedTexture::new(t.id(), size)).corner_radius(6.0));
@@ -1234,6 +1340,12 @@ impl App {
                             });
                         });
                     }
+                });
+                // --- Horloge et propagation
+                theme::card().show(ui, |ui| {
+                    ui.set_width(CLOCK_W);
+                    ui.set_height(136.0);
+                    self.clock_card(ui);
                 });
             });
         });
@@ -1310,15 +1422,52 @@ impl App {
             }
             self.upd_win = open;
         }
+        if let Some(mut d) = self.qsl_win.take() {
+            let mut open = true;
+            let prof = self.active_profile().cloned();
+            match d.show(ctx, prof.as_ref(), &mut open) {
+                qsl::Action::UseLog => {
+                    d.qsos = self.targets();
+                }
+                qsl::Action::MarkSent(uuids) => {
+                    let set: std::collections::HashSet<String> = uuids.into_iter().collect();
+                    let dev = self.device_id();
+                    let _ = self.db.conn.execute_batch("BEGIN");
+                    let mut n = 0;
+                    for q in self.qsos.iter().filter(|q| set.contains(&q.uuid)) {
+                        let mut q = q.clone();
+                        set_ex(&mut q, "QSL_SENT", "Y");
+                        set_ex(&mut q, "QSLSDATE", &today());
+                        set_ex(&mut q, "QSL_SENT_VIA", "B");
+                        let _ = self.db.save_local(&mut q, &dev);
+                        n += 1;
+                    }
+                    let _ = self.db.conn.execute_batch("COMMIT");
+                    self.local_changed();
+                    d.msg.push_str(&format!(" · {n} QSO marqués QSL papier envoyée"));
+                }
+                qsl::Action::None => {}
+            }
+            if open {
+                self.qsl_win = Some(d);
+            }
+        }
         if self.about_win {
             let mut open = true;
             egui::Window::new("À propos d'OndeLog").open(&mut open).collapsible(false).default_size([620.0, 520.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("OndeLog").strong().size(22.0).color(theme::CYAN));
-                    ui.label(RichText::new(format!("version {}", updater::VERSION)).color(theme::MUTED));
+                    ui.add(egui::Image::new(egui::load::SizedTexture::new(self.logo.id(), egui::vec2(96.0, 96.0))));
+                    ui.add_space(8.0);
+                    ui.vertical(|ui| {
+                        ui.add_space(10.0);
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("OndeLog").strong().size(26.0).color(theme::CYAN));
+                            ui.label(RichText::new(format!("version {}", updater::VERSION)).color(theme::MUTED));
+                        });
+                        ui.label("Carnet de trafic radioamateur — F4JCF");
+                        ui.hyperlink_to("github.com/F4JCF/ondelog", "https://github.com/F4JCF/ondelog");
+                    });
                 });
-                ui.label("Carnet de trafic radioamateur — F4JCF");
-                ui.hyperlink_to("github.com/F4JCF/ondelog", "https://github.com/F4JCF/ondelog");
                 ui.add_space(6.0);
                 ui.label("Logiciel libre sous licence GNU GPL version 3 ou ultérieure : vous pouvez l'utiliser, le copier, le modifier et le redistribuer selon ses termes. Il est fourni sans aucune garantie.");
                 ui.separator();
@@ -1868,6 +2017,42 @@ fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
         });
 }
 
+const CLOCK_W: f32 = 262.0;
+
+/// Barre du plan de bandes IARU R1 : segments colorés, repère sur la fréquence, nature du segment
+fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) {
+    let hz = (freq_mhz * 1e6).round() as u64;
+    let w = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 8.0), egui::Sense::hover());
+    let p = ui.painter_at(rect.expand(2.0));
+    let rgb = |c: [u8; 3]| Color32::from_rgb(c[0], c[1], c[2]);
+    match bandplan::band_at(hz) {
+        Some((_, lo, hi)) => {
+            let span = (hi - lo) as f32;
+            for &(slo, shi, k) in bandplan::SEGMENTS {
+                if shi <= lo || slo >= hi {
+                    continue;
+                }
+                let x0 = rect.left() + (slo.max(lo) - lo) as f32 / span * w;
+                let x1 = rect.left() + (shi.min(hi) - lo) as f32 / span * w;
+                p.rect_filled(egui::Rect::from_min_max(egui::pos2(x0, rect.top()), egui::pos2(x1.max(x0 + 1.0), rect.bottom())), 0.0, rgb(bandplan::kind(k).1));
+            }
+            let x = rect.left() + (hz - lo) as f32 / span * w;
+            p.line_segment([egui::pos2(x, rect.top() - 2.0), egui::pos2(x, rect.bottom() + 2.0)], egui::Stroke::new(2.5_f32, if tx { theme::RED } else { Color32::WHITE }));
+            if let Some((txt, col)) = bandplan::describe(hz) {
+                let c = rgb(col);
+                let light = Color32::from_rgb(c.r().saturating_add(70), c.g().saturating_add(70), c.b().saturating_add(70));
+                ui.label(RichText::new(txt).size(11.0).color(light));
+            }
+        }
+        None => {
+            p.rect_filled(rect, 2.0, Color32::from_rgb(58, 11, 8));
+            ui.label(RichText::new("Hors des bandes amateurs").size(11.0).color(theme::RED));
+        }
+    }
+    resp.on_hover_text("Plan de bandes IARU Région 1, à titre indicatif");
+}
+
 /// Vu-mètre à segments avec animation douce et graduations
 fn meter(ui: &mut egui::Ui, title: &str, frac: Option<f32>, value: String, ticks: &[(f32, &str)], color_at: impl Fn(f32) -> Color32) {
     let w = ui.available_width();
@@ -1946,7 +2131,7 @@ fn main() -> eframe::Result {
             .with_inner_size([1280.0, 760.0])
             .with_min_inner_size([900.0, 500.0])
             .with_icon(
-                image::load_from_memory(include_bytes!("../assets/icon.png"))
+                image::load_from_memory(ICON_PNG)
                     .map(|i| {
                         let i = i.to_rgba8();
                         egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() }

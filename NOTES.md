@@ -1,5 +1,6 @@
-Nouveautés de la 0.3.1 :
-- Yaesu FT-991A (et FT-710, FTDX10, FTDX101, FT-891…) : les lignes RTS et DTR sont maintenant activées automatiquement, comme l'attend le menu CAT RTS du poste. La liaison est réveillée à l'ouverture et l'auto-information est coupée.
-- Bouton « Détecter le poste » (Paramètres › Poste (CAT)) : essaie le port choisi puis tous les ports série, à toutes les vitesses courantes, et règle tout seul le bon port et la bonne vitesse.
-- Les ports sont affichés avec leur nom (par exemple « Enhanced COM Port » pour le CAT des Yaesu).
-- Nouvelle option : allumer le poste au lancement d'OndeLog et l'éteindre à la fermeture (Yaesu, Kenwood, Icom, FT-817/857/897).
+Nouveautés de la 0.4.0 :
+- Nouvelle vignette « Horloge » à côté du waterfall : heure UTC, heure locale, locator du profil, données solaires (SFI, A, K, SN) et conditions de propagation 80-40 / 30-20 / 17-15 / 12-10 pour le jour ou la nuit à votre locator (source hamqsl.com, N0NBH, actualisée toutes les 30 minutes et gardée hors ligne).
+- Plan de bandes IARU Région 1 sous les modes, dans la vignette Fréquence : segments colorés, repère sur la fréquence (rouge en émission) et nature du segment, par exemple « 70cm — Tous modes (438,000 – 440,000 MHz) ».
+- Logo d'OndeLog dans la fenêtre « À propos ».
+- QSL › Créer des cartes QSL personnalisées : à partir du carnet (sélection ou vue) ou d'un fichier ADIF. Fond en dégradé ou photo, textes libres avec champs automatiques ({MYCALL}, {CALL}, {NAME}, {MYGRID}…), images ou logos, tableau des QSO (1 à 6 par carte, regroupés par indicatif). Les éléments se déplacent à la souris sur l'aperçu. Export PDF A4 prêt à imprimer (3 cartes par page) ou images PNG en 300 dpi, avec marquage automatique « QSL papier envoyée ». Le modèle est gardé, et peut être enregistré ou rouvert.
+- Correction : la recherche d'indicatif (QRZ.com, HamQTH, QRZCQ) remplace maintenant le nom, le QTH et le locator remplis par la recherche précédente quand l'indicatif change. Ce que vous tapez vous-même n'est jamais écrasé.

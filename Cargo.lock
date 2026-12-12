@@ -1701,6 +1701,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -2513,8 +2515,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "ondelog"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
+ "ab_glyph",
  "base64",
  "chrono",
  "cpal",
