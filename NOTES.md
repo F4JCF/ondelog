@@ -1,11 +1,8 @@
-Nouveautés de la 0.5.0 :
-- Nouveau visuel bleu nuit inspiré de JCF Portable : grande barre d'outils (Nouvelle opération, Dupliquer, Supprimer, Exporter ADIF, Cartes QSL, Données hors ligne, Réglages, Aide) et bandeau F4JCF avec l'indicatif utilisé.
-- Opérations (activations POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS, WCA) :
-  - une liste dans le panneau de gauche, avec le nombre de QSO et le seuil de validation (par exemple 7/10 pour POTA) ;
-  - un bandeau en haut pour l'opération en cours : titre, références, fréquence, mode, puissance, heure UTC et état du CAT ;
-  - les nouveaux QSO reçoivent l'indicatif (/P), le locator et les champs ADIF de l'activation (MY_SIG, MY_SIG_INFO, MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF…) ;
-  - « Exporter ADIF » sort le fichier de l'opération, prêt à envoyer ;
-  - les opérations se synchronisent entre vos PC comme les QSO.
-- Données hors ligne : téléchargez à la maison les listes POTA, WWFF, SOTA, GMA, WWBOTA et PARC (bouton « Tout télécharger »), elles servent ensuite sur le terrain sans réseau. DFCF, DMF, DPLF, IOTA, ARLHS et WCA : import d'un fichier CSV (référence ; nom ; latitude ; longitude) ou saisie à la main.
-- Nouveau champ « Réf. P2P » dans la saisie : la référence de la station contactée, avec suggestions et saisie abrégée (« fr2477 » devient FR-2477, « eu5 » devient EU-005).
-- PARC : la clé API personnelle se règle dans Paramètres › Recherche.
+Nouveautés de la 0.6.0 : pilotage du poste depuis le PC
+- Molette de la souris (ou flèches) sur un chiffre de la fréquence : le poste change de fréquence au pas de ce chiffre (1 Hz à 100 MHz). Le chiffre visé est souligné en orange.
+- Double-clic sur la fréquence : tapez-la au clavier puis Entrée (14.074 ou 14074 en kHz, 439000 pour 439 MHz).
+- Clic sur la pastille de bande : grille 160 m à 70 cm. OndeLog retourne à la dernière fréquence et au dernier mode utilisés sur la bande choisie.
+- Clic sur la pastille de mode : LSB, USB, CW, AM, FM, RTTY, USB-D (FT8…), LSB-D, FM-D.
+- Clic sur le plan de bandes : le poste se place à cet endroit de la bande (arrondi à 500 Hz).
+- Bouton « QSY » à côté de la fréquence dans la saisie : envoie au poste la fréquence tapée.
+- Fonctionne avec Icom (CI-V), Yaesu (FT-991A, FT-710, FTDX10, FTDX101, FT-891…), Kenwood, Elecraft, FT-817/857/897 et rigctld.

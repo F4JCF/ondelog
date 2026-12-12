@@ -233,6 +233,7 @@ struct App {
     op_win: Option<db::Operation>,
     confirm_delete_op: Option<String>,
     banner: egui::TextureHandle,
+    freq_edit: Option<String>,
     side: egui::TextureHandle,
     lookup_requested: std::collections::HashSet<String>,
     audio_cache: Vec<String>,
@@ -273,6 +274,7 @@ impl App {
             sync_now: Default::default(),
             backup_now: Default::default(),
             cat_pause: Default::default(),
+            rig_cmds: Default::default(),
             ctx,
             db_path: db::db_path(),
         });
@@ -324,6 +326,7 @@ impl App {
             op_win: None,
             confirm_delete_op: None,
             banner,
+            freq_edit: None,
             side,
             lookup_requested: Default::default(),
             audio_cache: vec![],
@@ -885,6 +888,8 @@ impl App {
         let pending = lookup_ok && lookup_res.is_none() && self.lookup_requested.contains(&cur_call);
         let flags = (self.flags.id(), self.flags.size_vec2());
 
+        let rig_on = self.last_rig.is_some();
+        let mut qsy_to: Option<f64> = None;
         egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).show(ctx, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add_space(4.0);
@@ -975,6 +980,11 @@ impl App {
                             }
                         }
                         enter(r, ui);
+                        if rig_on && ui.small_button("QSY").on_hover_text("Placer le poste sur cette fréquence").clicked() {
+                            if let Some(v) = parse_freq_input(&f.freq) {
+                                qsy_to = Some(v);
+                            }
+                        }
                         egui::ComboBox::from_id_salt("band")
                             .selected_text(if f.q.band.is_empty() { "bande" } else { &f.q.band })
                             .width(70.0)
@@ -1109,6 +1119,9 @@ impl App {
                 }
             });
         });
+            if let Some(v) = qsy_to {
+            self.shared.rig_cmd(cat::RigCmd::Freq(v));
+        }
     }
 
     fn log_table(&mut self, ctx: &egui::Context) {
@@ -1263,6 +1276,80 @@ impl App {
 
     // ----------------------------------------------------------------------------- panneau station
 
+    /// Afficheur de fréquence : molette sur un chiffre pour le faire varier, double-clic pour taper une fréquence
+    fn freq_display(&mut self, ui: &mut egui::Ui, freq: f64) {
+        let font = egui::FontId::monospace(34.0);
+        if let Some(buf) = &mut self.freq_edit {
+            let r = ui.add(egui::TextEdit::singleline(buf).font(font).desired_width(250.0).text_color(theme::CYAN));
+            r.request_focus();
+            let done = ui.input(|i| i.key_pressed(Key::Enter));
+            if done {
+                match parse_freq_input(buf) {
+                    Some(f) => {
+                        self.shared.rig_cmd(cat::RigCmd::Freq(f));
+                        self.freq_edit = None;
+                    }
+                    None => self.toast("Fréquence non comprise (ex. 14.074 ou 14074)"),
+                }
+            } else if ui.input(|i| i.key_pressed(Key::Escape)) || r.lost_focus() {
+                self.freq_edit = None;
+            }
+            return;
+        }
+        let txt = fmt_freq(freq);
+        let r = ui.add(egui::Label::new(RichText::new(&txt).font(font).color(theme::CYAN)).sense(egui::Sense::click()));
+        if r.double_clicked() {
+            self.freq_edit = Some(format!("{:.3}", freq * 1000.0));
+            return;
+        }
+        if r.hovered() {
+            let scroll = ui.input(|i| i.raw_scroll_delta.y);
+            let key = ui.input(|i| if i.key_pressed(Key::ArrowUp) { 1 } else if i.key_pressed(Key::ArrowDown) { -1 } else { 0 });
+            let dir = if scroll > 0.0 { 1 } else if scroll < 0.0 { -1 } else { key };
+            if let Some(p) = r.hover_pos() {
+                // chiffre sous la souris : police à chasse fixe
+                let n = txt.chars().count();
+                let cw = r.rect.width() / n as f32;
+                let idx = (((p.x - r.rect.left()) / cw) as usize).min(n - 1);
+                let digits_right = txt.chars().skip(idx + 1).filter(|c| c.is_ascii_digit()).count();
+                let is_digit = txt.chars().nth(idx).map(|c| c.is_ascii_digit()).unwrap_or(false);
+                if is_digit {
+                    let x0 = r.rect.left() + idx as f32 * cw;
+                    ui.painter().line_segment(
+                        [egui::pos2(x0 + 2.0, r.rect.bottom()), egui::pos2(x0 + cw - 2.0, r.rect.bottom())],
+                        egui::Stroke::new(2.0_f32, theme::ORANGE),
+                    );
+                    if dir != 0 {
+                        let step = 10f64.powi(digits_right as i32) / 1e6;
+                        let nf = ((freq + dir as f64 * step) * 1e6).round() / 1e6;
+                        if nf > 0.0 {
+                            self.shared.rig_cmd(cat::RigCmd::Freq(nf));
+                        }
+                    }
+                }
+            }
+            r.on_hover_text("Molette ou flèches sur un chiffre : le faire varier.\nDouble-clic : taper une fréquence (MHz, ou kHz sans virgule).");
+        }
+    }
+
+    /// Change de bande : revient à la dernière fréquence et au dernier mode utilisés sur cette bande
+    fn qsy_band(&mut self, band: &str, cur: &cat::RigState) {
+        let mut s = self.shared.settings();
+        if let Some(b) = bands::band_for(cur.freq) {
+            s.band_mem.insert(b.to_string(), (cur.freq, cur.mode.clone()));
+        }
+        let def = QSY_BANDS.iter().find(|(b, _)| *b == band).map(|(_, (f, m))| (*f, m.to_string()));
+        let target = s.band_mem.get(band).cloned().or(def);
+        s.save();
+        *self.shared.settings.write().unwrap() = s;
+        if let Some((f, m)) = target {
+            self.shared.rig_cmd(cat::RigCmd::Freq(f));
+            if m != cur.mode {
+                self.shared.rig_cmd(cat::RigCmd::Mode(m));
+            }
+        }
+    }
+
     fn clock_card(&mut self, ui: &mut egui::Ui) {
         let now = chrono::Utc::now();
         let grid = self.active_profile().map(|p| p.my_gridsquare.clone()).unwrap_or_default();
@@ -1359,16 +1446,50 @@ impl App {
                     ui.set_height(136.0);
                     ui.vertical(|ui| {
                         theme::section(ui, "Fréquence");
-                        let (txt, col) = match &rig {
-                            Some(r) => (fmt_freq(r.freq), theme::CYAN),
-                            None => ("--.---.---".to_string(), theme::MUTED),
-                        };
-                        ui.label(RichText::new(txt).font(egui::FontId::monospace(34.0)).color(col));
+                        match &rig {
+                            Some(r) => self.freq_display(ui, r.freq),
+                            None => {
+                                ui.label(RichText::new("--.---.---").font(egui::FontId::monospace(34.0)).color(theme::MUTED));
+                            }
+                        }
                         ui.horizontal(|ui| {
                             match &rig {
                                 Some(r) => {
-                                    pill(ui, bands::band_for(r.freq).unwrap_or("—"), theme::ACCENT);
-                                    pill(ui, &r.mode, Color32::from_rgb(110, 90, 200));
+                                    let bp = pill_button(ui, bands::band_for(r.freq).unwrap_or("—"), theme::ACCENT)
+                                        .on_hover_text("Changer de bande");
+                                    let bid = ui.make_persistent_id("bandpop");
+                                    if bp.clicked() {
+                                        ui.memory_mut(|m| m.toggle_popup(bid));
+                                    }
+                                    egui::popup_below_widget(ui, bid, &bp, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+                                        ui.set_min_width(220.0);
+                                        egui::Grid::new("bandgrid").num_columns(4).spacing([4.0, 4.0]).show(ui, |ui| {
+                                            for (i, (b, _)) in QSY_BANDS.iter().enumerate() {
+                                                let cur = bands::band_for(r.freq) == Some(*b);
+                                                if ui.add(egui::Button::new(*b).selected(cur).min_size(egui::vec2(52.0, 24.0))).clicked() {
+                                                    self.qsy_band(b, r);
+                                                }
+                                                if i % 4 == 3 {
+                                                    ui.end_row();
+                                                }
+                                            }
+                                        });
+                                    });
+                                    let mp = pill_button(ui, &r.mode, Color32::from_rgb(110, 90, 200))
+                                        .on_hover_text("Changer de mode");
+                                    let mid = ui.make_persistent_id("modepop");
+                                    if mp.clicked() {
+                                        ui.memory_mut(|m| m.toggle_popup(mid));
+                                    }
+                                    egui::popup_below_widget(ui, mid, &mp, egui::PopupCloseBehavior::CloseOnClick, |ui| {
+                                        ui.set_min_width(150.0);
+                                        for m in ["LSB", "USB", "CW", "AM", "FM", "RTTY", "PKTUSB", "PKTLSB", "PKTFM"] {
+                                            let label = match m { "PKTUSB" => "USB-D (FT8…)", "PKTLSB" => "LSB-D", "PKTFM" => "FM-D", x => x };
+                                            if ui.selectable_label(r.mode == m, label).clicked() {
+                                                self.shared.rig_cmd(cat::RigCmd::Mode(m.into()));
+                                            }
+                                        }
+                                    });
                                     if r.tx {
                                         pill(ui, "TX", theme::RED);
                                     } else {
@@ -1383,7 +1504,9 @@ impl App {
                         });
                         if let Some(r) = &rig {
                             ui.add_space(2.0);
-                            band_plan_bar(ui, r.freq, r.tx);
+                            if let Some(f) = band_plan_bar(ui, r.freq, r.tx) {
+                                self.shared.rig_cmd(cat::RigCmd::Freq(f));
+                            }
                         }
                     });
                 });
@@ -2124,7 +2247,19 @@ fn swr_frac(v: f32) -> f32 {
     1.0
 }
 
-fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
+/// Pastille cliquable (bande, mode)
+fn pill_button(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(text).small().strong().color(Color32::WHITE))
+            .fill(color.gamma_multiply(0.25))
+            .stroke(egui::Stroke::new(1.0_f32, color))
+            .corner_radius(egui::CornerRadius::same(10))
+            .min_size(egui::vec2(0.0, 20.0)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+fn pill(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
     egui::Frame::default()
         .fill(color.gamma_multiply(0.25))
         .stroke(egui::Stroke::new(1.0_f32, color))
@@ -2132,16 +2267,18 @@ fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
         .inner_margin(egui::Margin::symmetric(8, 1))
         .show(ui, |ui| {
             ui.label(RichText::new(text).small().strong().color(Color32::WHITE));
-        });
+        })
+        .response
 }
 
 const CLOCK_W: f32 = 262.0;
 
 /// Barre du plan de bandes IARU R1 : segments colorés, repère sur la fréquence, nature du segment
-fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) {
+fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) -> Option<f64> {
     let hz = (freq_mhz * 1e6).round() as u64;
     let w = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 8.0), egui::Sense::hover());
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 8.0), egui::Sense::click());
+    let mut qsy = None;
     let p = ui.painter_at(rect.expand(2.0));
     let rgb = |c: [u8; 3]| Color32::from_rgb(c[0], c[1], c[2]);
     match bandplan::band_at(hz) {
@@ -2154,6 +2291,13 @@ fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) {
                 let x0 = rect.left() + (slo.max(lo) - lo) as f32 / span * w;
                 let x1 = rect.left() + (shi.min(hi) - lo) as f32 / span * w;
                 p.rect_filled(egui::Rect::from_min_max(egui::pos2(x0, rect.top()), egui::pos2(x1.max(x0 + 1.0), rect.bottom())), 0.0, rgb(bandplan::kind(k).1));
+            }
+            if resp.clicked() {
+                if let Some(p) = resp.interact_pointer_pos() {
+                    let f = lo as f64 + ((p.x - rect.left()) / w).clamp(0.0, 1.0) as f64 * span as f64;
+                    // arrondi à 500 Hz
+                    qsy = Some((f / 500.0).round() * 500.0 / 1e6);
+                }
             }
             let x = rect.left() + (hz - lo) as f32 / span * w;
             p.line_segment([egui::pos2(x, rect.top() - 2.0), egui::pos2(x, rect.bottom() + 2.0)], egui::Stroke::new(2.5_f32, if tx { theme::RED } else { Color32::WHITE }));
@@ -2168,7 +2312,44 @@ fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) {
             ui.label(RichText::new("Hors des bandes amateurs").size(11.0).color(theme::RED));
         }
     }
-    resp.on_hover_text("Plan de bandes IARU Région 1, à titre indicatif");
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text("Plan de bandes IARU Région 1, à titre indicatif. Cliquez pour y placer le poste.");
+    qsy
+}
+
+/// Fréquence proposée en arrivant sur une bande sans mémoire (MHz, mode)
+const QSY_BANDS: &[(&str, (f64, &str))] = &[
+    ("160m", (1.840, "LSB")),
+    ("80m", (3.700, "LSB")),
+    ("60m", (5.357, "PKTUSB")),
+    ("40m", (7.100, "LSB")),
+    ("30m", (10.136, "PKTUSB")),
+    ("20m", (14.200, "USB")),
+    ("17m", (18.130, "USB")),
+    ("15m", (21.250, "USB")),
+    ("12m", (24.950, "USB")),
+    ("10m", (28.500, "USB")),
+    ("6m", (50.150, "USB")),
+    ("2m", (144.300, "USB")),
+    ("70cm", (432.200, "USB")),
+];
+
+/// "14.074" ou "14,074" (MHz), "14074" ou "439000" (kHz), "14074000" (Hz), "14.074.000" -> MHz
+fn parse_freq_input(s: &str) -> Option<f64> {
+    let t: String = s.trim().replace(' ', "");
+    let dotted = t.matches('.').count() == 1 || t.matches(',').count() == 1;
+    let t = if t.matches('.').count() > 1 { t.replace('.', "") } else { t.replace(',', ".") };
+    let v: f64 = t.parse().ok()?;
+    let mhz = if dotted {
+        if v < 1000.0 || bands::band_for(v).is_some() { v } else { v / 1000.0 }
+    } else if v < 1000.0 {
+        v
+    } else if v < 10_000_000.0 {
+        v / 1000.0
+    } else {
+        v / 1e6
+    };
+    (mhz > 0.0 && mhz < 11_000.0).then_some(mhz)
 }
 
 /// Vu-mètre à segments avec animation douce et graduations
@@ -2230,6 +2411,24 @@ impl eframe::App for App {
         self.ops_windows(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
+    }
+}
+
+#[cfg(test)]
+mod ui_tests {
+    #[test]
+    fn freq_input() {
+        let p = |s: &str| super::parse_freq_input(s).map(|v| (v * 1e6).round() as u64);
+        assert_eq!(p("14.074"), Some(14_074_000));
+        assert_eq!(p("14,0745"), Some(14_074_500));
+        assert_eq!(p("14074"), Some(14_074_000));
+        assert_eq!(p("439000"), Some(439_000_000));
+        assert_eq!(p("14074000"), Some(14_074_000));
+        assert_eq!(p("14.074.000"), Some(14_074_000));
+        assert_eq!(p("1296.2"), Some(1_296_200_000));
+        assert_eq!(p("3650.5"), Some(3_650_500));
+        assert_eq!(p("144"), Some(144_000_000));
+        assert_eq!(p("abc"), None);
     }
 }
 

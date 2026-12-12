@@ -35,6 +35,8 @@ pub struct Shared {
     pub backup_now: AtomicBool,
     /// Libère le port série du poste (pendant la détection automatique)
     pub cat_pause: AtomicBool,
+    /// Ordres envoyés au poste par l'interface (changement de fréquence, de mode)
+    pub rig_cmds: Mutex<Vec<crate::cat::RigCmd>>,
     pub ctx: eframe::egui::Context,
     pub db_path: std::path::PathBuf,
 }
@@ -45,6 +47,22 @@ impl Shared {
     }
     pub fn notify_data(&self) {
         self.data_version.fetch_add(1, Ordering::SeqCst);
+        self.ctx.request_repaint();
+    }
+    /// Demande un changement de fréquence (MHz) ou de mode au poste ; l'affichage suit tout de suite
+    pub fn rig_cmd(&self, c: crate::cat::RigCmd) {
+        {
+            let mut st = self.status.lock().unwrap();
+            if let (Some(r), crate::cat::RigCmd::Freq(f)) = (st.rig.as_mut(), &c) {
+                r.freq = *f;
+            }
+        }
+        let mut q = self.rig_cmds.lock().unwrap();
+        // une seule fréquence en attente : la dernière demandée
+        if matches!(c, crate::cat::RigCmd::Freq(_)) {
+            q.retain(|x| !matches!(x, crate::cat::RigCmd::Freq(_)));
+        }
+        q.push(c);
         self.ctx.request_repaint();
     }
     pub fn status<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {

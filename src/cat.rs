@@ -20,6 +20,30 @@ pub struct RigState {
     pub tx: bool,
 }
 
+/// Ordre de l'interface vers le poste
+#[derive(Clone, PartialEq, Debug)]
+pub enum RigCmd {
+    /// fréquence en MHz
+    Freq(f64),
+    /// mode Hamlib : USB, LSB, CW, AM, FM, RTTY, PKTUSB, PKTLSB, PKTFM
+    Mode(String),
+}
+
+fn to_bcd(v: u64) -> u8 {
+    (((v / 10) % 10) << 4 | (v % 10)) as u8
+}
+
+/// Fréquence en Hz -> 5 octets BCD, poids faible en premier (CI-V)
+pub fn icom_freq_bytes(hz: u64) -> [u8; 5] {
+    let mut out = [0u8; 5];
+    let mut f = hz;
+    for b in out.iter_mut() {
+        *b = to_bcd(f % 100);
+        f /= 100;
+    }
+    out
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Proto {
     Icom,
@@ -213,6 +237,14 @@ fn yaesu_mode(c: char) -> &'static str {
     }
 }
 
+/// "PKTUSB" -> ("USB", true)
+fn split_mode(m: &str) -> (&str, bool) {
+    match m.strip_prefix("PKT") {
+        Some(b) => (b, true),
+        None => (m, false),
+    }
+}
+
 fn digits(s: &str) -> Option<f64> {
     let d: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
     d.parse().ok()
@@ -326,6 +358,9 @@ impl Serial {
                                 if f[4] == 0xFA {
                                     return Err(std::io::Error::other("NG"));
                                 }
+                                if f[4] == 0xFB && matches!(cmd[0], 0x05 | 0x06 | 0x1A) && cmd.len() > 1 {
+                                    return Ok(vec![]);
+                                }
                                 if f[4] == cmd[0] {
                                     let skip = 5 + if cmd.len() > 1 && matches!(cmd[0], 0x15 | 0x1A | 0x1C) { cmd.len() - 1 } else { 0 };
                                     return Ok(f[skip.min(f.len() - 1)..f.len() - 1].to_vec());
@@ -381,6 +416,112 @@ impl Serial {
         let mut out = vec![0u8; n];
         self.port.read_exact(&mut out)?;
         Ok(out)
+    }
+
+    fn send(&mut self, cmd: &str) -> std::io::Result<()> {
+        self.port.write_all(cmd.as_bytes())?;
+        self.port.flush()?;
+        std::thread::sleep(Duration::from_millis(30));
+        Ok(())
+    }
+
+    /// Exécute un ordre de l'interface
+    fn exec(&mut self, c: &RigCmd) -> std::io::Result<()> {
+        match (self.proto, c) {
+            (Proto::Icom, RigCmd::Freq(f)) => {
+                let mut cmd = vec![0x05];
+                cmd.extend_from_slice(&icom_freq_bytes((f * 1e6).round() as u64));
+                self.civ(&cmd).map(|_| ())
+            }
+            (Proto::Icom, RigCmd::Mode(m)) => {
+                let (base, data) = split_mode(m);
+                let code = match base {
+                    "LSB" => 0x00,
+                    "USB" => 0x01,
+                    "AM" => 0x02,
+                    "CW" => 0x03,
+                    "RTTY" => 0x04,
+                    "FM" => 0x05,
+                    "CWR" => 0x07,
+                    "RTTYR" => 0x08,
+                    _ => 0x01,
+                };
+                self.civ(&[0x06, code, 0x01])?;
+                // mode données (USB-D…) : 1A 06 <0|1> <filtre>
+                let _ = self.civ(&[0x1A, 0x06, data as u8, if data { 0x01 } else { 0x00 }]);
+                Ok(())
+            }
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::Freq(f)) => self.send(&format!("FA{:011};", (f * 1e6).round() as u64)),
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::Mode(m)) => {
+                let (base, data) = split_mode(m);
+                let code = match base {
+                    "LSB" => '1',
+                    "USB" => '2',
+                    "CW" => '3',
+                    "FM" => '4',
+                    "AM" => '5',
+                    "RTTY" => '6',
+                    "CWR" => '7',
+                    "RTTYR" => '9',
+                    _ => '2',
+                };
+                if self.proto == Proto::Kenwood {
+                    self.send(&format!("MD{code};"))?;
+                    self.send(if data { "DA1;" } else { "DA0;" })
+                } else if data {
+                    // Elecraft : MD6 = DATA, DT0 = DATA A
+                    self.send("MD6;")?;
+                    self.send("DT0;")
+                } else {
+                    self.send(&format!("MD{code};"))
+                }
+            }
+            (Proto::YaesuNew, RigCmd::Freq(f)) => self.send(&format!("FA{:09};", (f * 1e6).round() as u64)),
+            (Proto::YaesuNew, RigCmd::Mode(m)) => {
+                let code = match m.as_str() {
+                    "LSB" => '1',
+                    "USB" => '2',
+                    "CW" => '3',
+                    "FM" => '4',
+                    "AM" => '5',
+                    "RTTY" => '6',
+                    "CWR" => '7',
+                    "PKTLSB" => '8',
+                    "RTTYR" => '9',
+                    "PKTFM" => 'A',
+                    "PKTUSB" => 'C',
+                    _ => '2',
+                };
+                self.send(&format!("MD0{code};"))
+            }
+            (Proto::YaesuOld, RigCmd::Freq(f)) => {
+                let v = (f * 1e5).round() as u64; // pas de 10 Hz
+                let b = [to_bcd(v / 1_000_000), to_bcd(v / 10_000), to_bcd(v / 100), to_bcd(v), 0x01];
+                let _ = self.port.clear(serialport::ClearBuffer::Input);
+                self.port.write_all(&b)?;
+                let mut ack = [0u8; 1];
+                let _ = self.port.read_exact(&mut ack);
+                Ok(())
+            }
+            (Proto::YaesuOld, RigCmd::Mode(m)) => {
+                let code = match m.as_str() {
+                    "LSB" => 0x00,
+                    "USB" => 0x01,
+                    "CW" => 0x02,
+                    "CWR" => 0x03,
+                    "AM" => 0x04,
+                    "FM" => 0x08,
+                    "PKTUSB" | "PKTLSB" | "RTTY" => 0x0A,
+                    "PKTFM" => 0x0C,
+                    _ => 0x01,
+                };
+                let _ = self.port.clear(serialport::ClearBuffer::Input);
+                self.port.write_all(&[code, 0, 0, 0, 0x07])?;
+                let mut ack = [0u8; 1];
+                let _ = self.port.read_exact(&mut ack);
+                Ok(())
+            }
+        }
     }
 
     fn poll(&mut self, prev: &RigState, tick: u64) -> std::io::Result<RigState> {
@@ -569,6 +710,12 @@ impl Rigctld {
         }
         Ok(out)
     }
+    fn exec(&mut self, c: &RigCmd) -> std::io::Result<()> {
+        match c {
+            RigCmd::Freq(f) => self.q(&format!("F {}", (f * 1e6).round() as u64), 1).map(|_| ()),
+            RigCmd::Mode(m) => self.q(&format!("M {m} 0"), 1).map(|_| ()),
+        }
+    }
     fn poll(&mut self, prev: &RigState) -> std::io::Result<RigState> {
         let mut st = prev.clone();
         st.freq = self.q("f", 1)?[0].parse::<f64>().unwrap_or(0.0) / 1e6;
@@ -635,6 +782,19 @@ pub fn start(sh: Arc<Shared>) {
             {
                 break; // réglages modifiés : on rouvre
             }
+            let cmds: Vec<RigCmd> = std::mem::take(&mut *sh.rig_cmds.lock().unwrap());
+            for c in &cmds {
+                let r = match &mut dev {
+                    B::S(s) => s.exec(c),
+                    B::R(r) => r.exec(c),
+                };
+                if let Err(e) = r {
+                    sh.status(|st| st.rig_msg = format!("Ordre refusé par le poste : {e}"));
+                }
+            }
+            if !cmds.is_empty() {
+                tick = tick.wrapping_sub(tick % 4); // relit aussi le mode au prochain passage
+            }
             let r = match &mut dev {
                 B::S(s) => s.poll(&state, tick),
                 B::R(r) => r.poll(&state),
@@ -668,6 +828,13 @@ pub fn start(sh: Arc<Shared>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn icom_bcd() {
+        assert_eq!(icom_freq_bytes(14_074_000), [0x00, 0x40, 0x07, 0x14, 0x00]);
+        assert_eq!(icom_freq_bytes(439_012_345), [0x45, 0x23, 0x01, 0x39, 0x04]);
+        assert!((icom_freq(&icom_freq_bytes(7_123_450)) - 7_123_450.0).abs() < 1.0);
+    }
+
     #[test]
     fn conversions() {
         // 14.074.000 Hz -> 00 40 07 14 00

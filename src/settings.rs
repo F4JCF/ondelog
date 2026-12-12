@@ -50,6 +50,8 @@ pub struct Settings {
     pub show_ops: bool,
     /// Clé API personnelle PARC (parc-community.com)
     pub parc_key: String,
+    /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
+    pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
     // Recherche d'indicatifs
     pub lookup_enabled: bool,
@@ -103,6 +105,7 @@ impl Default for Settings {
             active_op: String::new(),
             show_ops: true,
             parc_key: String::new(),
+            band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],
             qrz_user: String::new(),
