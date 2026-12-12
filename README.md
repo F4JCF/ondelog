@@ -87,6 +87,15 @@ Les données sont dans `%APPDATA%\OndeLog\OndeLog\data` (Windows) ou `~/.local/s
 (menu *Fichier → Ouvrir le dossier des données*). **Mode portable** : créez un dossier `data` à côté de l'exécutable
 (clé USB par exemple) ; OndeLog l'utilisera à la place.
 
+## Mises à jour
+
+Le menu **Mise à jour** vérifie au démarrage puis toutes les 6 heures s'il existe une nouvelle version sur GitHub ;
+il passe en orange quand c'est le cas. *Mettre à jour maintenant* télécharge le nouveau fichier, vérifie son empreinte
+SHA-256, remplace l'exécutable et relance OndeLog (QSO et réglages conservés).
+
+Chaque modification poussée sur `main` est compilée par l'action GitHub (Windows et Linux) ; quand le numéro de version
+de `Cargo.toml` change, une nouvelle *Release* `vX.Y.Z` est publiée avec les notes de `NOTES.md`.
+
 ## Compiler soi-même
 
 ```sh
@@ -105,4 +114,8 @@ cargo test                                             # tests (ADIF, synchro, c
 - **SQLite** embarqué (mode WAL) : aucune installation de base de données.
 - Synchronisation pair-à-pair sans serveur : aucun service à installer chez vous en dehors de Nextcloud.
 
-Licence : GPL-3.0-or-later.
+## Licence
+
+OndeLog est un logiciel libre sous licence **GNU GPL v3 ou ultérieure** (voir `LICENSE`).
+Les licences des bibliothèques, polices, drapeaux et données utilisés sont dans `THIRD_PARTY_LICENSES.md`
+(et dans le logiciel : *Aide › À propos et licences*).

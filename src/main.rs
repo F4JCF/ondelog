@@ -9,6 +9,7 @@ mod db;
 mod dxcc;
 mod lookup;
 mod theme;
+mod updater;
 mod settings;
 mod shared;
 mod sync;
@@ -196,6 +197,10 @@ struct App {
     lookup_applied: String,
     ports_cache: Vec<String>,
     settings_tab: u8,
+    upd: Arc<Mutex<updater::UpdState>>,
+    upd_win: bool,
+    upd_notified: bool,
+    about_win: bool,
     lookup_requested: std::collections::HashSet<String>,
     audio_cache: Vec<String>,
     // fenêtres
@@ -257,6 +262,10 @@ impl App {
             lookup_applied: String::new(),
             ports_cache: vec![],
             settings_tab: 0,
+            upd: Default::default(),
+            upd_win: false,
+            upd_notified: false,
+            about_win: false,
             lookup_requested: Default::default(),
             audio_cache: vec![],
             settings_win: None,
@@ -265,6 +274,8 @@ impl App {
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
         };
+        updater::cleanup();
+        updater::start_background(app.shared.clone(), app.upd.clone());
         app.reload();
         if app.profiles.is_empty() {
             let mut p = Profile { name: "Station fixe".into(), tx_pwr: "100".into(), ..Default::default() };
@@ -567,6 +578,28 @@ impl App {
                 if ui.button("Paramètres").clicked() {
                     self.settings_win = Some(self.shared.settings());
                 }
+                let avail = self.upd.lock().unwrap().available();
+                let title = if avail { RichText::new("Mise à jour ●").strong().color(theme::AMBER) } else { RichText::new("Mise à jour") };
+                ui.menu_button(title, |ui| {
+                    if ui.button("Rechercher une mise à jour").clicked() {
+                        ui.close_menu();
+                        self.upd_win = true;
+                        updater::check(self.shared.clone(), self.upd.clone(), true);
+                    }
+                    if avail && ui.button("Installer la nouvelle version…").clicked() {
+                        ui.close_menu();
+                        self.upd_win = true;
+                    }
+                    ui.hyperlink_to("Page des versions sur GitHub", updater::PAGE);
+                    ui.label(RichText::new(format!("Version installée : {}", updater::VERSION)).small().color(theme::MUTED));
+                });
+                ui.menu_button("Aide", |ui| {
+                    if ui.button("À propos et licences…").clicked() {
+                        ui.close_menu();
+                        self.about_win = true;
+                    }
+                    ui.hyperlink_to("Code source sur GitHub", "https://github.com/F4JCF/ondelog");
+                });
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(chrono::Utc::now().format("%d/%m/%Y  %H:%M:%S UTC").to_string()).monospace());
@@ -1206,6 +1239,95 @@ impl App {
     // ----------------------------------------------------------------------------- fenêtres
 
     fn windows(&mut self, ctx: &egui::Context) {
+        // ----- mises à jour
+        let (avail, ver) = {
+            let u = self.upd.lock().unwrap();
+            (u.available(), u.latest.as_ref().map(|r| r.version.clone()).unwrap_or_default())
+        };
+        if avail && !self.upd_notified {
+            self.upd_notified = true;
+            self.toast(format!("Nouvelle version {ver} disponible : menu « Mise à jour »"));
+        }
+        if self.upd_win {
+            let mut open = true;
+            let mut action: Option<u8> = None;
+            egui::Window::new("Mise à jour").open(&mut open).collapsible(false).resizable(false).default_width(460.0).show(ctx, |ui| {
+                let u = self.upd.lock().unwrap();
+                ui.label(format!("Version installée : {}", updater::VERSION));
+                if u.checking {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label("Recherche sur GitHub…");
+                    });
+                } else if let Some(p) = &u.progress {
+                    ui.label("Téléchargement de la nouvelle version…");
+                    let frac = if p.1 > 0 { p.0 as f32 / p.1 as f32 } else { 0.0 };
+                    ui.add(egui::ProgressBar::new(frac).show_percentage());
+                } else if let Some(r) = u.latest.as_ref().filter(|_| u.available()) {
+                    ui.label(RichText::new(format!("Nouvelle version disponible : {}", r.version)).strong().color(theme::AMBER));
+                    if !r.notes.is_empty() {
+                        theme::card().show(ui, |ui| {
+                            egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.label(&r.notes);
+                            });
+                        });
+                    }
+                    ui.horizontal(|ui| {
+                        if r.url.is_empty() {
+                            ui.label(RichText::new("Pas de fichier pour ce système dans cette version.").color(theme::MUTED));
+                        } else if ui.add(theme::primary("Mettre à jour maintenant")).clicked() {
+                            action = Some(1);
+                        }
+                        ui.hyperlink_to("Voir la page", &r.page);
+                    });
+                    ui.label(RichText::new("OndeLog télécharge le nouveau fichier, vérifie son empreinte, le remplace puis redémarre. Vos QSO et réglages sont conservés.").small().color(theme::MUTED));
+                } else if u.latest.is_some() {
+                    ui.colored_label(theme::GREEN, "OndeLog est à jour.");
+                }
+                if let Some(e) = &u.error {
+                    ui.colored_label(theme::RED, e);
+                }
+                if let Some(path) = &u.downloaded {
+                    let _ = path;
+                    action = Some(2);
+                }
+            });
+            match action {
+                Some(1) => updater::download(self.shared.clone(), self.upd.clone()),
+                Some(2) => {
+                    let path = self.upd.lock().unwrap().downloaded.take();
+                    if let Some(p) = path {
+                        if let Err(e) = updater::install_and_restart(&p) {
+                            self.upd.lock().unwrap().error = Some(format!("Installation impossible : {e}. Téléchargez la version depuis la page GitHub."));
+                        }
+                    }
+                }
+                _ => {}
+            }
+            self.upd_win = open;
+        }
+        if self.about_win {
+            let mut open = true;
+            egui::Window::new("À propos d'OndeLog").open(&mut open).collapsible(false).default_size([620.0, 520.0]).show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("OndeLog").strong().size(22.0).color(theme::CYAN));
+                    ui.label(RichText::new(format!("version {}", updater::VERSION)).color(theme::MUTED));
+                });
+                ui.label("Carnet de trafic radioamateur — F4JCF");
+                ui.hyperlink_to("github.com/F4JCF/ondelog", "https://github.com/F4JCF/ondelog");
+                ui.add_space(6.0);
+                ui.label("Logiciel libre sous licence GNU GPL version 3 ou ultérieure : vous pouvez l'utiliser, le copier, le modifier et le redistribuer selon ses termes. Il est fourni sans aucune garantie.");
+                ui.separator();
+                theme::section(ui, "Licences des composants et des données");
+                egui::ScrollArea::vertical().max_height(330.0).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(RichText::new(include_str!("../THIRD_PARTY_LICENSES.md")).monospace().size(11.0));
+                });
+            });
+            self.about_win = open;
+        }
+
         if self.confirm_delete {
             egui::Window::new("Confirmer la suppression").collapsible(false).resizable(false).show(ctx, |ui| {
                 ui.label(format!("Supprimer {} QSO ? La suppression sera aussi synchronisée sur l'autre PC.", self.selected.len()));
@@ -1746,6 +1868,10 @@ fn main() -> eframe::Result {
     let settings = Settings::load();
     // Import en ligne de commande : ondelog --import carnet.adi  (pratique pour reprendre un carnet existant)
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--version") {
+        println!("OndeLog {}", updater::VERSION);
+        return Ok(());
+    }
     if let Some(i) = args.iter().position(|a| a == "--import") {
         let path = args.get(i + 1).expect("usage : ondelog --import fichier.adi");
         let text = String::from_utf8_lossy(&std::fs::read(path).expect("fichier illisible")).to_string();

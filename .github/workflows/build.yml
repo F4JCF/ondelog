@@ -1,0 +1,113 @@
+name: Construire OndeLog (Windows et Linux)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests
+        run: cargo test --release
+      - name: Compilation
+        run: cargo build --release
+      - name: Paquets
+        shell: bash
+        run: |
+          mkdir -p dist/OndeLog-windows-x64
+          cp target/release/ondelog.exe dist/OndeLog.exe
+          cp target/release/ondelog.exe dist/OndeLog-windows-x64/OndeLog.exe
+          cp README.md dist/OndeLog-windows-x64/LISEZMOI.md
+          cp LICENSE THIRD_PARTY_LICENSES.md dist/OndeLog-windows-x64/
+          cd dist/OndeLog-windows-x64 && 7z a -bd ../OndeLog-windows-x64.zip . > /dev/null
+      - name: Démarrage de l'exécutable
+        shell: bash
+        run: |
+          ./dist/OndeLog.exe --version > ver.txt
+          cat ver.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/OndeLog.exe
+            dist/OndeLog-windows-x64.zip
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Outils (zig pour viser glibc 2.31 : Linux Mint 20 et suivants)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libasound2-dev pkg-config xvfb
+          pip install ziglang
+          cargo install cargo-zigbuild --locked
+          # libasound de Ubuntu 20.04 pour l'édition de liens (compatible avec les anciennes glibc)
+          mkdir -p /tmp/focal/root /tmp/focal/pc && cd /tmp/focal
+          for p in libasound2_1.2.2-2.1ubuntu2.5_amd64.deb libasound2-dev_1.2.2-2.1ubuntu2.5_amd64.deb; do
+            curl -fsSLO "http://archive.ubuntu.com/ubuntu/pool/main/a/alsa-lib/$p"
+            dpkg-deb -x "$p" root
+          done
+          sed "s|^prefix=.*|prefix=/tmp/focal/root/usr|; s|^libdir=.*|libdir=/tmp/focal/root/usr/lib/x86_64-linux-gnu|" \
+            root/usr/lib/x86_64-linux-gnu/pkgconfig/alsa.pc > pc/alsa.pc
+      - name: Tests
+        run: cargo test --release
+      - name: Compilation
+        env:
+          PKG_CONFIG_ALLOW_CROSS: "1"
+          PKG_CONFIG_PATH: /tmp/focal/pc
+          PKG_CONFIG_LIBDIR: /tmp/focal/pc
+        run: cargo zigbuild --release --target x86_64-unknown-linux-gnu.2.31
+      - name: Paquets
+        run: |
+          B=target/x86_64-unknown-linux-gnu/release/ondelog
+          mkdir -p dist/OndeLog-linux-x64
+          cp $B dist/ondelog-linux-x86_64
+          cp $B packaging/* README.md LICENSE THIRD_PARTY_LICENSES.md dist/OndeLog-linux-x64/
+          tar czf dist/OndeLog-linux-x64.tar.gz -C dist OndeLog-linux-x64
+      - name: Démarrage de la fenêtre (écran virtuel)
+        run: |
+          set +e
+          HOME=$(mktemp -d) xvfb-run -a timeout 15 ./dist/ondelog-linux-x86_64 > gui.log 2>&1
+          rc=$?
+          tail -10 gui.log
+          if [ $rc -ne 124 ]; then echo "::error::la fenêtre s'est fermée (code $rc)"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/ondelog-linux-x86_64
+            dist/OndeLog-linux-x64.tar.gz
+
+  # Publie une « Release » vX.Y.Z quand le numéro de version (Cargo.toml) change :
+  # c'est elle que le menu « Mise à jour » du logiciel consulte.
+  release:
+    needs: [windows, linux]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          files=$(find art -type f)
+          echo "$files"
+          if gh release view "v$VER" > /dev/null 2>&1; then
+            echo "La version v$VER est déjà publiée : ajout des fichiers manquants"
+            for f in $files; do gh release upload "v$VER" "$f" 2>/dev/null || true; done
+          else
+            gh release create "v$VER" $files --title "OndeLog $VER" --notes-file NOTES.md
+          fi

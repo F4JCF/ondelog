@@ -1,0 +1,28 @@
+# Licences des composants tiers
+
+OndeLog est distribué sous licence **GNU GPL v3 ou ultérieure** (fichier `LICENSE`).
+Il intègre les composants suivants, chacun sous sa propre licence.
+
+## Données et ressources
+
+- Table des pays DXCC : dérivée de k0swe/dxcc-json (Apache-2.0).
+- Drapeaux : lipis/flag-icons (MIT).
+- Polices Inter (Rasmus Andersson) et JetBrains Mono (JetBrains) : SIL Open Font License 1.1.
+- Icône « Call Book » : © F4JCF.
+
+## Bibliothèques Rust
+
+{{#each overview}}
+- {{{name}}} : {{count}} composant(s)
+{{/each}}
+
+{{#each licenses}}
+------------------------------------------------------------------------
+### {{{name}}}
+
+Utilisée par : {{#each used_by}}{{crate.name}} {{crate.version}}{{#unless @last}}, {{/unless}}{{/each}}
+
+```
+{{{text}}}
+```
+{{/each}}
