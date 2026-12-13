@@ -351,7 +351,7 @@ impl Spots {
                     .fetched
                     .map(|t| t.elapsed() > Duration::from_secs(60))
                     .unwrap_or(true);
-                if active.load(Ordering::SeqCst) && (due || refresh.swap(false, Ordering::SeqCst)) {
+                if (active.load(Ordering::SeqCst) && due) || refresh.swap(false, Ordering::SeqCst) {
                     let jobs: [(&'static str, &str, fn(&Value) -> Vec<Spot>); 4] = [
                         ("POTA", "https://api.pota.app/spot/activator", parse_pota),
                         (
@@ -394,6 +394,33 @@ impl Spots {
             }
         });
         s
+    }
+
+    /// La station est-elle spotée en activation (POTA, WWFF, SOTA, WWBOTA) ? (programme, référence, heure)
+    pub fn activation_of(&self, call: &str) -> Option<(String, String, String)> {
+        let base = |c: &str| {
+            c.split('/').max_by_key(|p| p.len()).unwrap_or("").to_uppercase()
+        };
+        let want = call.trim().to_uppercase();
+        let g = self.state.lock().unwrap();
+        for key in ["POTA", "WWFF", "SOTA", "WWBOTA"] {
+            let Some(list) = g.lists.get(key) else { continue };
+            let hit = list
+                .iter()
+                .find(|s| s.call.eq_ignore_ascii_case(&want))
+                .or_else(|| list.iter().find(|s| base(&s.call) == base(&want)));
+            if let Some(s) = hit {
+                if !s.reference.is_empty() {
+                    return Some((key.to_string(), s.reference.to_uppercase(), s.time.clone()));
+                }
+            }
+        }
+        None
+    }
+
+    /// Âge des listes de spots
+    pub fn age(&self) -> Option<Duration> {
+        self.state.lock().unwrap().fetched.map(|t| t.elapsed())
     }
 
     pub fn cluster_running(&self) -> bool {
@@ -553,6 +580,23 @@ impl Spots {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn station_en_activation() {
+        let s = Spots {
+            state: Default::default(),
+            active: Default::default(),
+            refresh: Default::default(),
+            cluster_run: Default::default(),
+            cluster_gen: Default::default(),
+            cluster_sock: Default::default(),
+        };
+        let sp = Spot { source: "POTA", time: "15:21".into(), call: "F4ABC/P".into(), reference: "fr-2477".into(), ..Default::default() };
+        s.state.lock().unwrap().lists.insert("POTA", vec![sp]);
+        assert_eq!(s.activation_of("f4abc/p"), Some(("POTA".into(), "FR-2477".into(), "15:21".into())));
+        assert_eq!(s.activation_of("F4ABC").map(|x| x.1), Some("FR-2477".into()));
+        assert!(s.activation_of("F4ABD").is_none());
+    }
     #[test]
     fn parse() {
         let s = parse_dx_line(

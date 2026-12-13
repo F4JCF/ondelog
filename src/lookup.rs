@@ -16,6 +16,9 @@ pub struct Info {
     pub country: String,
     pub dxcc: String,
     pub source: &'static str,
+    /// adresse de la photo de la station (QRZ.com, HamQTH) et l'image téléchargée
+    pub image: String,
+    pub photo: Option<Arc<Vec<u8>>>,
 }
 
 impl Info {
@@ -72,6 +75,8 @@ pub fn parse_qrz(xml: &str, call: &str) -> Result<Info, String> {
             country: tag(xml, "country").unwrap_or_default(),
             dxcc: tag(xml, "dxcc").unwrap_or_default(),
             source: "QRZ.com",
+            image: tag(xml, "image").unwrap_or_default(),
+            photo: None,
         });
     }
     Err(tag(xml, "Error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -100,6 +105,8 @@ pub fn parse_hamqth(xml: &str, call: &str) -> Result<Info, String> {
             country: tag(xml, "country").unwrap_or_default(),
             dxcc: tag(xml, "adif").unwrap_or_default(),
             source: "HamQTH",
+            image: tag(xml, "picture").unwrap_or_default(),
+            photo: None,
         });
     }
     Err(tag(xml, "error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -127,6 +134,8 @@ pub fn parse_qrzcq(xml: &str, call: &str) -> Result<Info, String> {
             country: tag(xml, "country").unwrap_or_default(),
             dxcc: tag(xml, "dxcc").unwrap_or_default(),
             source: "QRZCQ",
+            image: tag(xml, "image").or_else(|| tag(xml, "picture")).unwrap_or_default(),
+            photo: None,
         });
     }
     Err(tag(xml, "Error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -256,6 +265,15 @@ fn one(
     Err("session refusée".into())
 }
 
+/// Photo de la station (3 Mo au plus)
+fn photo(agent: &ureq::Agent, url: &str) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let r = agent.get(url).call().ok()?;
+    let mut b = vec![];
+    r.into_reader().take(3_000_000).read_to_end(&mut b).ok()?;
+    (b.len() > 100).then_some(b)
+}
+
 pub struct Lookup {
     tx: Sender<String>,
     pub results: Arc<Mutex<HashMap<String, Result<Info, String>>>>,
@@ -285,7 +303,10 @@ impl Lookup {
                 let mut found = None;
                 for p in &cfg.lookup_order {
                     match one(&agent, &mut sessions, &cfg, p, &call) {
-                        Ok(i) => {
+                        Ok(mut i) => {
+                            if cfg.lookup_photo && i.image.starts_with("http") {
+                                i.photo = photo(&agent, &i.image).map(Arc::new);
+                            }
                             found = Some(i);
                             break;
                         }
@@ -321,11 +342,12 @@ mod tests {
     use super::*;
     #[test]
     fn parsers() {
-        let qrz = r#"<?xml version="1.0" ?><QRZDatabase version="1.34" xmlns="http://xmldata.qrz.com"><Callsign><call>F5ABC</call><fname>Jean</fname><name>DUPONT</name><addr2>Lyon</addr2><grid>JN25DS</grid><country>France</country><dxcc>227</dxcc></Callsign><Session><Key>abc</Key></Session></QRZDatabase>"#;
+        let qrz = r#"<?xml version="1.0" ?><QRZDatabase version="1.34" xmlns="http://xmldata.qrz.com"><Callsign><call>F5ABC</call><fname>Jean</fname><name>DUPONT</name><addr2>Lyon</addr2><grid>JN25DS</grid><country>France</country><dxcc>227</dxcc><image>https://cdn-xml.qrz.com/c/f5abc/photo.jpg</image></Callsign><Session><Key>abc</Key></Session></QRZDatabase>"#;
         let i = parse_qrz(qrz, "F5ABC").unwrap();
         assert_eq!(i.full_name(), "Jean DUPONT");
         assert_eq!(i.qth, "Lyon");
         assert_eq!(i.grid, "JN25DS");
+        assert_eq!(i.image, "https://cdn-xml.qrz.com/c/f5abc/photo.jpg");
         let err =
             r#"<QRZDatabase><Session><Error>Not found: XX1XX</Error></Session></QRZDatabase>"#;
         assert_eq!(parse_qrz(err, "XX1XX").unwrap_err(), "Not found: XX1XX");

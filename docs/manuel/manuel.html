@@ -149,15 +149,16 @@
   <li><b>Date et heure UTC</b> : automatiques (case <i>auto</i>). Décochez la case pour saisir un QSO après coup.</li>
   <li><b>Fréquence, bande et mode</b> suivent le poste. Sans CAT, la bande se déduit de la fréquence tapée. « ⚠ hors bande » s'affiche si la fréquence est en dehors des bandes de votre région.</li>
   <li><b>RST</b> : valeurs par défaut selon le mode (59, 599 ou -10).</li>
-  <li><b>Réf. P2P</b> : référence de la station contactée lorsqu'elle est elle-même en activation (parc, sommet, château…). Choisissez le programme, puis tapez la référence. La saisie abrégée est acceptée : <code>fr2477</code> devient FR-2477, <code>eu5</code> devient EU-005, <code>06001</code> devient 06-001. Les suggestions viennent des données hors ligne.</li>
+  <li><b>Activation</b> (sous le locator) : référence de la station contactée lorsqu'elle est elle-même en activation (parc, sommet, château…). Si la station est <b>spotée</b> en ce moment sur POTA, WWFF, SOTA ou WWBOTA, la ligne se remplit toute seule pendant la frappe de l'indicatif, avec la mention orange « En activation d'après les spots… » (il faut internet ; les spots sont relus toutes les 3 minutes au plus). Sinon, choisissez le programme, puis tapez la référence. La saisie abrégée est acceptée : <code>fr2477</code> devient FR-2477, <code>eu5</code> devient EU-005, <code>06001</code> devient 06-001. Les suggestions viennent des données hors ligne.</li>
   <li><b>QSL</b> : le volet replié en bas donne les états d'envoi et de réception de chaque QSL.</li>
+  <li><b>Photo de la station</b> : sous les boutons Enregistrer et Effacer, un cadre montre la photo de l'opérateur trouvée par la recherche d'indicatif (QRZ.com avec abonnement XML, ou HamQTH). Se désactive dans <i>Paramètres › Recherche</i>.</li>
 </ul>
 <p><kbd>Entrée</kbd> enregistre le QSO, <kbd>Échap</kbd> vide la saisie. La fréquence, la bande, le mode et la puissance sont gardés pour le QSO suivant.</p>
 
 <h2 id="carnet">7. La liste des QSO</h2>
 <ul>
   <li>Le champ <b>Rechercher</b> filtre sur l'indicatif, le nom, le locator, une référence (<code>FR-2477</code>), la date (<code>2026-12</code>), la bande (<code>20m</code>) ou le mode.</li>
-  <li>La colonne <b>Activation</b> (en orange) donne la référence que <b>vous</b> activiez pendant le QSO, par exemple « POTA FR-2477 ». La colonne <b>Chasse</b> (en bleu) donne la référence de la <b>station contactée</b> quand c'est elle qui activait (champ Réf. P2P de la saisie, ou spot repris). Elles viennent des champs ADIF MY_POTA_REF, MY_SIG_INFO… et POTA_REF, SIG_INFO…, donc aussi des QSO importés.</li>
+  <li>La colonne <b>Activation</b> (en orange) donne la référence que <b>vous</b> activiez pendant le QSO, par exemple « POTA FR-2477 ». La colonne <b>Chasse</b> (en bleu) donne la référence de la <b>station contactée</b> quand c'est elle qui activait (ligne Activation de la saisie, remplie à la main ou par les spots). Elles viennent des champs ADIF MY_POTA_REF, MY_SIG_INFO… et POTA_REF, SIG_INFO…, donc aussi des QSO importés.</li>
   <li>La liste déroulante choisit une vue : tous les QSO, le profil actif, l'opération en cours, <b>mes activations</b>, les <b>chasses</b>, les QSL papier à envoyer, les QSL envoyées mais non reçues, les QSO non envoyés à LoTW, eQSL ou Club Log.</li>
   <li><b>Clic</b> sur une ligne : la sélectionner et la charger dans la saisie pour la modifier. <kbd>Ctrl</kbd>+clic et <kbd>Maj</kbd>+clic sélectionnent plusieurs lignes. La touche <kbd>Suppr</kbd> efface la sélection, après confirmation. La suppression se propage aussi à l'autre PC.</li>
   <li>Les actions groupées (menu QSL, export) portent sur la <b>sélection</b>, ou sur la <b>vue filtrée</b> si rien n'est sélectionné.</li>
@@ -243,7 +244,7 @@
   <li><b>Signaler une station</b> (cluster connecté) : indicatif (repris de la saisie), fréquence du poste et commentaire, puis <b>Envoyer le spot</b>. OndeLog envoie <code>DX 14250.0 ZL1AA 59 CQ</code> au cluster.</li>
   <li><b>Filtres</b> : <i>Bande en cours seulement</i>, et mode (CW, phonie, numérique).</li>
   <li><b>Couleurs</b> : indicatif en orange s'il n'a jamais été contacté, coche verte ✓ s'il a déjà été contacté sur cette bande. La ligne proche de votre fréquence est surlignée.</li>
-  <li><b>Clic sur un spot</b> : le poste se place sur la fréquence et le mode du spot, et la saisie est préparée (indicatif, fréquence, bande, mode, RST). Pour un activateur, la <b>Réf. P2P</b> est remplie avec son programme et sa référence.</li>
+  <li><b>Clic sur un spot</b> : le poste se place sur la fréquence et le mode du spot, et la saisie est préparée (indicatif, fréquence, bande, mode, RST). Pour un activateur, la ligne <b>Activation</b> est remplie avec son programme et sa référence.</li>
 </ul>
 
 <h2 id="cw" class="pb">13. CW au clavier et décodeur</h2>
@@ -447,6 +448,7 @@
 <h2 id="recherche">27. Recherche d'indicatif</h2>
 <figure class="small"><img src="img/reglages_recherche.jpg" alt=""><figcaption>Paramètres › Recherche</figcaption></figure>
 <p>OndeLog interroge <b>QRZ.com</b>, <b>HamQTH.com</b> et <b>QRZCQ.com</b> dans l'ordre choisi : le premier qui répond remplit le nom, le QTH et le locator. QRZ.com demande un abonnement XML pour les données complètes. HamQTH est gratuit. Laissez vide un service que vous n'utilisez pas.</p>
+<p>La case <b>Afficher la photo de la station</b> montre la photo de l'opérateur sous la saisie, quand le service en fournit une (QRZ.com avec abonnement XML, HamQTH).</p>
 
 <h2 id="waterfall">28. Waterfall</h2>
 <p><i>Paramètres › Waterfall</i> : cochez <i>Afficher le waterfall</i> et choisissez l'entrée audio du poste, par exemple « USB Audio CODEC ». La largeur affichée se règle de 1 à 6 kHz. En USB, les graduations indiquent la fréquence réelle.</p>

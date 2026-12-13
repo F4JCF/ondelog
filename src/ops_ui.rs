@@ -917,8 +917,8 @@ pub(crate) fn p2p_row(
     reference: &mut String,
     db: Option<&refs::RefDb>,
 ) {
-    ui.label("Réf. P2P").on_hover_text(
-        "Référence de la station contactée (parc, sommet, château…) : contact point à point",
+    ui.label("Activation").on_hover_text(
+        "La station contactée est en activation (parc, sommet, château…) : sa référence. Remplie toute seule si elle est spotée.",
     );
     ui.horizontal(|ui| {
         egui::ComboBox::from_id_salt("p2pprog")

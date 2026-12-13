@@ -100,6 +100,8 @@ pub struct Settings {
 
     // Recherche d'indicatifs
     pub lookup_enabled: bool,
+    /// afficher la photo de la station (QRZ.com, HamQTH) sous la saisie
+    pub lookup_photo: bool,
     /// Ordre d'interrogation, ex. ["qrz", "hamqth", "qrzcq"]
     pub lookup_order: Vec<String>,
     pub qrz_user: String,
@@ -193,6 +195,7 @@ impl Default for Settings {
             rot_tcp: 4533,
             band_mem: Default::default(),
             lookup_enabled: true,
+            lookup_photo: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],
             qrz_user: String::new(),
             qrz_password: String::new(),

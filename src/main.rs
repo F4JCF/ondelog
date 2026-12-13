@@ -360,6 +360,11 @@ struct App {
     stats_win: bool,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
+    /// photo de la station (indicatif, image)
+    photo_tex: Option<(String, egui::TextureHandle)>,
+    /// référence d'activation remplie d'après les spots : (indicatif, programme, référence, heure du spot)
+    p2p_auto: (String, String, String, String),
+    spot_req: Option<Instant>,
 }
 
 impl App {
@@ -484,6 +489,9 @@ impl App {
             stats_win: false,
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
+            photo_tex: None,
+            p2p_auto: Default::default(),
+            spot_req: None,
         };
         updater::cleanup();
         updater::start_background(app.shared.clone(), app.upd.clone());
@@ -1366,6 +1374,50 @@ impl App {
                 }
             }
         }
+        // photo de la station
+        let photo_for = match &lookup_res {
+            Some(Ok(i)) if cfg.lookup_photo => i.photo.clone().map(|p| (cur_call.clone(), p)),
+            _ => None,
+        };
+        match photo_for {
+            Some((c, bytes)) => {
+                if self.photo_tex.as_ref().map(|t| t.0 != c).unwrap_or(true) {
+                    self.photo_tex = image::load_from_memory(&bytes).ok().map(|img| {
+                        let img = img.thumbnail(600, 600).to_rgba8();
+                        let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+                        (c.clone(), ctx.load_texture(format!("photo-{c}"), ci, egui::TextureOptions::LINEAR))
+                    });
+                }
+            }
+            None => self.photo_tex = None,
+        }
+        // station en activation d'après les spots : on remplit la ligne Activation
+        if !self.form.editing {
+            let (ac, ap, ar, _) = self.p2p_auto.clone();
+            if !ac.is_empty() && ac != cur_call {
+                if self.form.p2p_prog == ap && self.form.p2p_ref == ar {
+                    self.form.p2p_prog.clear();
+                    self.form.p2p_ref.clear();
+                }
+                self.p2p_auto = Default::default();
+            }
+            if cur_call.len() >= 3 && self.call_changed_at.elapsed().as_millis() > 450 {
+                let old = self.spots.age().map(|a| a.as_secs() > 180).unwrap_or(true);
+                if old && self.spot_req.map(|t| t.elapsed().as_secs() > 180).unwrap_or(true) {
+                    self.spot_req = Some(Instant::now());
+                    self.spots.refresh.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
+                if self.p2p_auto.0 != cur_call && self.form.p2p_ref.trim().is_empty() {
+                    if let Some((p, r, t)) = self.spots.activation_of(&cur_call) {
+                        self.form.p2p_prog = p.clone();
+                        self.form.p2p_ref = r.clone();
+                        self.p2p_auto = (cur_call.clone(), p, r, t);
+                    }
+                }
+            }
+        }
+        let spot_note = (self.p2p_auto.0 == cur_call && !cur_call.is_empty())
+            .then(|| format!("En activation d'après les spots {} ({} UTC)", self.p2p_auto.1, self.p2p_auto.3));
         let pending =
             lookup_ok && lookup_res.is_none() && self.lookup_requested.contains(&cur_call);
         let flags = (self.flags.id(), self.flags.size_vec2());
@@ -1560,6 +1612,19 @@ impl App {
                         ("Nom", &mut f.q.name),
                         ("QTH", &mut f.q.qth),
                         ("Locator", &mut f.q.gridsquare),
+                    ] {
+                        ui.label(label);
+                        let r = ui.add(egui::TextEdit::singleline(val).desired_width(f32::INFINITY));
+                        enter(r, ui);
+                        ui.end_row();
+                    }
+                    ops_ui::p2p_row(ui, &mut f.p2p_prog, &mut f.p2p_ref, self.refdb.as_ref());
+                    if let Some(n) = &spot_note {
+                        ui.label("");
+                        ui.label(RichText::new(n).small().color(theme::ORANGE));
+                        ui.end_row();
+                    }
+                    for (label, val) in [
                         ("Puissance (W)", &mut f.q.tx_pwr),
                         ("Commentaire", &mut f.q.comment),
                     ] {
@@ -1568,7 +1633,6 @@ impl App {
                         enter(r, ui);
                         ui.end_row();
                     }
-                    ops_ui::p2p_row(ui, &mut f.p2p_prog, &mut f.p2p_ref, self.refdb.as_ref());
                 });
 
                 egui::CollapsingHeader::new("QSL").default_open(false).show(ui, |ui| {
@@ -1614,6 +1678,20 @@ impl App {
                         f.next();
                     }
                 });
+                if let Some((c, tex)) = &self.photo_tex {
+                    ui.add_space(6.0);
+                    theme::card().inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        let sz = tex.size_vec2();
+                        let w = ui.available_width().min(sz.x.max(1.0) * 2.0);
+                        let h = (w * sz.y / sz.x.max(1.0)).min(300.0);
+                        let w = h * sz.x / sz.y.max(1.0);
+                        ui.vertical_centered(|ui| {
+                            ui.add(egui::Image::new((tex.id(), egui::vec2(w, h))).corner_radius(4.0));
+                            ui.label(RichText::new(c).small().color(theme::MUTED));
+                        });
+                    });
+                }
                 if f.editing {
                     let station = format!("Station : {}  {}  {}", f.q.station_callsign, f.q.my_gridsquare, ex(&f.q, "APP_ONDELOG_PROFILE"));
                     ui.label(RichText::new(station).weak());
@@ -2912,6 +2990,7 @@ impl App {
                     4 => {
                         theme::section(ui, "Recherche automatique de l'indicatif");
                         ui.checkbox(&mut s.lookup_enabled, "Remplir nom, prénom, QTH et locator pendant la saisie");
+                        ui.checkbox(&mut s.lookup_photo, "Afficher la photo de la station sous la saisie (QRZ.com : abonnement XML ; HamQTH)");
                         ui.add_space(4.0);
                         ui.label("Ordre d'interrogation (le premier qui répond gagne) :");
                         let mut swap = None;
