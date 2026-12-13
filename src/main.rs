@@ -26,6 +26,7 @@ mod sstv_ui;
 mod txaudio;
 mod ops_ui;
 mod qsl;
+mod qslnet;
 mod refs;
 mod rotor;
 mod rotor_ui;
@@ -361,6 +362,7 @@ struct App {
     profiles_win: Option<(Option<usize>, Profile)>,
     stats_win: bool,
     stats: stats_ui::StatsUi,
+    qslnet: qslnet::Job,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -491,6 +493,7 @@ impl App {
             profiles_win: None,
             stats_win: false,
             stats: Default::default(),
+            qslnet: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -1083,6 +1086,9 @@ impl App {
                         });
                         self.toast(format!("{n} QSO marqués envoyés à Club Log"));
                     }
+                    ui.separator();
+                    ui.separator();
+                    self.qslnet_menu(ui);
                     ui.separator();
                     if ui.button("Exporter pour LoTW / eQSL / Club Log (ADIF)…").on_hover_text(
                         "Exporte la sélection ou la vue. Signez ensuite le fichier avec TQSL pour LoTW, ou téléversez-le sur eQSL / Club Log, puis marquez les QSO comme envoyés."
@@ -2657,6 +2663,7 @@ impl App {
         }
 
         self.stats_window(ctx);
+        self.qslnet_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {
             let mut keep = true;
@@ -2763,7 +2770,7 @@ impl App {
             let mut keep = true;
             egui::Window::new("Paramètres").collapsible(false).resizable(false).fixed_size([600.0, 470.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    for (i, t) in ["Général", "Synchro", "Nextcloud", "Poste (CAT)", "Recherche", "Waterfall", "WSJT-X"].iter().enumerate() {
+                    for (i, t) in ["Général", "Synchro", "Nextcloud", "Poste (CAT)", "Recherche", "Waterfall", "WSJT-X", "QSL en ligne"].iter().enumerate() {
                         if ui.selectable_label(self.settings_tab == i as u8, RichText::new(*t).strong()).clicked() {
                             self.settings_tab = i as u8;
                         }
@@ -3052,6 +3059,7 @@ impl App {
                         ui.add_space(6.0);
                         ui.label(RichText::new("Dans WSJT-X : Fichier › Paramètres, onglet « Reporting » (Rapports), rubrique « UDP Server » : indiquez la même adresse et le même port (127.0.0.1 et 2237 par défaut). Si JTAlert ou GridTracker utilisent déjà ce port, mettez une adresse de multidiffusion, par exemple 224.0.0.1, dans WSJT-X et ici : chaque programme reçoit alors les messages. Un QSO déjà présent au carnet n'est pas ajouté une seconde fois.").color(theme::MUTED));
                     }
+                    7 => qslnet::settings_tab(ui, &mut s),
                     _ => {
                         theme::section(ui, "Waterfall");
                         ui.checkbox(&mut s.wf_enabled, "Afficher le waterfall de l'audio reçu");
