@@ -1,3 +1,13 @@
+## OndeLog 0.24.0
+
+**Nouveautés**
+
+- **Satellites** (menu Trafic) : passages au-dessus de votre locator (24 h pour un satellite, 12 h pour tous), position en temps réel (azimut, élévation, distance), orbites CelesTrak et transpondeurs SatNOGS gardés sur le PC.
+- **Suivi d'un satellite** : le poste passe en split (réception VFO A, émission VFO B), dans le bon mode et avec la tonalité CTCSS, et la correction Doppler est envoyée chaque seconde. Dans un transpondeur linéaire, tourner le VFO déplace aussi l'émission.
+- **Rotor** : suivi du satellite en azimut et en élévation (nouvelle case « Rotor azimut + élévation » pour GS-232 et rotctld).
+- **Carnet** : les QSO faits pendant le suivi reçoivent PROP_MODE = SAT, SAT_NAME (ARISS pour l'ISS), FREQ_RX et BAND_RX, comme le demande LoTW.
+- Mode d'emploi mis à jour (chapitre 15).
+
 ## OndeLog 0.23.0
 
 **Nouveautés (menu Affichage)**

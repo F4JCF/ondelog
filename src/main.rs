@@ -29,6 +29,8 @@ mod qsl;
 mod qslnet;
 mod refs;
 mod rotor;
+mod sat;
+mod sat_ui;
 mod rotor_ui;
 mod settings;
 mod shared;
@@ -351,6 +353,7 @@ struct App {
     voice: voice_ui::VoiceUi,
     rotor: rotor::RotorLink,
     rotor_ui: rotor_ui::RotorUi,
+    sat_ui: sat_ui::SatUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -488,6 +491,7 @@ impl App {
             voice: Default::default(),
             rotor,
             rotor_ui: Default::default(),
+            sat_ui: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -827,6 +831,9 @@ impl App {
                 }
             }
         }
+        if !self.form.editing {
+            self.sat_fill(&mut q);
+        }
         if let Some(e) = dxcc::lookup(&q.call) {
             q.extra
                 .entry("DXCC".into())
@@ -1134,6 +1141,10 @@ impl App {
                     if ui.button("↻ Rotor d'antenne…").clicked() {
                         ui.close_menu();
                         self.rotor_ui.open = true;
+                    }
+                    if ui.button("🚀 Satellites (passages, Doppler)…").clicked() {
+                        ui.close_menu();
+                        self.sat_ui.open = true;
                     }
                     if ui.button("💾 Mémoires du poste et scan…").clicked() {
                         ui.close_menu();
@@ -3550,6 +3561,7 @@ impl eframe::App for App {
         self.wsjtx_poll();
         self.voice_window(ctx);
         self.rotor_window(ctx);
+        self.sat_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

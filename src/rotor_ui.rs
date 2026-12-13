@@ -184,6 +184,11 @@ impl App {
                         });
                         ui.end_row();
                     }
+                    if ns.rot_backend == "gs232" || ns.rot_backend == "rotctld" {
+                        ui.label("");
+                        ui.checkbox(&mut ns.rot_elev, "Rotor azimut + élévation (satellites)");
+                        ui.end_row();
+                    }
                 });
                 ui.label(RichText::new("GS-232 : contrôleurs Yaesu avec interface GS-232A/B, ERC, K3NG, et la plupart des interfaces USB de rotor (9600 bauds en général). Autres rotors : lancez rotctld de Hamlib (rotctld -m <modèle> -r <port>) et choisissez « rotctld ».").small().color(theme::MUTED()));
             });

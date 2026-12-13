@@ -10,6 +10,7 @@ Il intègre les composants suivants, chacun sous sa propre licence.
 - Fond de carte : Natural Earth (domaine public). Positions des pays DXCC : cty.dat de Jim Reisert AD1C (country-files.com).
 - Polices Inter (Rasmus Andersson) et JetBrains Mono (JetBrains) : SIL Open Font License 1.1.
 - Icône « Call Book » : © F4JCF.
+- Satellites : orbites téléchargées depuis CelesTrak (celestrak.org), transpondeurs depuis la base SatNOGS (db.satnogs.org, données CC BY-SA 4.0, Libre Space Foundation) ; calcul SGP4 par la bibliothèque sgp4 (MIT).
 - SSTV : réception par slowrx (portage Rust de slowrx d'Oona Räisänen, MIT), émission par sstv (MIT) ; voir plus bas.
 
 ## Bibliothèques C (dossier native/)
@@ -65,7 +66,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Bibliothèques Rust
 
-- MIT License : 269 composant(s)
+- MIT License : 270 composant(s)
 - ISC License : 24 composant(s)
 - Unicode License v3 : 19 composant(s)
 - Apache License 2.0 : 16 composant(s)
@@ -1637,7 +1638,7 @@ insights.
 ------------------------------------------------------------------------
 ### GNU General Public License v3.0 or later
 
-Utilisée par : ondelog 0.19.0
+Utilisée par : ondelog 0.24.0
 
 ```
                     GNU GENERAL PUBLIC LICENSE
@@ -5854,6 +5855,35 @@ Utilisée par : ashpd 0.11.1
 MIT License
 
 Copyright (c) 2020 Bilal Elmoussaoui
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+------------------------------------------------------------------------
+### MIT License
+
+Utilisée par : sgp4 2.4.0
+
+```
+MIT License
+
+Copyright (c) 2020 International Centre for Neuromorphic Systems
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

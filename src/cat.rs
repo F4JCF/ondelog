@@ -48,6 +48,14 @@ pub enum RigCmd {
         mems: Vec<crate::mem::Mem>,
         template: String,
     },
+    /// split : réception VFO A, émission VFO B (satellites)
+    Split(bool),
+    /// fréquence d'émission (VFO B) en MHz
+    TxFreq(f64),
+    /// mode d'émission (VFO B), notation Hamlib
+    TxMode(String),
+    /// tonalité CTCSS à l'émission (Hz), None : arrêt
+    Tone(Option<f64>),
 }
 
 fn to_bcd(v: u64) -> u8 {
@@ -762,6 +770,61 @@ impl Serial {
             }
             (Proto::YaesuNew, RigCmd::CwMem(n)) => self.send(&format!("KY{};", n.clamp(&1, &5))),
             (Proto::YaesuNew, RigCmd::CwStop) => self.send("TX0;"),
+            // --- satellites : split, VFO B, tonalité ---
+            (Proto::Icom, RigCmd::Split(on)) => self.civ(&[0x0F, *on as u8]).map(|_| ()),
+            (Proto::Icom, RigCmd::TxFreq(f)) => {
+                // 25 01 : fréquence du VFO non sélectionné (IC-7300, IC-705, IC-9700…)
+                let mut cmd = vec![0x25, 0x01];
+                cmd.extend_from_slice(&icom_freq_bytes((f * 1e6).round() as u64));
+                self.civ(&cmd).map(|_| ())
+            }
+            (Proto::Icom, RigCmd::TxMode(m)) => {
+                let (base, data) = split_mode(m);
+                let code = match base {
+                    "LSB" => 0x00,
+                    "USB" => 0x01,
+                    "AM" => 0x02,
+                    "CW" => 0x03,
+                    "FM" => 0x05,
+                    _ => 0x01,
+                };
+                self.civ(&[0x26, 0x01, code, data as u8, 0x01]).map(|_| ())
+            }
+            (Proto::Icom, RigCmd::Tone(t)) => match t {
+                Some(t) => {
+                    let v = (t * 10.0).round() as u64; // 67,0 Hz -> 00 06 70
+                    self.civ(&[0x1B, 0x00, to_bcd(v / 10_000), to_bcd(v / 100), to_bcd(v)])?;
+                    self.civ(&[0x16, 0x42, 0x01]).map(|_| ())
+                }
+                None => self.civ(&[0x16, 0x42, 0x00]).map(|_| ()),
+            },
+            // FT-991A, FTDX10, FTDX101, FT-950… : FT3 = émission sur VFO B, FT2 = sur VFO A (comme Hamlib)
+            (Proto::YaesuNew, RigCmd::Split(on)) => self.send(if *on { "FT3;" } else { "FT2;" }),
+            (Proto::YaesuNew, RigCmd::TxFreq(f)) => self.send(&format!("FB{:09};", (f * 1e6).round() as u64)),
+            (Proto::YaesuNew, RigCmd::Tone(t)) => match t {
+                Some(t) => {
+                    self.send(&format!("CN00{:03};", crate::sat::ctcss_index(*t)))?;
+                    self.send("CT02;")
+                }
+                None => self.send("CT00;"),
+            },
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::Split(on)) => {
+                if *on {
+                    self.send("FR0;")?;
+                    self.send("FT1;")
+                } else {
+                    self.send("FT0;")
+                }
+            }
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::TxFreq(f)) => self.send(&format!("FB{:011};", (f * 1e6).round() as u64)),
+            (Proto::YaesuOld, RigCmd::Split(on)) => {
+                let _ = self.port.clear(serialport::ClearBuffer::Input);
+                self.port.write_all(&[0, 0, 0, 0, if *on { 0x02 } else { 0x82 }])?;
+                let mut ack = [0u8; 1];
+                let _ = self.port.read_exact(&mut ack);
+                Ok(())
+            }
+            (_, RigCmd::TxFreq(_) | RigCmd::TxMode(_) | RigCmd::Tone(_)) => Ok(()),
             (
                 _,
                 RigCmd::Cw(_)
@@ -1090,6 +1153,16 @@ impl Rigctld {
                 self.q(&format!("E {ch}"), 1).map(|_| ())
             }
             RigCmd::VoiceMem(n) => self.q(&format!("\\send_voice_mem {n}"), 1).map(|_| ()).or(Ok(())),
+            RigCmd::Split(on) => self.q(&format!("S {} VFOB", *on as u8), 1).map(|_| ()),
+            RigCmd::TxFreq(f) => self.q(&format!("I {}", (f * 1e6).round() as u64), 1).map(|_| ()),
+            RigCmd::TxMode(m) => self.q(&format!("X {m} 0"), 1).map(|_| ()),
+            RigCmd::Tone(t) => match t {
+                Some(t) => {
+                    self.q(&format!("C {}", (t * 10.0).round() as u64), 1)?;
+                    self.q("U TONE 1", 1).map(|_| ())
+                }
+                None => self.q("U TONE 0", 1).map(|_| ()),
+            },
             RigCmd::CwMem(_) | RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => Ok(()),
         }
     }

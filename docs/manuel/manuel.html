@@ -61,7 +61,7 @@
   <li><a href="#spots">Spots et DX cluster</a></li>
   <li><a href="#cw">CW au clavier et décodeur</a></li>
   <li><a href="#voix">Messages vocaux</a></li>
-  <li><a href="#rotor">Rotor d'antenne</a></li>
+  <li><a href="#rotor">Rotor d'antenne et satellites</a></li>
   <li><a href="#memoires">Mémoires du poste et scan</a></li>
   <li><a href="#ft8">Modes numériques FT8 et FT4</a></li>
   <li><a href="#rtty">RTTY et PSK31</a></li>
@@ -290,7 +290,7 @@
 </ul>
 <div class="tip">Réglez le poste en BLU (ou FM) avec l'entrée audio <b>USB</b> (sur le FT-991A : menu « SSB MOD SOURCE » sur REAR), puis le <b>niveau d'émission</b> pour que l'ALC bouge à peine.</div>
 
-<h2 id="rotor" class="pb">15. Rotor d'antenne</h2>
+<h2 id="rotor" class="pb">15. Rotor d'antenne et satellites</h2>
 <figure class="small"><img src="img/rotor.jpg" alt=""><figcaption>Trafic › Rotor d'antenne</figcaption></figure>
 <p>OndeLog pilote le rotor et affiche la direction de l'antenne (aiguille bleue) sur une rose des vents.</p>
 <ul>
@@ -298,7 +298,22 @@
   <li><b>Clic sur la rose</b> : l'antenne tourne vers ce point (trait orange pointillé = consigne). Les boutons N, NE, E… et la case en degrés + <b>Aller</b> font de même. <b>Stop</b> arrête la rotation.</li>
   <li><b>Correspondant</b> : dès qu'un indicatif est tapé dans la saisie (ou un QSO choisi sur la carte), sa direction s'affiche en orange avec la distance. <b>Chemin court</b> ou <b>Chemin long</b> orientent l'antenne d'un clic. Votre locator doit être renseigné dans le profil.</li>
   <li>Sur la carte (chapitre 20), le bouton <b>↻ Antenne vers…</b> oriente aussi l'antenne vers le QSO choisi.</li>
+  <li><b>Rotor azimut + élévation (satellites)</b> : à cocher dans les réglages si votre rotor a une élévation (GS-232 : commande W, ou rotctld).</li>
 </ul>
+
+<h3 id="satellites">Satellites</h3>
+<figure class="small"><img src="img/satellites.jpg" alt=""><figcaption>Trafic › Satellites pendant le suivi d'AO-7</figcaption></figure>
+<p><i>Trafic › Satellites (passages, Doppler)…</i> calcule les passages des satellites amateurs au-dessus de votre locator (celui du profil actif) et règle le poste pendant le passage.</p>
+<ul>
+  <li><b>Données</b> : les orbites viennent de CelesTrak (groupe « amateur ») et les transpondeurs de SatNOGS. Elles sont gardées sur le PC et actualisées une fois par jour (orbites) ou par semaine (transpondeurs). Sans Internet, la dernière copie sert. Une liste de secours (ISS, SO-50, PO-101, RS-44, AO-7) remplace SatNOGS s'il est injoignable. <b>Actualiser les données</b> force le téléchargement. La date de l'orbite est affichée : au-delà d'une ou deux semaines, la précision baisse.</li>
+  <li><b>Satellite</b> et <b>Transpondeur</b> : seuls les satellites avec liaison montante sont proposés. Cochez <i>Aussi les balises</i> pour voir ceux qui ne font qu'émettre. Le filtre accepte un nom ou un numéro NORAD.</li>
+  <li><b>Temps réel</b> : azimut, élévation, distance et vitesse radiale, avec « VISIBLE » en vert quand le satellite est au-dessus de l'horizon, sinon le temps avant le prochain passage. En orange, les fréquences de réception et d'émission corrigées de l'effet Doppler.</li>
+  <li><b>Suivre ce satellite</b> : le poste passe en <b>split</b>, réception sur le VFO A et émission sur le VFO B, dans le bon mode (FM, ou USB en réception et LSB en émission pour un transpondeur linéaire inversé), avec la tonalité CTCSS s'il en faut une. La correction Doppler est envoyée chaque seconde. Dans un transpondeur linéaire, tournez le VFO du poste ou réglez <i>Position dans le transpondeur</i> : l'émission suit. <b>Arrêter le suivi</b> remet le poste hors split.</li>
+  <li><b>Piloter le rotor</b> : pendant le suivi, l'antenne suit le satellite en azimut (et en élévation si le rotor le permet).</li>
+  <li><b>Passages</b> : les passages des 24 prochaines heures pour le satellite choisi (heure locale, élévation maximale en vert au-dessus de 30°), puis les prochains passages de tous les satellites sur 12 heures. Un clic sur un nom choisit ce satellite. Réglez l'élévation minimale avec <i>Passages au-dessus de</i>.</li>
+  <li><b>Carnet</b> : un QSO enregistré pendant le suivi reçoit PROP_MODE = SAT et SAT_NAME (par exemple SO-50, ou ARISS pour l'ISS), la fréquence de montée et la fréquence de descente (FREQ_RX, BAND_RX). C'est ce que demande LoTW pour les QSO par satellite.</li>
+</ul>
+<p class="note">Postes pris en charge pour le split et le VFO B : Icom récents (IC-7300, IC-705, IC-9700…), Yaesu récents (FT-991A, FT-710…), Kenwood et Elecraft, et tous les postes par rigctld. Le mode du VFO B se règle sur les Icom et par rigctld ; sur les autres postes, réglez-le à la main si besoin. La tonalité se règle sur les Icom, les Yaesu récents et par rigctld.</p>
 
 <h2 id="memoires" class="pb">16. Mémoires du poste et scan</h2>
 <figure><img src="img/memoires.jpg" alt=""><figcaption>Trafic › Mémoires du poste et scan</figcaption></figure>

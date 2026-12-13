@@ -68,6 +68,9 @@ impl Shared {
         if matches!(c, crate::cat::RigCmd::Freq(_)) {
             q.retain(|x| !matches!(x, crate::cat::RigCmd::Freq(_)));
         }
+        if matches!(c, crate::cat::RigCmd::TxFreq(_)) {
+            q.retain(|x| !matches!(x, crate::cat::RigCmd::TxFreq(_)));
+        }
         q.push(c);
         self.ctx.request_repaint();
     }

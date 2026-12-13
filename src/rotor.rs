@@ -16,6 +16,8 @@ pub const BACKENDS: &[(&str, &str)] = &[
 
 pub enum Cmd {
     Goto(f64),
+    /// azimut et élévation (satellites) ; élévation ignorée si le rotor ne la gère pas
+    GotoAzEl(f64, f64),
     Stop,
 }
 
@@ -41,11 +43,15 @@ trait Rotor {
     fn position(&mut self) -> Result<f64, String>;
     fn goto(&mut self, az: f64) -> Result<(), String>;
     fn stop(&mut self) -> Result<(), String>;
+    fn goto_azel(&mut self, az: f64, _el: f64) -> Result<(), String> {
+        self.goto(az)
+    }
 }
 
 struct SerialRot {
     port: Box<dyn serialport::SerialPort>,
     dcu: bool,
+    elev: bool,
 }
 
 impl SerialRot {
@@ -93,11 +99,20 @@ impl Rotor for SerialRot {
         let cmd = if self.dcu { ";" } else { "S\r" };
         self.port.write_all(cmd.as_bytes()).map_err(|e| e.to_string())
     }
+    fn goto_azel(&mut self, az: f64, el: f64) -> Result<(), String> {
+        if self.dcu || !self.elev {
+            return self.goto(az);
+        }
+        let a = az.round().rem_euclid(360.0) as u32;
+        let e = el.round().clamp(0.0, 180.0) as u32;
+        self.port.write_all(format!("W{a:03} {e:03}\r").as_bytes()).map_err(|e| e.to_string())
+    }
 }
 
 struct Rotctld {
     r: BufReader<TcpStream>,
     w: TcpStream,
+    elev: bool,
 }
 
 impl Rotctld {
@@ -123,6 +138,11 @@ impl Rotor for Rotctld {
         self.w.write_all(b"S\n").map_err(|e| e.to_string())?;
         self.line().map(|_| ())
     }
+    fn goto_azel(&mut self, az: f64, el: f64) -> Result<(), String> {
+        let e = if self.elev { el.clamp(0.0, 90.0) } else { 0.0 };
+        self.w.write_all(format!("P {:.1} {:.1}\n", az.rem_euclid(360.0), e).as_bytes()).map_err(|e| e.to_string())?;
+        self.line().map(|_| ())
+    }
 }
 
 fn open(s: &crate::settings::Settings) -> Result<Box<dyn Rotor>, String> {
@@ -139,7 +159,7 @@ fn open(s: &crate::settings::Settings) -> Result<Box<dyn Rotor>, String> {
                         t
                     }
                 })?;
-            Ok(Box::new(SerialRot { port, dcu: s.rot_backend == "dcu1" }))
+            Ok(Box::new(SerialRot { port, dcu: s.rot_backend == "dcu1", elev: s.rot_elev }))
         }
         "rotctld" => {
             use std::net::ToSocketAddrs;
@@ -151,7 +171,7 @@ fn open(s: &crate::settings::Settings) -> Result<Box<dyn Rotor>, String> {
             let w = TcpStream::connect_timeout(&a, Duration::from_secs(2)).map_err(|e| format!("rotctld injoignable : {e}"))?;
             let _ = w.set_read_timeout(Some(Duration::from_secs(2)));
             let r = BufReader::new(w.try_clone().map_err(|e| e.to_string())?);
-            Ok(Box::new(Rotctld { r, w }))
+            Ok(Box::new(Rotctld { r, w, elev: s.rot_elev }))
         }
         _ => Err(String::new()),
     }
@@ -166,7 +186,7 @@ impl RotorLink {
     pub fn send(&self, c: Cmd) {
         let mut g = self.st.lock().unwrap();
         match &c {
-            Cmd::Goto(a) => {
+            Cmd::Goto(a) | Cmd::GotoAzEl(a, _) => {
                 g.target = Some(a.rem_euclid(360.0));
                 g.moving = true;
             }
@@ -190,7 +210,7 @@ pub fn start(sh: Arc<Shared>) -> RotorLink {
         let mut retry = Instant::now();
         loop {
             let s = sh.settings();
-            let k = format!("{}|{}|{}|{}|{}", s.rot_backend, s.rot_port, s.rot_baud, s.rot_host, s.rot_tcp);
+            let k = format!("{}|{}|{}|{}|{}|{}", s.rot_backend, s.rot_port, s.rot_baud, s.rot_host, s.rot_tcp, s.rot_elev);
             if k != key {
                 key = k;
                 dev = None;
@@ -228,6 +248,7 @@ pub fn start(sh: Arc<Shared>) -> RotorLink {
             while let Ok(c) = rx.try_recv() {
                 let r = match c {
                     Cmd::Goto(a) => d.goto(a),
+                    Cmd::GotoAzEl(a, e) => d.goto_azel(a, e),
                     Cmd::Stop => d.stop(),
                 };
                 if let Err(e) = r {

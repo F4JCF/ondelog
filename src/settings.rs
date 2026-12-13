@@ -117,6 +117,12 @@ pub struct Settings {
     pub rot_baud: u32,
     pub rot_host: String,
     pub rot_tcp: u16,
+    /// le rotor gère aussi l'élévation (GS-232 « W », rotctld)
+    pub rot_elev: bool,
+    /// satellites : dernier satellite (NORAD), élévation mini des passages, pilotage du rotor
+    pub sat_last: u64,
+    pub sat_min_el: u32,
+    pub sat_rotor: bool,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -233,6 +239,10 @@ impl Default for Settings {
             rot_baud: 9600,
             rot_host: "127.0.0.1".into(),
             rot_tcp: 4533,
+            rot_elev: false,
+            sat_last: 0,
+            sat_min_el: 10,
+            sat_rotor: true,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_photo: true,
