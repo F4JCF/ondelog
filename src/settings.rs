@@ -61,6 +61,11 @@ pub struct Settings {
     pub cw_cq_macro: usize,
     pub cw_cq_listen: u32,
     pub cw_cq_max: u32,
+    /// Modes numériques : FT4 plutôt que FT8, périphérique de sortie audio, niveau, fréquence audio d'émission
+    pub dig_ft4: bool,
+    pub dig_out: String,
+    pub dig_level: f32,
+    pub dig_tx_hz: f32,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -131,6 +136,10 @@ impl Default for Settings {
             cw_cq_macro: 0,
             cw_cq_listen: 8,
             cw_cq_max: 20,
+            dig_ft4: false,
+            dig_out: String::new(),
+            dig_level: 0.3,
+            dig_tx_hz: 1500.0,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

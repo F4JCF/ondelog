@@ -103,6 +103,13 @@ Trafic › CW au clavier : émission par le keyer du poste (CAT) ou par la ligne
 Trafic › Mémoires du poste et scan : canaux sur le PC (double-clic pour rappeler), lecture et écriture des mémoires du poste
 (Yaesu récents par MT, Icom par 1A 00) avec vérification, import/export CSV, scan des mémoires ou d'une plage avec arrêt sur signal.
 
+## Modes numériques FT8 et FT4
+
+Trafic › Modes numériques : décodage de chaque créneau (dB, DT, fréquence, pays, distance), réponse par double-clic, CQ,
+séquence automatique comme WSJT-X, notation au carnet, émission par la carte son du poste avec PTT par le CAT. Décodeur et
+codeur : ft8_lib (Kārlis Goba, MIT), compilée avec OndeLog. La séquence automatique n'émet jamais si l'émission n'a pas été
+activée par l'opérateur.
+
 ## Région IARU
 
 Chaque profil de station porte sa région IARU (1, 2 ou 3), demandée à la première utilisation et proposée d'après l'indicatif
@@ -144,7 +151,8 @@ cargo build --release                                  # binaire pour la machine
 # Depuis Linux, pour Windows :
 rustup target add x86_64-pc-windows-gnu && sudo apt install gcc-mingw-w64-x86-64
 cargo build --release --target x86_64-pc-windows-gnu
-cargo test                                             # tests (ADIF, synchro, conflits)
+cargo test                                             # tests (ADIF, synchro, CW, FT8, mémoires…)
+# Un compilateur C est nécessaire pour ft8_lib (gcc, clang ou MSVC).
 ```
 
 ## Choix techniques

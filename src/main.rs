@@ -10,6 +10,9 @@ mod cw;
 mod cw_ui;
 mod db;
 mod dxcc;
+mod dig;
+mod dig_ui;
+mod ft8;
 mod lookup;
 mod mem;
 mod mem_ui;
@@ -301,6 +304,9 @@ struct App {
     cw_cq: Option<cw_ui::CwCq>,
     cw_ports: Vec<String>,
     mem: mem_ui::MemUi,
+    dig: dig_ui::DigUi,
+    dig_engine: Option<dig::Engine>,
+    dig_outs: Vec<String>,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -415,6 +421,9 @@ impl App {
             cw_cq: None,
             cw_ports: Vec::new(),
             mem: Default::default(),
+            dig: Default::default(),
+            dig_engine: None,
+            dig_outs: Vec::new(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -917,6 +926,19 @@ impl App {
                     if ui.button("💾 Mémoires du poste et scan…").clicked() {
                         ui.close_menu();
                         self.mem.open = true;
+                    }
+                    if ui.button("📶 Modes numériques (FT8, FT4)…").clicked() {
+                        ui.close_menu();
+                        self.dig.open = true;
+                        self.dig_outs = dig::output_devices();
+                        // bande du poste par défaut
+                        let fr = self.shared.status.lock().unwrap().rig.as_ref().map(|r| r.freq);
+                        if let Some(b) = fr.and_then(bands::band_for) {
+                            let table = if self.shared.settings().dig_ft4 { dig::FT4_FREQS } else { dig::FT8_FREQS };
+                            if let Some(i) = table.iter().position(|(n, _)| *n == b) {
+                                self.dig.band = i;
+                            }
+                        }
                     }
                 });
                 ui.menu_button("Affichage", |ui| {
@@ -3114,6 +3136,7 @@ impl eframe::App for App {
         self.spots_window(ctx);
         self.cw_window(ctx);
         self.mem_window(ctx);
+        self.dig_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

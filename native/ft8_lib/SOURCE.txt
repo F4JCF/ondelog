@@ -1,0 +1,4 @@
+ft8_lib de Kārlis Goba (YL3JG), https://github.com/kgoba/ft8_lib, commit 9fec6ca, licence MIT (voir LICENSE).
+Modification CAT Pilot : niveau de journal LOG_ERROR (pas d'affichage de débogage).
+Modifications OndeLog : tableau s2 de taille fixe dans ft8/decode.c (MSVC n'accepte pas les tableaux de taille
+variable) ; ft8/message.c inclut ../../compat.h (stpcpy absent sous Windows).

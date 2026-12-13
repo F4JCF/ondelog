@@ -34,6 +34,8 @@ pub enum RigCmd {
     CwStop,
     /// lecture d'une mémoire du keyer du poste (1 à 5)
     CwMem(u8),
+    /// émission (true) ou réception (false)
+    Ptt(bool),
     /// lecture des mémoires du poste (groupe ou bande pour les Icom qui en ont)
     MemRead { group: u32 },
     /// écriture de canaux mémoire ; template : un canal lu qui sert de modèle (Icom)
@@ -693,6 +695,16 @@ impl Serial {
                 };
                 self.send(&format!("MD0{code};"))
             }
+            (Proto::Icom, RigCmd::Ptt(on)) => self.civ(&[0x1C, 0x00, *on as u8]).map(|_| ()),
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::Ptt(on)) => self.send(if *on { "TX;" } else { "RX;" }),
+            (Proto::YaesuNew, RigCmd::Ptt(on)) => self.send(if *on { "TX1;" } else { "TX0;" }),
+            (Proto::YaesuOld, RigCmd::Ptt(on)) => {
+                let _ = self.port.clear(serialport::ClearBuffer::Input);
+                self.port.write_all(&[0, 0, 0, 0, if *on { 0x08 } else { 0x88 }])?;
+                let mut ack = [0u8; 1];
+                let _ = self.port.read_exact(&mut ack);
+                Ok(())
+            }
             (Proto::Icom, RigCmd::Cw(t)) => {
                 let t = crate::cw::for_cat(t, CwDialect::Icom);
                 for chunk in t.as_bytes().chunks(30) {
@@ -1033,6 +1045,7 @@ impl Rigctld {
                 .q(&format!("b {}", crate::cw::for_cat(t, CwDialect::Plain)), 1)
                 .map(|_| ()),
             RigCmd::CwStop => self.q("b \\0", 1).map(|_| ()).or(Ok(())),
+            RigCmd::Ptt(on) => self.q(&format!("T {}", *on as u8), 1).map(|_| ()),
             RigCmd::CwMem(_) | RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => Ok(()),
         }
     }
