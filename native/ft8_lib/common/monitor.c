@@ -139,8 +139,11 @@ void monitor_process(monitor_t* me, const float* frame)
     // Loop over block subdivisions
     for (int time_sub = 0; time_sub < me->wf.time_osr; ++time_sub)
     {
-        kiss_fft_scalar timedata[me->nfft];
-        kiss_fft_cpx freqdata[me->nfft / 2 + 1];
+        // OndeLog : tailles fixes (MSVC refuse les tableaux de taille variable) ; nfft vaut au plus 3840 (FT8, 12 kHz, osr 2)
+        kiss_fft_scalar timedata[4096];
+        kiss_fft_cpx freqdata[4096 / 2 + 1];
+        if (me->nfft > 4096)
+            return;
 
         // Shift the new data into analysis frame
         for (int pos = 0; pos < me->nfft - me->subblock_size; ++pos)
