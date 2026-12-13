@@ -1177,6 +1177,10 @@ impl Rigctld {
     }
 }
 
+fn remote_sig(c: &crate::settings::Settings) -> String {
+    format!("{}|{}|{}|{}|{}|{}", c.remote_host, c.remote_pass, c.remote_mic, c.remote_spk, c.remote_mic_off, c.remote_spk_off)
+}
+
 fn c_model(sh: &Shared) -> String {
     sh.settings().cat_model
 }
@@ -1200,6 +1204,7 @@ pub fn start(sh: Arc<Shared>) {
             cat_lines(&cfg),
             cfg.rig_host.clone(),
             cfg.rig_port,
+            remote_sig(&cfg),
         );
         if backend == "none" {
             sh.status.lock().unwrap().rig = None;
@@ -1209,9 +1214,12 @@ pub fn start(sh: Arc<Shared>) {
         enum B {
             S(Serial),
             R(Rigctld),
+            N(crate::remote::RemoteRig),
         }
         let opened = if backend == "cat" {
             Serial::open(&sh).map(B::S)
+        } else if backend == "remote" {
+            crate::remote::RemoteRig::open(&sh).map(B::N)
         } else {
             Rigctld::open(&sh).map(B::R)
         };
@@ -1248,7 +1256,11 @@ pub fn start(sh: Arc<Shared>) {
                 }
             }
         }
-        sh.status(|st| st.rig_msg = "Poste connecté".into());
+        let connected = match &dev {
+            B::N(n) => format!("Poste connecté : {}", n.name),
+            _ => "Poste connecté".into(),
+        };
+        sh.status(|st| st.rig_msg = connected);
         let mut state = RigState {
             mode: "USB".into(),
             ..Default::default()
@@ -1267,6 +1279,7 @@ pub fn start(sh: Arc<Shared>) {
                     cat_lines(&c),
                     c.rig_host.clone(),
                     c.rig_port,
+                    remote_sig(&c),
                 ) != sig
             {
                 break; // réglages modifiés : on rouvre
@@ -1338,6 +1351,7 @@ pub fn start(sh: Arc<Shared>) {
                 let r = match &mut dev {
                     B::S(s) => s.exec(c),
                     B::R(r) => r.exec(c),
+                    B::N(n) => n.exec(c),
                 };
                 if let Err(e) = r {
                     sh.status(|st| st.rig_msg = format!("Ordre refusé par le poste : {e}"));
@@ -1349,6 +1363,7 @@ pub fn start(sh: Arc<Shared>) {
             let r = match &mut dev {
                 B::S(s) => s.poll(&state, tick),
                 B::R(r) => r.poll(&state),
+                B::N(n) => n.poll(&state),
             };
             match r {
                 Ok(new) => {

@@ -155,6 +155,18 @@
 </table>
 <p>Avec l'option <i>Allumer le poste au lancement d'OndeLog</i> (Paramètres › Poste), le poste s'allume quand vous ouvrez OndeLog. Avec <i>Éteindre le poste à la fermeture</i>, il s'éteint quand vous le quittez. L'option <i>Lors d'une mise à jour : éteindre le poste, puis le rallumer au redémarrage</i> (cochée d'office) éteint le poste quand une mise à jour relance OndeLog, et la nouvelle version le rallume aussitôt (CAT direct seulement, pas rigctld).</p>
 
+<h3 id="distance">Piloter le poste à distance</h3>
+<figure class="small"><img src="img/distance.jpg" alt=""><figcaption>Réseau › Accès à distance, sur le PC relié au poste</figcaption></figure>
+<p>Un PC relié au poste (la <b>station</b>) peut être piloté depuis un autre PC qui fait tourner OndeLog (le <b>distant</b>), dans une autre pièce ou une autre ville, audio compris. Tout se règle dans <i>Réseau › Accès à distance…</i>.</p>
+<p><b>Sur la station</b> (le PC branché au poste) :</p>
+<ul>
+  <li>Choisissez un <b>mot de passe</b> de 6 caractères au moins, puis cochez <b>Autoriser l'accès à distance</b>. Le port est 4540 par défaut. La fenêtre affiche l'adresse du PC sur le réseau local et les opérateurs connectés. L'accès reste actif aux lancements suivants tant que la case est cochée.</li>
+  <li><b>Audio venant du poste</b> : c'est l'entrée choisie pour le waterfall (Paramètres › Audio) qui est envoyée. Activez le waterfall sur l'entrée audio du poste.</li>
+  <li><b>Audio vers le poste</b> : la sortie audio reliée au poste (codec USB), pour la phonie du distant.</li>
+</ul>
+<p><b>Sur le PC distant</b> : indiquez l'adresse de la station (par exemple 192.168.1.20, ou adresse:port), le mot de passe, le micro et les haut-parleurs de ce PC, puis <b>Se connecter à la station</b>. OndeLog utilise alors le poste de la station comme s'il était branché ici : fréquence, mode, PTT, CW du keyer, mémoires vocales, satellites. La vignette Fréquence et le S-mètre suivent le poste à distance. <b>Se déconnecter de la station</b> revient au réglage d'avant. Le même choix existe dans Paramètres › Poste : <i>Station OndeLog distante</i>.</p>
+<p class="note"><b>Sécurité</b> : le mot de passe ne circule jamais (défi-réponse HMAC-SHA256) et une adresse qui se trompe 5 fois est bloquée 10 minutes. Le <b>PTT est coupé</b> si le distant se déconnecte, ou si son audio s'arrête plus de 3 secondes pendant l'émission. Les échanges ne sont pas chiffrés : pour passer par Internet, utilisez un VPN (WireGuard, Tailscale) plutôt qu'une redirection de port sur la box. Pare-feu : autorisez OndeLog sous Windows ; sous Linux, <code>sudo ufw allow 4540</code>.</p>
+
 <h2 id="saisie">6. Saisir un QSO</h2>
 <ul>
   <li><b>Indicatif</b> : en le tapant, OndeLog affiche le pays et le drapeau, les QSO précédents avec cette station, et une alerte en cas de doublon sur la même bande et le même mode.</li>

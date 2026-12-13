@@ -31,6 +31,8 @@ mod refs;
 mod rotor;
 mod sat;
 mod sat_ui;
+mod remote;
+mod remote_ui;
 mod rotor_ui;
 mod settings;
 mod shared;
@@ -354,6 +356,8 @@ struct App {
     rotor: rotor::RotorLink,
     rotor_ui: rotor_ui::RotorUi,
     sat_ui: sat_ui::SatUi,
+    remote_srv: remote::Server,
+    remote_ui: remote_ui::RemoteUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -427,6 +431,7 @@ impl App {
         let spots = spots::Spots::start(shared.clone());
         let wsjtx = wsjtx::start(shared.clone());
         let rotor = rotor::start(shared.clone());
+        let remote_srv = remote::start(shared.clone());
         let mut app = App {
             shared,
             db,
@@ -492,6 +497,8 @@ impl App {
             rotor,
             rotor_ui: Default::default(),
             sat_ui: Default::default(),
+            remote_srv,
+            remote_ui: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -1112,6 +1119,11 @@ impl App {
                     }
                 });
                 ui.menu_button("Réseau", |ui| {
+                    if ui.button("🌐 Accès à distance…").clicked() {
+                        ui.close_menu();
+                        self.remote_ui.open = true;
+                    }
+                    ui.separator();
                     if ui.button("Synchroniser maintenant").clicked() {
                         ui.close_menu();
                         self.shared.sync_now.store(true, Ordering::SeqCst);
@@ -2903,6 +2915,7 @@ impl App {
                             ui.radio_value(&mut s.rig_backend, "none".to_string(), "Aucun");
                             ui.radio_value(&mut s.rig_backend, "cat".to_string(), "CAT direct (port série / USB)");
                             ui.radio_value(&mut s.rig_backend, "rigctld".to_string(), "Hamlib rigctld");
+                            ui.radio_value(&mut s.rig_backend, "remote".to_string(), "Station OndeLog distante");
                         });
                         ui.add_space(6.0);
                         if s.rig_backend == "cat" {
@@ -3028,6 +3041,11 @@ impl App {
                                 ui.end_row();
                             });
                             ui.label(RichText::new("Pour les postes non listés en CAT direct : lancez rigctld (Hamlib), par exemple rigctld -m 3073 -r COM3.").color(theme::MUTED()));
+                        } else if s.rig_backend == "remote" {
+                            ui.label(RichText::new("Le poste est relié à un autre PC qui fait tourner OndeLog. Adresse, mot de passe et audio : menu Réseau › Accès à distance.").color(theme::MUTED()));
+                            if ui.button("Ouvrir Réseau › Accès à distance…").clicked() {
+                                self.remote_ui.open = true;
+                            }
                         }
                     }
                     4 => {
@@ -3562,6 +3580,7 @@ impl eframe::App for App {
         self.voice_window(ctx);
         self.rotor_window(ctx);
         self.sat_window(ctx);
+        self.remote_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

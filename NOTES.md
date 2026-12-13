@@ -1,3 +1,12 @@
+## OndeLog 0.25.0
+
+**Nouveautés**
+
+- **Accès à distance** (menu Réseau) : un PC relié au poste sert de station, un autre PC OndeLog le pilote d'ailleurs (autre pièce, autre ville) : fréquence, mode, PTT, CW, mémoires vocales, satellites, avec l'audio de réception et la phonie.
+- Mot de passe jamais transmis (défi-réponse HMAC-SHA256), adresse bloquée 10 minutes après 5 erreurs, PTT coupé si le distant se déconnecte ou si son audio s'arrête plus de 3 secondes.
+- Paramètres › Poste : nouveau choix « Station OndeLog distante ».
+- Mode d'emploi mis à jour (chapitre 5).
+
 ## OndeLog 0.24.0
 
 **Nouveautés**
