@@ -51,6 +51,10 @@ pub struct Settings {
     pub active_op: String,
     /// liste latérale des opérations (masquée par défaut, les opérations se choisissent dans le menu Opération)
     pub show_ops_list: bool,
+    /// mode nuit (palette rouge), mode compact (fréquence + saisie), alertes de propagation
+    pub night: bool,
+    pub compact: bool,
+    pub prop_alerts: bool,
     /// Clé API personnelle PARC (parc-community.com)
     pub parc_key: String,
     /// DX cluster (hôte:port)
@@ -174,6 +178,9 @@ impl Default for Settings {
             cat_rts: false,
             active_op: String::new(),
             show_ops_list: false,
+            night: false,
+            compact: false,
+            prop_alerts: true,
             parc_key: String::new(),
             dx_cluster: "dxc.ve7cc.net:23".into(),
             cw_method: "cat".into(),

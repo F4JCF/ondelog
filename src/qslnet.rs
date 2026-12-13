@@ -420,7 +420,7 @@ impl super::App {
     pub(crate) fn qslnet_menu(&mut self, ui: &mut egui::Ui) {
         let busy = self.qslnet.running.lock().unwrap().clone();
         if let Some(b) = &busy {
-            ui.label(RichText::new(b).color(theme::CYAN));
+            ui.label(RichText::new(b).color(theme::CYAN()));
         }
         let targets = self.targets();
         for svc in [Service::Lotw, Service::Eqsl, Service::Clublog] {
@@ -559,7 +559,7 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         tx(ui, &mut s.tqsl_location, "nom exact du lieu dans TQSL");
         ui.end_row();
     });
-    ui.label(RichText::new("L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » (Station › Add Station Location) et recopiez son nom exact ici : sans lui, l'envoi est refusé. Le mot de passe LoTW (site web) sert à télécharger les confirmations.").small().color(theme::MUTED));
+    ui.label(RichText::new("L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » (Station › Add Station Location) et recopiez son nom exact ici : sans lui, l'envoi est refusé. Le mot de passe LoTW (site web) sert à télécharger les confirmations.").small().color(theme::MUTED()));
     ui.add_space(6.0);
     theme::section(ui, "eQSL");
     egui::Grid::new("q_eqsl").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
@@ -583,14 +583,14 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         pw(ui, &mut s.clublog_token);
         ui.end_row();
     });
-    ui.label(RichText::new("Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.").small().color(theme::MUTED));
+    ui.label(RichText::new("Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.").small().color(theme::MUTED()));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new(format!(
             "Derniers téléchargements : LoTW {}, eQSL {}",
             if s.lotw_since.is_empty() { "jamais" } else { &s.lotw_since },
             if s.eqsl_since.is_empty() { "jamais" } else { &s.eqsl_since }
-        )).small().color(theme::MUTED));
+        )).small().color(theme::MUTED()));
         if ui.small_button("Tout retélécharger").on_hover_text("Le prochain téléchargement reprendra toutes les confirmations").clicked() {
             s.lotw_since.clear();
             s.eqsl_since.clear();

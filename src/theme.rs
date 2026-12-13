@@ -4,18 +4,136 @@ use eframe::egui::{
 };
 use std::sync::Arc;
 
-pub const BG: Color32 = Color32::from_rgb(5, 19, 42);
-pub const PANEL: Color32 = Color32::from_rgb(7, 26, 53);
-pub const CARD: Color32 = Color32::from_rgb(11, 40, 78);
-pub const BORDER: Color32 = Color32::from_rgb(31, 111, 194);
-pub const TEXT: Color32 = Color32::from_rgb(234, 244, 255);
-pub const MUTED: Color32 = Color32::from_rgb(160, 190, 225);
-pub const ACCENT: Color32 = Color32::from_rgb(29, 140, 240);
-pub const CYAN: Color32 = Color32::from_rgb(80, 220, 255);
-pub const GREEN: Color32 = Color32::from_rgb(63, 185, 80);
-pub const AMBER: Color32 = Color32::from_rgb(240, 175, 40);
-pub const ORANGE: Color32 = Color32::from_rgb(242, 140, 15);
-pub const RED: Color32 = Color32::from_rgb(248, 81, 73);
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Mode nuit : palette rouge sombre qui préserve la vision nocturne
+static NIGHT: AtomicBool = AtomicBool::new(false);
+
+pub fn night() -> bool {
+    NIGHT.load(Ordering::Relaxed)
+}
+
+/// En mode nuit, ramène une couleur quelconque vers le rouge (même luminosité)
+pub fn tint(c: Color32) -> Color32 {
+    if !night() {
+        return c;
+    }
+    let l = 0.3 * c.r() as f32 + 0.59 * c.g() as f32 + 0.11 * c.b() as f32;
+    Color32::from_rgba_unmultiplied(l.min(255.0) as u8, (l * 0.3) as u8, (l * 0.22) as u8, c.a())
+}
+
+pub fn set_night(on: bool) {
+    NIGHT.store(on, Ordering::Relaxed);
+}
+
+#[allow(non_snake_case)]
+#[inline]
+pub fn BG() -> Color32 {
+    if night() {
+        Color32::from_rgb(8, 2, 2)
+    } else {
+        Color32::from_rgb(5, 19, 42)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn PANEL() -> Color32 {
+    if night() {
+        Color32::from_rgb(14, 4, 4)
+    } else {
+        Color32::from_rgb(7, 26, 53)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn CARD() -> Color32 {
+    if night() {
+        Color32::from_rgb(24, 6, 6)
+    } else {
+        Color32::from_rgb(11, 40, 78)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn BORDER() -> Color32 {
+    if night() {
+        Color32::from_rgb(110, 20, 16)
+    } else {
+        Color32::from_rgb(31, 111, 194)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn TEXT() -> Color32 {
+    if night() {
+        Color32::from_rgb(230, 70, 55)
+    } else {
+        Color32::from_rgb(234, 244, 255)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn MUTED() -> Color32 {
+    if night() {
+        Color32::from_rgb(150, 50, 40)
+    } else {
+        Color32::from_rgb(160, 190, 225)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn ACCENT() -> Color32 {
+    if night() {
+        Color32::from_rgb(200, 45, 30)
+    } else {
+        Color32::from_rgb(29, 140, 240)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn CYAN() -> Color32 {
+    if night() {
+        Color32::from_rgb(240, 110, 80)
+    } else {
+        Color32::from_rgb(80, 220, 255)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn GREEN() -> Color32 {
+    if night() {
+        Color32::from_rgb(200, 120, 40)
+    } else {
+        Color32::from_rgb(63, 185, 80)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn AMBER() -> Color32 {
+    if night() {
+        Color32::from_rgb(220, 120, 40)
+    } else {
+        Color32::from_rgb(240, 175, 40)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn ORANGE() -> Color32 {
+    if night() {
+        Color32::from_rgb(235, 90, 40)
+    } else {
+        Color32::from_rgb(242, 140, 15)
+    }
+}
+#[allow(non_snake_case)]
+#[inline]
+pub fn RED() -> Color32 {
+    if night() {
+        Color32::from_rgb(255, 40, 30)
+    } else {
+        Color32::from_rgb(248, 81, 73)
+    }
+}
 
 pub fn apply(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
@@ -40,7 +158,15 @@ pub fn apply(ctx: &egui::Context) {
         .unwrap()
         .insert(0, "jbm".into());
     ctx.set_fonts(fonts);
+    apply_visuals(ctx);
+}
 
+/// Couleurs de l'interface (jour ou nuit) ; rappelée quand on bascule le mode nuit
+pub fn apply_visuals(ctx: &egui::Context) {
+    let p = |d: (u8, u8, u8), n: (u8, u8, u8)| {
+        let c = if night() { n } else { d };
+        Color32::from_rgb(c.0, c.1, c.2)
+    };
     ctx.style_mut(|s| {
         s.text_styles = [
             (TextStyle::Small, FontId::proportional(11.5)),
@@ -56,41 +182,49 @@ pub fn apply(ctx: &egui::Context) {
         s.spacing.menu_margin = egui::Margin::same(8);
         let v = &mut s.visuals;
         *v = egui::Visuals::dark();
-        v.override_text_color = Some(TEXT);
-        v.panel_fill = PANEL;
-        v.window_fill = CARD;
-        v.extreme_bg_color = BG;
-        v.faint_bg_color = Color32::from_rgb(9, 33, 66);
-        v.window_stroke = Stroke::new(1.0_f32, BORDER);
+        v.override_text_color = Some(TEXT());
+        v.panel_fill = PANEL();
+        v.window_fill = CARD();
+        v.extreme_bg_color = BG();
+        v.faint_bg_color = p((9, 33, 66), (18, 5, 5));
+        v.window_stroke = Stroke::new(1.0_f32, BORDER());
         v.window_corner_radius = egui::CornerRadius::same(10);
         v.menu_corner_radius = egui::CornerRadius::same(8);
-        v.selection.bg_fill = Color32::from_rgba_unmultiplied(29, 140, 240, 110);
-        v.selection.stroke = Stroke::new(1.0_f32, Color32::WHITE);
-        v.hyperlink_color = ACCENT;
+        v.selection.bg_fill = if night() { Color32::from_rgba_unmultiplied(160, 30, 20, 120) } else { Color32::from_rgba_unmultiplied(29, 140, 240, 110) };
+        v.selection.stroke = Stroke::new(1.0_f32, if night() { TEXT() } else { Color32::WHITE });
+        v.hyperlink_color = ACCENT();
         let r = egui::CornerRadius::same(6);
-        v.widgets.noninteractive.bg_fill = PANEL;
-        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(20, 66, 118));
+        v.widgets.noninteractive.bg_fill = PANEL();
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p((20, 66, 118), (60, 14, 10)));
         v.widgets.noninteractive.corner_radius = r;
-        v.widgets.inactive.bg_fill = Color32::from_rgb(14, 52, 98);
-        v.widgets.inactive.weak_bg_fill = Color32::from_rgb(14, 52, 98);
-        v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, Color32::from_rgb(26, 79, 134));
+        v.widgets.inactive.bg_fill = p((14, 52, 98), (40, 10, 8));
+        v.widgets.inactive.weak_bg_fill = p((14, 52, 98), (40, 10, 8));
+        v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p((26, 79, 134), (80, 18, 14)));
         v.widgets.inactive.corner_radius = r;
-        v.widgets.hovered.bg_fill = Color32::from_rgb(22, 79, 140);
-        v.widgets.hovered.weak_bg_fill = Color32::from_rgb(22, 79, 140);
-        v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, ACCENT);
+        v.widgets.hovered.bg_fill = p((22, 79, 140), (70, 16, 12));
+        v.widgets.hovered.weak_bg_fill = p((22, 79, 140), (70, 16, 12));
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, ACCENT());
         v.widgets.hovered.corner_radius = r;
-        v.widgets.active.bg_fill = Color32::from_rgb(29, 111, 196);
-        v.widgets.active.weak_bg_fill = Color32::from_rgb(29, 111, 196);
+        v.widgets.active.bg_fill = p((29, 111, 196), (110, 24, 18));
+        v.widgets.active.weak_bg_fill = p((29, 111, 196), (110, 24, 18));
         v.widgets.active.corner_radius = r;
         v.widgets.open.corner_radius = r;
+        if night() {
+            let t = Stroke::new(1.0_f32, TEXT());
+            v.widgets.noninteractive.fg_stroke = t;
+            v.widgets.inactive.fg_stroke = t;
+            v.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, Color32::from_rgb(255, 110, 90));
+            v.widgets.active.fg_stroke = Stroke::new(1.5_f32, Color32::from_rgb(255, 110, 90));
+            v.widgets.open.fg_stroke = t;
+        }
     });
 }
 
 /// Cadre "carte" arrondi
 pub fn card() -> egui::Frame {
     egui::Frame::default()
-        .fill(CARD)
-        .stroke(Stroke::new(1.0_f32, BORDER))
+        .fill(CARD())
+        .stroke(Stroke::new(1.0_f32, BORDER()))
         .corner_radius(egui::CornerRadius::same(10))
         .inner_margin(egui::Margin::same(10))
 }
@@ -99,9 +233,9 @@ pub fn primary(text: &str) -> egui::Button<'static> {
     egui::Button::new(
         egui::RichText::new(text.to_string())
             .strong()
-            .color(Color32::WHITE),
+            .color(if night() { Color32::from_rgb(20, 4, 4) } else { Color32::WHITE }),
     )
-    .fill(ORANGE)
+    .fill(ORANGE())
 }
 
 pub fn section(ui: &mut egui::Ui, text: &str) {
@@ -109,6 +243,6 @@ pub fn section(ui: &mut egui::Ui, text: &str) {
         egui::RichText::new(text.to_uppercase())
             .small()
             .strong()
-            .color(MUTED),
+            .color(MUTED()),
     );
 }

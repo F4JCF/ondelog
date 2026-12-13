@@ -217,7 +217,7 @@ impl App {
                         let m = &mut self.mem.list[i];
                         let before = m.clone();
                         row.col(|ui| {
-                            let r = ui.add(egui::Label::new(RichText::new(format!("▶ {:>3}", m.ch)).monospace().color(if m.dirty { theme::AMBER } else { theme::TEXT })).sense(egui::Sense::click()).selectable(false));
+                            let r = ui.add(egui::Label::new(RichText::new(format!("▶ {:>3}", m.ch)).monospace().color(if m.dirty { theme::AMBER() } else { theme::TEXT() })).sense(egui::Sense::click()).selectable(false));
                             if r.clicked() {
                                 self.mem.sel = Some(i);
                                 recall = Some(m.clone());
@@ -299,7 +299,7 @@ impl App {
                     });
                 });
             if n == 0 {
-                ui.label(RichText::new("Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Clic sur le numéro ou la ligne : rappeler la mémoire sur le poste.").color(theme::MUTED));
+                ui.label(RichText::new("Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Clic sur le numéro ou la ligne : rappeler la mémoire sur le poste.").color(theme::MUTED()));
             }
             });
             ui.add_space(4.0);
@@ -394,17 +394,17 @@ impl App {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} canaux", self.mem.list.len())).small().color(theme::MUTED));
+                ui.label(RichText::new(format!("{} canaux", self.mem.list.len())).small().color(theme::MUTED()));
                 if matches!(s.cat_model.as_str(), "ic705" | "ic905" | "ic9700") {
                     ui.label(if s.cat_model == "ic9700" { "Bande (1 = 144, 2 = 430, 3 = 1200)" } else { "Groupe" });
                     ui.add(egui::DragValue::new(&mut self.mem.group).range(if s.cat_model == "ic9700" { 1..=3 } else { 0..=99 }));
                 }
                 if !msg.is_empty() {
-                    ui.label(RichText::new(&msg).small().color(if self.mem.busy { theme::AMBER } else { theme::MUTED }));
+                    ui.label(RichText::new(&msg).small().color(if self.mem.busy { theme::AMBER() } else { theme::MUTED() }));
                 }
             });
             ui.separator();
-            ui.label(RichText::new("Scan").strong().color(theme::ORANGE));
+            ui.label(RichText::new("Scan").strong().color(theme::ORANGE()));
             egui::Grid::new("scan").num_columns(4).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("Source");
                 egui::ComboBox::from_id_salt("ssrc").width(220.0).selected_text(if self.mem.scan_src == 0 { "Mémoires du tableau" } else { "Plage de fréquences" }).show_ui(ui, |ui| {
@@ -444,7 +444,7 @@ impl App {
                     }
                     if let Some((hz, _, name)) = cur {
                         let state = if holding { "arrêt sur signal" } else { "recherche" };
-                        ui.label(RichText::new(format!("{}  {name}  · {state}", mem::fmt_hz(hz))).monospace().color(if holding { theme::GREEN } else { theme::CYAN }));
+                        ui.label(RichText::new(format!("{}  {name}  · {state}", mem::fmt_hz(hz))).monospace().color(if holding { theme::GREEN() } else { theme::CYAN() }));
                     }
                 } else if ui.add_enabled(rig_on, egui::Button::new("Démarrer le scan")).on_disabled_hover_text("Le poste n'est pas connecté").on_hover_text("Le scan s'arrête sur un signal au-dessus du seuil, l'écoute tant qu'il est là, puis repart après la durée d'écoute").clicked() {
                     let list: Vec<(u64, Option<String>, String)> = if self.mem.scan_src == 0 {

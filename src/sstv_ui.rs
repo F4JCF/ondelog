@@ -387,7 +387,7 @@ impl App {
                     None => {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(w, w * 0.75), egui::Sense::hover());
                         ui.painter().rect_filled(r, 4.0, Color32::from_rgb(6, 14, 34));
-                        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "En attente d'une image…", egui::FontId::proportional(14.0), theme::MUTED);
+                        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "En attente d'une image…", egui::FontId::proportional(14.0), theme::MUTED());
                     }
                 }
                 let silent = crate::txaudio::now_secs() - g.last_audio > 2.0;
@@ -395,20 +395,20 @@ impl App {
                     let el = crate::txaudio::now_secs() - g.rx_started;
                     let frac = (el / g.rx_secs.max(1.0)).clamp(0.0, 1.0) as f32;
                     ui.horizontal(|ui| {
-                        ui.add(egui::ProgressBar::new(frac).desired_width(150.0).fill(theme::GREEN).text(format!("{:.0} s / {:.0} s", el.min(g.rx_secs), g.rx_secs)));
-                        ui.label(RichText::new(format!("Réception {}", g.mode)).color(theme::GREEN));
+                        ui.add(egui::ProgressBar::new(frac).desired_width(150.0).fill(theme::GREEN()).text(format!("{:.0} s / {:.0} s", el.min(g.rx_secs), g.rx_secs)));
+                        ui.label(RichText::new(format!("Réception {}", g.mode)).color(theme::GREEN()));
                     })
                     .response
                     .on_hover_text("L'image s'affiche à la fin de la réception, redressée (correction de la dérive d'horloge).");
                 } else if silent {
-                    ui.label(RichText::new("Pas d'audio : activez la chute d'eau (Paramètres › Waterfall)").color(theme::AMBER));
+                    ui.label(RichText::new("Pas d'audio : activez la chute d'eau (Paramètres › Waterfall)").color(theme::AMBER()));
                 } else if !g.msg.is_empty() && !g.transmitting {
-                    ui.label(RichText::new(&g.msg).color(theme::MUTED));
+                    ui.label(RichText::new(&g.msg).color(theme::MUTED()));
                 } else {
-                    ui.label(RichText::new("En écoute").color(theme::GREEN));
+                    ui.label(RichText::new("En écoute").color(theme::GREEN()));
                 }
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("{} image(s) reçue(s)", g.saved.len())).color(theme::MUTED));
+                    ui.label(RichText::new(format!("{} image(s) reçue(s)", g.saved.len())).color(theme::MUTED()));
                     if ui.small_button("Ouvrir le dossier").clicked() {
                         let _ = std::fs::create_dir_all(sstv_dir());
                         crate::qsl::open_file(&sstv_dir());
@@ -458,7 +458,7 @@ impl App {
                 ui.horizontal(|ui| {
                     if g.transmitting {
                         let done = ((crate::txaudio::now_secs() - g.tx_started) / g.tx_secs.max(1.0)).clamp(0.0, 1.0) as f32;
-                        ui.add(egui::ProgressBar::new(done).desired_width(160.0).fill(theme::RED).text(format!("{:.0} s", (g.tx_secs * (1.0 - done as f64)).max(0.0))));
+                        ui.add(egui::ProgressBar::new(done).desired_width(160.0).fill(theme::RED()).text(format!("{:.0} s", (g.tx_secs * (1.0 - done as f64)).max(0.0))));
                         if ui.button("Stop").clicked() {
                             stop = true;
                         }
@@ -467,7 +467,7 @@ impl App {
                             send = true;
                         }
                         if !g.msg.is_empty() && (g.msg.starts_with("Image émise") || g.msg.starts_with("Émission") || g.msg.contains("udio")) {
-                            ui.label(RichText::new(&g.msg).color(theme::MUTED));
+                            ui.label(RichText::new(&g.msg).color(theme::MUTED()));
                         }
                     }
                 });

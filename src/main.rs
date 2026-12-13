@@ -39,6 +39,7 @@ mod stats_ui;
 mod sync;
 mod theme;
 mod updater;
+mod view_ui;
 mod voice_ui;
 mod wsjtx;
 
@@ -364,6 +365,7 @@ struct App {
     stats: stats_ui::StatsUi,
     qslnet: qslnet::Job,
     fill: lookup::Batch,
+    vstate: view_ui::ViewState,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -376,6 +378,7 @@ struct App {
 impl App {
     fn new(cc: &eframe::CreationContext, settings: Settings) -> App {
         let ctx = cc.egui_ctx.clone();
+        theme::set_night(settings.night);
         theme::apply(&ctx);
         let flags = {
             let img = image::load_from_memory(dxcc::FLAGS_PNG)
@@ -496,6 +499,7 @@ impl App {
             stats: Default::default(),
             qslnet: Default::default(),
             fill: Default::default(),
+            vstate: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -579,12 +583,12 @@ impl App {
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
                 ui.label(format!("Dans quelle région IARU se trouve la station du profil « {name} » ({}) ?", p.station_callsign));
-                ui.label(RichText::new("Elle détermine les bandes, leurs limites, le plan de bandes affiché et les avertissements hors bande.").small().color(theme::MUTED));
+                ui.label(RichText::new("Elle détermine les bandes, leurs limites, le plan de bandes affiché et les avertissements hors bande.").small().color(theme::MUTED()));
                 ui.add_space(6.0);
                 for (k, n) in bandplan::REGION_NAMES {
                     ui.radio_value(&mut r, k, n);
                 }
-                ui.label(RichText::new(format!("Proposée d'après l'indicatif et le locator : Région {}", bandplan::guess_region(&p.station_callsign, &p.my_gridsquare))).small().color(theme::MUTED));
+                ui.label(RichText::new(format!("Proposée d'après l'indicatif et le locator : Région {}", bandplan::guess_region(&p.station_callsign, &p.my_gridsquare))).small().color(theme::MUTED()));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     if ui.add(theme::primary("Valider")).clicked() {
@@ -989,7 +993,7 @@ impl App {
     fn menu(&mut self, ctx: &egui::Context) {
         egui::TopBottomPanel::top("menu").show(ctx, |ui| {
             egui::menu::bar(ui, |ui| {
-                ui.label(RichText::new("OndeLog").strong().color(theme::CYAN));
+                ui.label(RichText::new("OndeLog").strong().color(theme::CYAN()));
                 ui.add_space(6.0);
                 ui.menu_button("Fichier", |ui| {
                     if ui.button("Importer un fichier ADIF…").clicked() {
@@ -1165,6 +1169,8 @@ impl App {
                         self.carte.open = true;
                     }
                     ui.separator();
+                    self.view_menu(ui);
+                    ui.separator();
                     let mut s = self.shared.settings();
                     let mut changed = ui.checkbox(&mut s.show_station_panel, "Panneau station (fréquence, vu-mètres, waterfall)").changed();
                     changed |= ui.checkbox(&mut s.show_ops_list, "Liste des opérations (activations)").changed();
@@ -1172,13 +1178,13 @@ impl App {
                         s.save();
                         *self.shared.settings.write().unwrap() = s;
                     }
-                    ui.label(RichText::new("Zoom : Ctrl + / Ctrl − / Ctrl 0").small().color(theme::MUTED));
+                    ui.label(RichText::new("Zoom : Ctrl + / Ctrl − / Ctrl 0").small().color(theme::MUTED()));
                 });
                 if ui.button("Paramètres").clicked() {
                     self.settings_win = Some(self.shared.settings());
                 }
                 let avail = self.upd.lock().unwrap().available();
-                let title = if avail { RichText::new("Mise à jour ●").strong().color(theme::AMBER) } else { RichText::new("Mise à jour") };
+                let title = if avail { RichText::new("Mise à jour ●").strong().color(theme::AMBER()) } else { RichText::new("Mise à jour") };
                 ui.menu_button(title, |ui| {
                     if ui.button("Rechercher une mise à jour").clicked() {
                         ui.close_menu();
@@ -1190,7 +1196,7 @@ impl App {
                         self.upd_win = true;
                     }
                     ui.hyperlink_to("Page des versions sur GitHub", updater::PAGE);
-                    ui.label(RichText::new(format!("Version installée : {}", updater::VERSION)).small().color(theme::MUTED));
+                    ui.label(RichText::new(format!("Version installée : {}", updater::VERSION)).small().color(theme::MUTED()));
                 });
                 ui.menu_button("Aide", |ui| {
                     if ui.button("Mode d'emploi (PDF)").clicked() {
@@ -1256,7 +1262,7 @@ impl App {
                     ui.label("Synchro : désactivée");
                 } else if cfg.sync_key.is_empty() {
                     ui.colored_label(
-                        Color32::from_rgb(220, 150, 0),
+                        theme::tint(Color32::from_rgb(220, 150, 0)),
                         "Synchro : définir une clé (Paramètres)",
                     );
                 } else if peers.is_empty() {
@@ -1268,7 +1274,7 @@ impl App {
                     ui.label("Synchro : aucun autre PC détecté").on_hover_text(hint);
                 } else {
                     ui.colored_label(
-                        Color32::from_rgb(60, 180, 75),
+                        theme::tint(Color32::from_rgb(60, 180, 75)),
                         format!("Synchro : {}", peers.join(", ")),
                     )
                     .on_hover_text(&sync_msg);
@@ -1307,7 +1313,7 @@ impl App {
                             if !x.dx_call.is_empty() {
                                 t += &format!(" · {}", x.dx_call);
                             }
-                            let c = if x.transmitting { theme::RED } else { theme::GREEN };
+                            let c = if x.transmitting { theme::RED() } else { theme::GREEN() };
                             ui.colored_label(c, t).on_hover_text(&g.msg);
                         }
                         None => {
@@ -1319,13 +1325,13 @@ impl App {
                 if let Some((d, n)) = fill {
                     ui.separator();
                     ui.spinner();
-                    ui.colored_label(theme::CYAN, format!("Recherche d'indicatifs : {d}/{n}"));
+                    ui.colored_label(theme::CYAN(), format!("Recherche d'indicatifs : {d}/{n}"));
                 }
                 let busy = self.qslnet.running.lock().unwrap().clone();
                 if let Some(b) = busy {
                     ui.separator();
                     ui.spinner();
-                    ui.colored_label(theme::CYAN, b);
+                    ui.colored_label(theme::CYAN(), b);
                 }
                 if let Some((t, at)) = &self.toast {
                     if at.elapsed().as_secs() < 6 {
@@ -1524,14 +1530,14 @@ impl App {
                     save = true;
                 }
                 if let Some(d) = &dupe_of {
-                    ui.label(RichText::new(format!("DOUBLON : déjà contacté dans ce concours ({d})")).strong().color(theme::RED));
+                    ui.label(RichText::new(format!("DOUBLON : déjà contacté dans ce concours ({d})")).strong().color(theme::RED()));
                 }
                 // Pays + drapeau + résultat de la recherche
                 if let Some(e) = dxcc::lookup(&f.q.call) {
                     ui.horizontal(|ui| {
                         draw_flag(ui, flags, e.flag, 20.0);
                         ui.label(RichText::new(&e.name).strong());
-                        ui.label(RichText::new(format!("{}  ·  CQ {}  ·  DXCC {}", e.continent, e.cq, e.dxcc)).small().color(theme::MUTED));
+                        ui.label(RichText::new(format!("{}  ·  CQ {}  ·  DXCC {}", e.continent, e.cq, e.dxcc)).small().color(theme::MUTED()));
                     });
                 }
                 match &lookup_res {
@@ -1541,18 +1547,18 @@ impl App {
                             ui.label(RichText::new(i.full_name()).strong().size(15.0));
                             let place = [i.qth.as_str(), i.grid.as_str(), i.country.as_str()].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join("  ·  ");
                             if !place.is_empty() {
-                                ui.label(RichText::new(place).color(theme::MUTED));
+                                ui.label(RichText::new(place).color(theme::MUTED()));
                             }
-                            ui.label(RichText::new(format!("source : {}", i.source)).small().color(theme::MUTED));
+                            ui.label(RichText::new(format!("source : {}", i.source)).small().color(theme::MUTED()));
                         });
                     }
                     Some(Err(e)) if !e.starts_with("aucun service") => {
-                        ui.label(RichText::new(format!("Recherche : {e}")).small().color(theme::MUTED));
+                        ui.label(RichText::new(format!("Recherche : {e}")).small().color(theme::MUTED()));
                     }
                     _ if pending => {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(RichText::new("Recherche de l'indicatif…").small().color(theme::MUTED));
+                            ui.label(RichText::new("Recherche de l'indicatif…").small().color(theme::MUTED()));
                         });
                     }
                     _ => {}
@@ -1607,7 +1613,7 @@ impl App {
                             });
                         if let Some(v) = parse_freq_input(&f.freq) {
                             if v > 0.0 && bandplan::band_at((v * 1e6).round() as u64).is_none() {
-                                ui.label(RichText::new("⚠ hors bande").color(theme::RED))
+                                ui.label(RichText::new("⚠ hors bande").color(theme::RED()))
                                     .on_hover_text(format!("Fréquence hors des bandes amateurs de la Région {} (plan IARU)", bandplan::region()));
                             }
                         }
@@ -1679,7 +1685,7 @@ impl App {
                     ops_ui::p2p_row(ui, &mut f.p2p_prog, &mut f.p2p_ref, self.refdb.as_ref());
                     if let Some(n) = &spot_note {
                         ui.label("");
-                        ui.label(RichText::new(n).small().color(theme::ORANGE));
+                        ui.label(RichText::new(n).small().color(theme::ORANGE()));
                         ui.end_row();
                     }
                     for (label, val) in [
@@ -1746,7 +1752,7 @@ impl App {
                         let w = h * sz.x / sz.y.max(1.0);
                         ui.vertical_centered(|ui| {
                             ui.add(egui::Image::new((tex.id(), egui::vec2(w, h))).corner_radius(4.0));
-                            ui.label(RichText::new(c).small().color(theme::MUTED));
+                            ui.label(RichText::new(c).small().color(theme::MUTED()));
                         });
                     });
                 }
@@ -1768,11 +1774,11 @@ impl App {
                     let list = &self.dupe_cache.1;
                     ui.separator();
                     if list.is_empty() {
-                        ui.colored_label(Color32::from_rgb(60, 180, 75), "Nouvel indicatif");
+                        ui.colored_label(theme::tint(Color32::from_rgb(60, 180, 75)), "Nouvel indicatif");
                     } else {
                         let same = list.iter().any(|&i| self.qsos[i].band == self.form.q.band && self.qsos[i].mode == self.form.q.mode);
                         if same && !self.form.editing {
-                            ui.colored_label(Color32::from_rgb(230, 120, 0), "Doublon : déjà contacté sur cette bande et ce mode");
+                            ui.colored_label(theme::tint(Color32::from_rgb(230, 120, 0)), "Doublon : déjà contacté sur cette bande et ce mode");
                         }
                         ui.label(format!("Déjà contacté {} fois :", list.len()));
                         for &i in list.iter().take(12) {
@@ -1903,7 +1909,7 @@ impl App {
                         row.col(|ui| {
                             if let Some(e) = dxcc::lookup(&q.call) {
                                 draw_flag(ui, flags, e.flag, 14.0);
-                                ui.label(RichText::new(&e.name).color(theme::MUTED));
+                                ui.label(RichText::new(&e.name).color(theme::MUTED()));
                             }
                         });
                         row.col(|ui| {
@@ -1926,15 +1932,15 @@ impl App {
                         row.col(|ui| {
                             match q.extra.get("CONTEST_ID").filter(|c| !c.is_empty()) {
                                 Some(c) => {
-                                    ui.colored_label(theme::ORANGE, format!("{} / {}", contest::exchange(q, true), contest::exchange(q, false))).on_hover_text(c.as_str());
+                                    ui.colored_label(theme::ORANGE(), format!("{} / {}", contest::exchange(q, true), contest::exchange(q, false))).on_hover_text(c.as_str());
                                 }
                                 None => {
-                                    ui.colored_label(theme::ORANGE, refs::ref_label(refs::my_ref(&q.extra)));
+                                    ui.colored_label(theme::ORANGE(), refs::ref_label(refs::my_ref(&q.extra)));
                                 }
                             }
                         });
                         row.col(|ui| {
-                            ui.colored_label(theme::CYAN, refs::ref_label(refs::their_ref(&q.extra)));
+                            ui.colored_label(theme::CYAN(), refs::ref_label(refs::their_ref(&q.extra)));
                         });
                         row.col(|ui| {
                             ui.label(&q.name);
@@ -1949,7 +1955,7 @@ impl App {
                             ui.label(qsl_summary(q, true));
                         });
                         row.col(|ui| {
-                            ui.colored_label(Color32::from_rgb(60, 180, 75), qsl_summary(q, false));
+                            ui.colored_label(theme::tint(Color32::from_rgb(60, 180, 75)), qsl_summary(q, false));
                         });
                         row.col(|ui| {
                             ui.label(&q.comment);
@@ -2007,7 +2013,7 @@ impl App {
                 egui::TextEdit::singleline(buf)
                     .font(font)
                     .desired_width(250.0)
-                    .text_color(theme::CYAN),
+                    .text_color(theme::CYAN()),
             );
             r.request_focus();
             let done = ui.input(|i| i.key_pressed(Key::Enter));
@@ -2026,7 +2032,7 @@ impl App {
         }
         let txt = fmt_freq(freq);
         let r = ui.add(
-            egui::Label::new(RichText::new(&txt).font(font).color(theme::CYAN))
+            egui::Label::new(RichText::new(&txt).font(font).color(theme::CYAN()))
                 .sense(egui::Sense::click()),
         );
         if r.double_clicked() {
@@ -2073,7 +2079,7 @@ impl App {
                             egui::pos2(x0 + 2.0, r.rect.bottom()),
                             egui::pos2(x0 + cw - 2.0, r.rect.bottom()),
                         ],
-                        egui::Stroke::new(2.0_f32, theme::ORANGE),
+                        egui::Stroke::new(2.0_f32, theme::ORANGE()),
                     );
                     if dir != 0 {
                         let step = 10f64.powi(digits_right as i32) / 1e6;
@@ -2128,17 +2134,17 @@ impl App {
             ui.spacing_mut().item_spacing.y = 3.0;
             theme::section(ui, "Horloge");
             ui.horizontal(|ui| {
-                ui.label(RichText::new(now.format("%H:%M:%S").to_string()).font(egui::FontId::monospace(28.0)).color(theme::CYAN));
+                ui.label(RichText::new(now.format("%H:%M:%S").to_string()).font(egui::FontId::monospace(28.0)).color(theme::CYAN()));
                 ui.vertical(|ui| {
                     ui.add_space(2.0);
-                    ui.label(RichText::new("UTC").small().strong().color(theme::CYAN));
-                    ui.label(RichText::new(now.format("%d/%m/%Y").to_string()).small().color(theme::MUTED));
+                    ui.label(RichText::new("UTC").small().strong().color(theme::CYAN()));
+                    ui.label(RichText::new(now.format("%d/%m/%Y").to_string()).small().color(theme::MUTED()));
                 });
             });
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("Locale {}", chrono::Local::now().format("%H:%M"))).monospace().size(12.5));
                 if !grid.is_empty() {
-                    ui.label(RichText::new(grid.to_uppercase()).monospace().strong().color(theme::AMBER));
+                    ui.label(RichText::new(grid.to_uppercase()).monospace().strong().color(theme::AMBER()));
                 }
             });
             let day = solar::is_day(&grid);
@@ -2147,7 +2153,7 @@ impl App {
                     let r = ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         for (k, v) in [("SFI", &s.sfi), ("A", &s.a), ("K", &s.k), ("SN", &s.sn)] {
-                            ui.label(RichText::new(k).small().color(theme::MUTED));
+                            ui.label(RichText::new(k).small().color(theme::MUTED()));
                             ui.label(RichText::new(v).small().strong());
                             ui.add_space(3.0);
                         }
@@ -2157,11 +2163,11 @@ impl App {
                         let when = if day { "day" } else { "night" };
                         for g in solar::BAND_GROUPS {
                             let cond = s.bands.get(&(g.to_string(), when.to_string())).map(|x| x.as_str()).unwrap_or("");
-                            let col = match cond { "Good" => theme::GREEN, "Fair" => theme::AMBER, "Poor" => theme::RED, _ => theme::MUTED };
+                            let col = match cond { "Good" => theme::GREEN(), "Fair" => theme::AMBER(), "Poor" => theme::RED(), _ => theme::MUTED() };
                             ui.label(RichText::new(g.replace("m-", "-").replace('m', "")).small());
                             ui.label(RichText::new("●").small().color(col));
                         }
-                        ui.label(RichText::new(if day { "(jour)" } else { "(nuit)" }).small().color(theme::MUTED));
+                        ui.label(RichText::new(if day { "(jour)" } else { "(nuit)" }).small().color(theme::MUTED()));
                     }).response;
                     let fr = |c: &str| match c { "Good" => "bonne", "Fair" => "moyenne", "Poor" => "mauvaise", _ => "?" };
                     let details: Vec<String> = solar::BAND_GROUPS.iter().map(|g| {
@@ -2176,7 +2182,7 @@ impl App {
                     r.union(r2).on_hover_text(tip);
                 }
                 None => {
-                    ui.label(RichText::new(if solar_msg.is_empty() { "Propagation : chargement…".to_string() } else { "Propagation indisponible".to_string() }).small().color(theme::MUTED))
+                    ui.label(RichText::new(if solar_msg.is_empty() { "Propagation : chargement…".to_string() } else { "Propagation indisponible".to_string() }).small().color(theme::MUTED()))
                         .on_hover_text(solar_msg);
                 }
             }
@@ -2193,7 +2199,7 @@ impl App {
                 self.wf_gen = wf.generation;
                 let mut img = egui::ColorImage::new(
                     [audio::WF_COLS, audio::WF_ROWS],
-                    Color32::from_rgb(8, 12, 28),
+                    theme::tint(Color32::from_rgb(8, 12, 28)),
                 );
                 for (y, row) in wf.rows.iter().rev().enumerate() {
                     for (x, v) in row.iter().enumerate().take(audio::WF_COLS) {
@@ -2215,7 +2221,7 @@ impl App {
             .exact_height(174.0)
             .frame(
                 egui::Frame::default()
-                    .fill(theme::BG)
+                    .fill(theme::BG())
                     .inner_margin(egui::Margin::same(8)),
             )
             .show(ctx, |ui| {
@@ -2232,7 +2238,7 @@ impl App {
                                     ui.label(
                                         RichText::new("--.---.---")
                                             .font(egui::FontId::monospace(34.0))
-                                            .color(theme::MUTED),
+                                            .color(theme::MUTED()),
                                     );
                                 }
                             }
@@ -2241,7 +2247,7 @@ impl App {
                                     let bp = pill_button(
                                         ui,
                                         bands::band_for(r.freq).unwrap_or("—"),
-                                        theme::ACCENT,
+                                        theme::ACCENT(),
                                     )
                                     .on_hover_text("Changer de bande");
                                     let bid = ui.make_persistent_id("bandpop");
@@ -2290,7 +2296,7 @@ impl App {
                                         },
                                     );
                                     let mp =
-                                        pill_button(ui, &r.mode, Color32::from_rgb(110, 90, 200))
+                                        pill_button(ui, &r.mode, theme::tint(Color32::from_rgb(110, 90, 200)))
                                             .on_hover_text("Changer de mode");
                                     let mid = ui.make_persistent_id("modepop");
                                     if mp.clicked() {
@@ -2322,9 +2328,9 @@ impl App {
                                         },
                                     );
                                     if r.tx {
-                                        pill(ui, "TX", theme::RED);
+                                        pill(ui, "TX", theme::RED());
                                     } else {
-                                        pill(ui, "RX", theme::GREEN);
+                                        pill(ui, "RX", theme::GREEN());
                                     }
                                 }
                                 None => {
@@ -2333,7 +2339,7 @@ impl App {
                                     } else {
                                         self.shared.status.lock().unwrap().rig_msg.clone()
                                     };
-                                    ui.label(RichText::new(msg).small().color(theme::MUTED));
+                                    ui.label(RichText::new(msg).small().color(theme::MUTED()));
                                 }
                             });
                             if let Some(r) = &rig {
@@ -2384,7 +2390,7 @@ impl App {
                                     (0.867, "+40"),
                                     (1.0, "+60"),
                                 ],
-                                |f| if f <= 0.6 { theme::GREEN } else { theme::RED },
+                                |f| if f <= 0.6 { theme::GREEN() } else { theme::RED() },
                             );
                             ui.add_space(6.0);
                             let swr = rig.as_ref().and_then(|r| r.swr);
@@ -2410,11 +2416,11 @@ impl App {
                                 ],
                                 |f| {
                                     if f < swr_frac(1.5) {
-                                        theme::GREEN
+                                        theme::GREEN()
                                     } else if f < swr_frac(2.0) {
-                                        theme::AMBER
+                                        theme::AMBER()
                                     } else {
-                                        theme::RED
+                                        theme::RED()
                                     }
                                 },
                             );
@@ -2449,7 +2455,7 @@ impl App {
                                                 egui::pos2(x, r.rect.top()),
                                                 egui::pos2(x, r.rect.top() + 6.0),
                                             ],
-                                            egui::Stroke::new(1.0_f32, Color32::WHITE),
+                                            egui::Stroke::new(1.0_f32, theme::tint(Color32::WHITE)),
                                         );
                                         let label = match &rig {
                                             Some(rg)
@@ -2487,7 +2493,7 @@ impl App {
                                                 } else {
                                                     wf_msg.clone()
                                                 })
-                                                .color(theme::MUTED),
+                                                .color(theme::MUTED()),
                                             )
                                         });
                                     });
@@ -2499,7 +2505,7 @@ impl App {
                                             RichText::new(
                                                 "Waterfall désactivé : Paramètres › Waterfall",
                                             )
-                                            .color(theme::MUTED),
+                                            .color(theme::MUTED()),
                                         );
                                     });
                                 });
@@ -2551,7 +2557,7 @@ impl App {
                     let frac = if p.1 > 0 { p.0 as f32 / p.1 as f32 } else { 0.0 };
                     ui.add(egui::ProgressBar::new(frac).show_percentage());
                 } else if let Some(r) = u.latest.as_ref().filter(|_| u.available()) {
-                    ui.label(RichText::new(format!("Nouvelle version disponible : {}", r.version)).strong().color(theme::AMBER));
+                    ui.label(RichText::new(format!("Nouvelle version disponible : {}", r.version)).strong().color(theme::AMBER()));
                     if !r.notes.is_empty() {
                         theme::card().show(ui, |ui| {
                             egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
@@ -2562,18 +2568,18 @@ impl App {
                     }
                     ui.horizontal(|ui| {
                         if r.url.is_empty() {
-                            ui.label(RichText::new("Pas de fichier pour ce système dans cette version.").color(theme::MUTED));
+                            ui.label(RichText::new("Pas de fichier pour ce système dans cette version.").color(theme::MUTED()));
                         } else if ui.add(theme::primary("Mettre à jour maintenant")).clicked() {
                             action = Some(1);
                         }
                         ui.hyperlink_to("Voir la page", &r.page);
                     });
-                    ui.label(RichText::new("OndeLog télécharge le nouveau fichier, vérifie son empreinte, le remplace puis redémarre. Vos QSO et réglages sont conservés.").small().color(theme::MUTED));
+                    ui.label(RichText::new("OndeLog télécharge le nouveau fichier, vérifie son empreinte, le remplace puis redémarre. Vos QSO et réglages sont conservés.").small().color(theme::MUTED()));
                 } else if u.latest.is_some() {
-                    ui.colored_label(theme::GREEN, "OndeLog est à jour.");
+                    ui.colored_label(theme::GREEN(), "OndeLog est à jour.");
                 }
                 if let Some(e) = &u.error {
-                    ui.colored_label(theme::RED, e);
+                    ui.colored_label(theme::RED(), e);
                 }
                 if let Some(path) = &u.downloaded {
                     let _ = path;
@@ -2636,8 +2642,8 @@ impl App {
                     ui.vertical(|ui| {
                         ui.add_space(10.0);
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("OndeLog").strong().size(26.0).color(theme::CYAN));
-                            ui.label(RichText::new(format!("version {}", updater::VERSION)).color(theme::MUTED));
+                            ui.label(RichText::new("OndeLog").strong().size(26.0).color(theme::CYAN()));
+                            ui.label(RichText::new(format!("version {}", updater::VERSION)).color(theme::MUTED()));
                         });
                         ui.label("Carnet de trafic radioamateur — F4JCF");
                         ui.hyperlink_to("github.com/F4JCF/ondelog", "https://github.com/F4JCF/ondelog");
@@ -2772,7 +2778,7 @@ impl App {
                                 p = self.profiles[0].clone();
                             }
                             if exists {
-                                ui.colored_label(Color32::from_rgb(230, 120, 0), "Ce nom existe déjà");
+                                ui.colored_label(theme::tint(Color32::from_rgb(230, 120, 0)), "Ce nom existe déjà");
                             }
                         });
                     });
@@ -2806,7 +2812,7 @@ impl App {
                             ui.end_row();
                         });
                         ui.add_space(8.0);
-                        ui.label(RichText::new("Les profils de station (fixe, portable, étranger) se règlent dans le menu Station.").color(theme::MUTED));
+                        ui.label(RichText::new("Les profils de station (fixe, portable, étranger) se règlent dans le menu Station.").color(theme::MUTED()));
                     }
                     1 => {
                         theme::section(ui, "Synchronisation sur le réseau local");
@@ -2830,7 +2836,7 @@ impl App {
                             ui.add(egui::DragValue::new(&mut s.sync_interval_s).range(10..=3600));
                             ui.end_row();
                         });
-                        ui.label(RichText::new("Saisissez la même clé sur le portable et le fixe. Chaque nouveau QSO est transmis immédiatement à l'autre PC s'il est allumé.").color(theme::MUTED));
+                        ui.label(RichText::new("Saisissez la même clé sur le portable et le fixe. Chaque nouveau QSO est transmis immédiatement à l'autre PC s'il est allumé.").color(theme::MUTED()));
                     }
                     2 => {
                         theme::section(ui, "Sauvegarde Nextcloud");
@@ -2840,7 +2846,7 @@ impl App {
                             ui.vertical(|ui| {
                                 ui.add(egui::TextEdit::singleline(&mut s.nc_url).hint_text("https://cloud.mondomaine.fr"));
                                 if let Some(w) = backup::url_problem(&s.nc_url) {
-                                    ui.label(RichText::new(w).small().color(theme::AMBER));
+                                    ui.label(RichText::new(w).small().color(theme::AMBER()));
                                 }
                             });
                             ui.end_row();
@@ -2878,7 +2884,7 @@ impl App {
                             ui.add(egui::DragValue::new(&mut s.nc_keep).range(1..=500));
                             ui.end_row();
                         });
-                        ui.label(RichText::new("Créez un mot de passe d'application dans Nextcloud : Paramètres personnels > Sécurité > Appareils et sessions. Sans SSID renseigné, le domicile est détecté dès que le serveur répond. Un PC fixe en filaire teste seulement le serveur.").color(theme::MUTED));
+                        ui.label(RichText::new("Créez un mot de passe d'application dans Nextcloud : Paramètres personnels > Sécurité > Appareils et sessions. Sans SSID renseigné, le domicile est détecté dès que le serveur répond. Un PC fixe en filaire teste seulement le serveur.").color(theme::MUTED()));
                     }
                     3 => {
                         theme::section(ui, "Contrôle du poste");
@@ -2986,10 +2992,10 @@ impl App {
                                                 s.cat_port = port.clone();
                                                 s.cat_baud = baud;
                                             }
-                                            ui.colored_label(theme::GREEN, format!("Poste trouvé sur {port} à {baud} bauds ({f:.4} MHz). Cliquez sur Enregistrer."));
+                                            ui.colored_label(theme::GREEN(), format!("Poste trouvé sur {port} à {baud} bauds ({f:.4} MHz). Cliquez sur Enregistrer."));
                                         }
                                         Some(Err(e)) => {
-                                            ui.colored_label(theme::RED, format!("{e}. Le poste est-il allumé ? Vérifiez le câble, le pilote et le menu CAT du poste."));
+                                            ui.colored_label(theme::RED(), format!("{e}. Le poste est-il allumé ? Vérifiez le câble, le pilote et le menu CAT du poste."));
                                         }
                                         None => {}
                                     }
@@ -3000,7 +3006,7 @@ impl App {
                                 cat::Proto::Icom => "Icom : menu CI-V USB Baud Rate = même vitesse qu'ici (ou Auto), CI-V USB Echo Back = OFF, adresse CI-V identique au poste.",
                                 cat::Proto::YaesuOld => "FT-817/818/857/897 : câble CAT (CT-62 ou équivalent), menu CAT RATE = même vitesse qu'ici (4800 ou 9600 en général).",
                                 _ => "Kenwood / Elecraft : réglez la même vitesse dans le menu COM/USB du poste.",
-                            }).color(theme::MUTED));
+                            }).color(theme::MUTED()));
                         } else if s.rig_backend == "rigctld" {
                             egui::Grid::new("g3b").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                                 ui.label("Hôte");
@@ -3010,7 +3016,7 @@ impl App {
                                 ui.add(egui::DragValue::new(&mut s.rig_port));
                                 ui.end_row();
                             });
-                            ui.label(RichText::new("Pour les postes non listés en CAT direct : lancez rigctld (Hamlib), par exemple rigctld -m 3073 -r COM3.").color(theme::MUTED));
+                            ui.label(RichText::new("Pour les postes non listés en CAT direct : lancez rigctld (Hamlib), par exemple rigctld -m 3073 -r COM3.").color(theme::MUTED()));
                         }
                     }
                     4 => {
@@ -3035,8 +3041,8 @@ impl App {
                         ui.add_space(6.0);
                         egui::Grid::new("g4").num_columns(3).spacing([12.0, 8.0]).show(ui, |ui| {
                             ui.label("");
-                            ui.label(RichText::new("Identifiant").color(theme::MUTED));
-                            ui.label(RichText::new("Mot de passe").color(theme::MUTED));
+                            ui.label(RichText::new("Identifiant").color(theme::MUTED()));
+                            ui.label(RichText::new("Mot de passe").color(theme::MUTED()));
                             ui.end_row();
                             for (name, u, pw) in [
                                 ("QRZ.com", &mut s.qrz_user, &mut s.qrz_password),
@@ -3055,9 +3061,9 @@ impl App {
                             ui.label("Clé API PARC");
                             ui.add_sized([300.0, 22.0], egui::TextEdit::singleline(&mut s.parc_key).password(true));
                         });
-                        ui.label(RichText::new("La liste des parcs PARC se télécharge avec une clé personnelle, à demander sur parc-community.com (page Contact).").color(theme::MUTED));
+                        ui.label(RichText::new("La liste des parcs PARC se télécharge avec une clé personnelle, à demander sur parc-community.com (page Contact).").color(theme::MUTED()));
                         ui.add_space(8.0);
-                        ui.label(RichText::new("QRZ.com : l'accès XML complet nécessite un abonnement XML Data. HamQTH.com : compte gratuit. QRZCQ.com : compte gratuit (certaines données réservées au Premium). Laissez vide un service que vous n'utilisez pas.").color(theme::MUTED));
+                        ui.label(RichText::new("QRZ.com : l'accès XML complet nécessite un abonnement XML Data. HamQTH.com : compte gratuit. QRZCQ.com : compte gratuit (certaines données réservées au Premium). Laissez vide un service que vous n'utilisez pas.").color(theme::MUTED()));
                     }
                     6 => {
                         theme::section(ui, "Lien avec WSJT-X, JTDX, MSHV ou JS8Call");
@@ -3072,10 +3078,10 @@ impl App {
                         });
                         let m = self.wsjtx.lock().unwrap().msg.clone();
                         if !m.is_empty() {
-                            ui.label(RichText::new(format!("État : {m}")).color(theme::CYAN));
+                            ui.label(RichText::new(format!("État : {m}")).color(theme::CYAN()));
                         }
                         ui.add_space(6.0);
-                        ui.label(RichText::new("Dans WSJT-X : Fichier › Paramètres, onglet « Reporting » (Rapports), rubrique « UDP Server » : indiquez la même adresse et le même port (127.0.0.1 et 2237 par défaut). Si JTAlert ou GridTracker utilisent déjà ce port, mettez une adresse de multidiffusion, par exemple 224.0.0.1, dans WSJT-X et ici : chaque programme reçoit alors les messages. Un QSO déjà présent au carnet n'est pas ajouté une seconde fois.").color(theme::MUTED));
+                        ui.label(RichText::new("Dans WSJT-X : Fichier › Paramètres, onglet « Reporting » (Rapports), rubrique « UDP Server » : indiquez la même adresse et le même port (127.0.0.1 et 2237 par défaut). Si JTAlert ou GridTracker utilisent déjà ce port, mettez une adresse de multidiffusion, par exemple 224.0.0.1, dans WSJT-X et ici : chaque programme reçoit alors les messages. Un QSO déjà présent au carnet n'est pas ajouté une seconde fois.").color(theme::MUTED()));
                     }
                     7 => qslnet::settings_tab(ui, &mut s),
                     _ => {
@@ -3105,7 +3111,7 @@ impl App {
                             ui.add(egui::Slider::new(&mut s.wf_max_hz, 1000.0..=6000.0).step_by(500.0));
                             ui.end_row();
                         });
-                        ui.label(RichText::new("Choisissez le codec audio USB du poste (« USB Audio CODEC » sur Icom / Yaesu / Kenwood) ou l'entrée de la carte son reliée à la sortie audio du récepteur.").color(theme::MUTED));
+                        ui.label(RichText::new("Choisissez le codec audio USB du poste (« USB Audio CODEC » sur Icom / Yaesu / Kenwood) ou l'entrée de la carte son reliée à la sortie audio du récepteur.").color(theme::MUTED()));
                     }
                 });
                 ui.separator();
@@ -3261,7 +3267,7 @@ fn swr_frac(v: f32) -> f32 {
 /// Pastille cliquable (bande, mode)
 fn pill_button(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
     ui.add(
-        egui::Button::new(RichText::new(text).small().strong().color(Color32::WHITE))
+        egui::Button::new(RichText::new(text).small().strong().color(theme::tint(Color32::WHITE)))
             .fill(color.gamma_multiply(0.25))
             .stroke(egui::Stroke::new(1.0_f32, color))
             .corner_radius(egui::CornerRadius::same(10))
@@ -3277,7 +3283,7 @@ fn pill(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
         .corner_radius(egui::CornerRadius::same(10))
         .inner_margin(egui::Margin::symmetric(8, 1))
         .show(ui, |ui| {
-            ui.label(RichText::new(text).small().strong().color(Color32::WHITE));
+            ui.label(RichText::new(text).small().strong().color(theme::tint(Color32::WHITE)));
         })
         .response
 }
@@ -3324,7 +3330,7 @@ fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) -> Option<f64> {
                     egui::pos2(x, rect.top() - 2.0),
                     egui::pos2(x, rect.bottom() + 2.0),
                 ],
-                egui::Stroke::new(2.5_f32, if tx { theme::RED } else { Color32::WHITE }),
+                egui::Stroke::new(2.5_f32, if tx { theme::RED() } else { theme::tint(Color32::WHITE) }),
             );
             if let Some((txt, col)) = bandplan::describe(hz) {
                 let c = rgb(col);
@@ -3337,14 +3343,14 @@ fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) -> Option<f64> {
             }
         }
         None => {
-            p.rect_filled(rect, 2.0, Color32::from_rgb(58, 11, 8));
+            p.rect_filled(rect, 2.0, theme::tint(Color32::from_rgb(58, 11, 8)));
             ui.label(
                 RichText::new(format!(
                     "⚠ Hors des bandes amateurs (Région {})",
                     bandplan::region()
                 ))
                 .size(11.0)
-                .color(theme::RED),
+                .color(theme::RED()),
             );
         }
     }
@@ -3442,14 +3448,14 @@ fn meter(
         egui::Align2::LEFT_TOP,
         title.to_uppercase(),
         egui::FontId::proportional(10.5),
-        theme::MUTED,
+        theme::MUTED(),
     );
     p.text(
         rect.right_top(),
         egui::Align2::RIGHT_TOP,
         value,
         egui::FontId::monospace(13.0),
-        theme::TEXT,
+        theme::TEXT(),
     );
     let bar = egui::Rect::from_min_max(
         egui::pos2(rect.left(), rect.top() + 16.0),
@@ -3466,7 +3472,7 @@ fn meter(
         let c = if frac.is_some() && sf <= f {
             color_at(sf)
         } else {
-            Color32::from_rgb(34, 42, 54)
+            theme::tint(Color32::from_rgb(34, 42, 54))
         };
         p.rect_filled(r, egui::CornerRadius::same(2), c);
     }
@@ -3484,7 +3490,7 @@ fn meter(
             align,
             *label,
             egui::FontId::proportional(10.0),
-            theme::MUTED,
+            theme::MUTED(),
         );
     }
 }
@@ -3518,14 +3524,20 @@ impl eframe::App for App {
         self.menu(ctx);
         self.status_bar(ctx);
         self.op_header(ctx);
-        if cfg.show_station_panel {
+        if cfg.show_station_panel && !cfg.compact {
             self.station_panel(ctx);
         }
-        if cfg.show_ops_list {
+        if cfg.show_ops_list && !cfg.compact {
             self.ops_panel(ctx);
         }
         self.entry_panel(ctx);
-        self.log_table(ctx);
+        if cfg.compact {
+            self.compact_panel(ctx);
+        } else {
+            self.log_table(ctx);
+        }
+        self.prop_check(ctx);
+        self.prop_windows(ctx);
         self.windows(ctx);
         self.ops_windows(ctx);
         self.spots_window(ctx);
@@ -3605,7 +3617,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("OndeLog — carnet de trafic")
-            .with_inner_size([1280.0, 760.0])
+            .with_inner_size(if settings.compact { [900.0, 640.0] } else { [1280.0, 760.0] })
             .with_min_inner_size([900.0, 500.0])
             .with_icon(
                 image::load_from_memory(ICON_PNG)

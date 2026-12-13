@@ -331,16 +331,16 @@ impl App {
         let mut act: Option<(usize, u8)> = None; // 0 rec, 1 stop rec, 2 écouter, 3 émettre, 4 cq, 5 importer
         let mut stop_all = false;
         egui::Window::new("🔊 Messages vocaux").open(&mut open).default_size([720.0, 440.0]).resizable(true).show(ctx, |ui| {
-            ui.label(RichText::new("Enregistrez vos appels au micro du PC, puis émettez-les sur le poste : le PTT passe par le CAT et le son par la sortie audio du poste (comme pour le FT8).").color(theme::MUTED));
+            ui.label(RichText::new("Enregistrez vos appels au micro du PC, puis émettez-les sur le poste : le PTT passe par le CAT et le son par la sortie audio du poste (comme pour le FT8).").color(theme::MUTED()));
             ui.add_space(4.0);
             egui::Grid::new("voix").num_columns(5).spacing([8.0, 6.0]).show(ui, |ui| {
                 for i in 0..SLOTS {
-                    ui.label(RichText::new(format!("{}", i + 1)).strong().color(theme::CYAN));
+                    ui.label(RichText::new(format!("{}", i + 1)).strong().color(theme::CYAN()));
                     ui.add_sized([150.0, 22.0], egui::TextEdit::singleline(&mut names[i]));
                     let len = self.voice.lens[i];
                     if rec_active == Some(i) {
                         let t = self.voice.rec.as_ref().map(|r| r.started.elapsed().as_secs()).unwrap_or(0);
-                        if ui.add(egui::Button::new(RichText::new(format!("■ Arrêter ({t} s)")).color(theme::RED))).clicked() {
+                        if ui.add(egui::Button::new(RichText::new(format!("■ Arrêter ({t} s)")).color(theme::RED()))).clicked() {
                             act = Some((i, 1));
                         }
                     } else if ui.add_enabled(rec_active.is_none() && what.is_none(), egui::Button::new("● Enregistrer")).on_hover_text("Parlez dans le micro du PC, puis Arrêter. 90 s au plus.").clicked() {
@@ -365,10 +365,10 @@ impl App {
                     let txt = match (what, len) {
                         (Some((k, tx)), _) if k == i => {
                             let el = started.map(|t| t.elapsed().as_secs_f32()).unwrap_or(0.0).min(secs);
-                            RichText::new(format!("{} {:.0}/{:.0} s", if tx { "● émission" } else { "écoute" }, el, secs)).color(if tx { theme::RED } else { theme::GREEN })
+                            RichText::new(format!("{} {:.0}/{:.0} s", if tx { "● émission" } else { "écoute" }, el, secs)).color(if tx { theme::RED() } else { theme::GREEN() })
                         }
-                        (_, Some(l)) => RichText::new(format!("{l:.1} s")).color(theme::MUTED),
-                        _ => RichText::new("vide").color(theme::MUTED),
+                        (_, Some(l)) => RichText::new(format!("{l:.1} s")).color(theme::MUTED()),
+                        _ => RichText::new("vide").color(theme::MUTED()),
                     };
                     ui.label(txt);
                     ui.end_row();
@@ -376,16 +376,16 @@ impl App {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let stop_btn = egui::Button::new(RichText::new("■ Stop").strong().color(egui::Color32::WHITE)).fill(theme::RED);
+                let stop_btn = egui::Button::new(RichText::new("■ Stop").strong().color(theme::tint(egui::Color32::WHITE))).fill(theme::RED());
                 if ui.add_enabled(what.is_some() || self.voice.cq.is_some(), stop_btn).clicked() {
                     stop_all = true;
                 }
                 if let Some((slot, next, n)) = self.voice.cq {
                     let wait = next.map(|t| t.saturating_duration_since(Instant::now()).as_secs()).unwrap_or(0);
-                    ui.label(RichText::new(format!("Appel auto « {} » : envoi {n}/{}{}", names[slot], s.voice_cq_max.max(1), if next.is_some() { format!(", écoute encore {wait} s") } else { String::new() })).color(theme::AMBER));
+                    ui.label(RichText::new(format!("Appel auto « {} » : envoi {n}/{}{}", names[slot], s.voice_cq_max.max(1), if next.is_some() { format!(", écoute encore {wait} s") } else { String::new() })).color(theme::AMBER()));
                 }
                 if !msg.is_empty() {
-                    ui.label(RichText::new(&msg).color(theme::AMBER));
+                    ui.label(RichText::new(&msg).color(theme::AMBER()));
                 }
             });
             ui.separator();
@@ -419,7 +419,7 @@ impl App {
                 });
                 ui.end_row();
             });
-            ui.label(RichText::new("Sortie vers le poste : le codec USB du poste (« USB Audio CODEC »). Réglez le niveau pour que l'ALC bouge à peine, et le poste en mode BLU ou FM avec l'entrée audio USB (DATA / USB MOD).").small().color(theme::MUTED));
+            ui.label(RichText::new("Sortie vers le poste : le codec USB du poste (« USB Audio CODEC »). Réglez le niveau pour que l'ALC bouge à peine, et le poste en mode BLU ou FM avec l'entrée audio USB (DATA / USB MOD).").small().color(theme::MUTED()));
             if rig_mem {
                 ui.separator();
                 ui.horizontal(|ui| {

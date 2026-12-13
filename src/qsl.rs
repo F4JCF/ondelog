@@ -1048,14 +1048,14 @@ impl Designer {
                         }
                         if let Some(b) = self.sel.and_then(|i| self.boxes.get(i)) {
                             let rect = egui::Rect::from_min_max(origin + egui::vec2(b[0], b[1]), origin + egui::vec2(b[2], b[3])).expand(3.0);
-                            ui.painter().rect_stroke(rect, 3.0, egui::Stroke::new(1.5_f32, theme::CYAN), egui::StrokeKind::Outside);
+                            ui.painter().rect_stroke(rect, 3.0, egui::Stroke::new(1.5_f32, theme::CYAN()), egui::StrokeKind::Outside);
                         }
                         r.on_hover_text("Cliquez sur un élément pour le choisir, faites-le glisser pour le déplacer.");
                     }
                     ui.label(RichText::new(format!(
                         "Carte {:.0} × {:.0} mm, exportée à 300 dpi ({} × {} px).",
                         self.tpl.width_mm, self.tpl.height_mm, self.tpl.px().0, self.tpl.px().1
-                    )).small().color(theme::MUTED));
+                    )).small().color(theme::MUTED()));
                     ui.add_space(6.0);
                     ui.horizontal_wrapped(|ui| {
                         let n = cards.len();
@@ -1090,7 +1090,7 @@ impl Designer {
                         ui.add_enabled(self.from_file.is_none(), egui::Checkbox::new(&mut self.mark_sent, "Marquer « QSL papier envoyée » après l'export"));
                     });
                     if !self.msg.is_empty() {
-                        ui.label(RichText::new(&self.msg).color(theme::GREEN));
+                        ui.label(RichText::new(&self.msg).color(theme::GREEN()));
                     }
                 });
             });
@@ -1172,7 +1172,7 @@ impl Designer {
                 };
             }
             if is_def {
-                ui.label(RichText::new("★ carte par défaut").small().color(theme::ORANGE));
+                ui.label(RichText::new("★ carte par défaut").small().color(theme::ORANGE()));
             }
         });
         ui.horizontal(|ui| {
@@ -1336,7 +1336,7 @@ impl Designer {
                             up = true;
                         }
                         if ui
-                            .button(RichText::new("Supprimer").color(theme::RED))
+                            .button(RichText::new("Supprimer").color(theme::RED()))
                             .clicked()
                         {
                             delete = true;
@@ -1356,7 +1356,7 @@ impl Designer {
                     RichText::new(PLACEHOLDERS)
                         .small()
                         .monospace()
-                        .color(theme::MUTED),
+                        .color(theme::MUTED()),
                 );
             }
             Some(_) => {
@@ -1386,7 +1386,7 @@ impl Designer {
             None => {
                 ui.label(
                     RichText::new("Choisissez un élément dans la liste ou sur l'aperçu.")
-                        .color(theme::MUTED),
+                        .color(theme::MUTED()),
                 );
             }
         }

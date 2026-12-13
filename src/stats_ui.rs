@@ -251,7 +251,7 @@ impl super::App {
                     list.len()
                 ),
             };
-            ui.label(RichText::new(txt).color(theme::MUTED));
+            ui.label(RichText::new(txt).color(theme::MUTED()));
         });
         ui.horizontal(|ui| {
             if ui.button("Exporter (CSV)…").clicked() {
@@ -264,7 +264,7 @@ impl super::App {
                 }
             }
             if !st.msg.is_empty() {
-                ui.label(RichText::new(&st.msg).small().color(theme::MUTED));
+                ui.label(RichText::new(&st.msg).small().color(theme::MUTED()));
             }
         });
         if list.is_empty() {
@@ -300,9 +300,9 @@ impl super::App {
                     let r = &list[i];
                     row.col(|ui| {
                         let medal = match i {
-                            0 => theme::ORANGE,
-                            1 | 2 => theme::CYAN,
-                            _ => theme::MUTED,
+                            0 => theme::ORANGE(),
+                            1 | 2 => theme::CYAN(),
+                            _ => theme::MUTED(),
                         };
                         ui.colored_label(medal, format!("{}", i + 1));
                     });
@@ -317,7 +317,7 @@ impl super::App {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(format!("{}", r.count)).strong());
                             if !lvl.is_empty() {
-                                ui.label(RichText::new(lvl).small().color(theme::ORANGE)).on_hover_text("Palier du diplôme");
+                                ui.label(RichText::new(lvl).small().color(theme::ORANGE())).on_hover_text("Palier du diplôme");
                             }
                         });
                     });
@@ -373,7 +373,7 @@ impl super::App {
                 ))
                 .strong());
             } else {
-                ui.label(RichText::new("Aperçu d'exemple : choisissez une station avec « Diplôme… » dans un classement.").color(theme::MUTED));
+                ui.label(RichText::new("Aperçu d'exemple : choisissez une station avec « Diplôme… » dans un classement.").color(theme::MUTED()));
             }
         });
         ui.horizontal_top(|ui| {
@@ -382,7 +382,7 @@ impl super::App {
                 ui.set_width(330.0);
                 egui::ScrollArea::vertical().id_salt("aw_set").max_height(440.0).show(ui, |ui| {
                     let line = |ui: &mut egui::Ui, l: &str, v: &mut String, multi: bool| {
-                        ui.label(RichText::new(l).small().color(theme::MUTED));
+                        ui.label(RichText::new(l).small().color(theme::MUTED()));
                         if multi {
                             ui.add(egui::TextEdit::multiline(v).desired_rows(3).desired_width(310.0));
                         } else {
@@ -405,10 +405,10 @@ impl super::App {
                     ui.label(
                         RichText::new("Champs : {CALL} {NAME} {COUNT} {QSO} {NREFS} {REFS} {PROGRAM} {FIRST} {LAST} {LEVEL} {MYCALL} {DATE} {NUM}")
                             .small()
-                            .color(theme::MUTED),
+                            .color(theme::MUTED()),
                     );
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Paliers (à partir de…)").small().color(theme::MUTED));
+                    ui.label(RichText::new("Paliers (à partir de…)").small().color(theme::MUTED()));
                     let mut del = None;
                     for (i, (n, name)) in tpl.levels.iter_mut().enumerate() {
                         ui.horizontal(|ui| {
@@ -505,7 +505,7 @@ impl super::App {
                             };
                         }
                     }
-                    ui.label(RichText::new(format!("prochain n° {:04}", tpl.next_num)).small().color(theme::MUTED));
+                    ui.label(RichText::new(format!("prochain n° {:04}", tpl.next_num)).small().color(theme::MUTED()));
                 });
                 // tous les diplômes d'un classement
                 ui.horizontal(|ui| {
@@ -555,7 +555,7 @@ impl super::App {
                     }
                 });
                 if !st.msg.is_empty() {
-                    ui.label(RichText::new(&st.msg).small().color(theme::MUTED));
+                    ui.label(RichText::new(&st.msg).small().color(theme::MUTED()));
                 }
             });
         });

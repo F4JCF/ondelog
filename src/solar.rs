@@ -19,6 +19,8 @@ pub struct Solar {
     pub updated: String,
     /// (groupe de bandes, "day"/"night") -> "Good" / "Fair" / "Poor"
     pub bands: BTreeMap<(String, String), String>,
+    /// phénomènes VHF : (nom, lieu) -> état (« Band Closed », « 6m Es »…)
+    pub vhf: BTreeMap<(String, String), String>,
 }
 
 fn tag(xml: &str, t: &str) -> String {
@@ -55,6 +57,7 @@ pub fn parse(xml: &str) -> Option<Solar> {
         noise: tag(xml, "signalnoise"),
         updated: tag(xml, "updated"),
         bands: BTreeMap::new(),
+        vhf: BTreeMap::new(),
     };
     let mut rest = xml;
     while let Some(i) = rest.find("<band ") {
@@ -70,7 +73,60 @@ pub fn parse(xml: &str) -> Option<Solar> {
         }
         rest = &rest[gt + end..];
     }
+    let mut rest = xml;
+    while let Some(i) = rest.find("<phenomenon ") {
+        rest = &rest[i + 12..];
+        let Some(gt) = rest.find('>') else { break };
+        let head = &rest[..gt];
+        let Some(end) = rest[gt..].find("</phenomenon>") else {
+            break;
+        };
+        let val = rest[gt + 1..gt + end].trim().to_string();
+        if let (Some(n), Some(l)) = (attr(head, "name"), attr(head, "location")) {
+            s.vhf.insert((n, l), val);
+        }
+        rest = &rest[gt + end..];
+    }
     Some(s)
+}
+
+/// Alertes de propagation : (clé unique, texte). `prev` sert à repérer les bandes qui s'ouvrent.
+pub fn alerts(s: &Solar, prev: Option<&Solar>, day: bool) -> Vec<(String, String)> {
+    let mut out = vec![];
+    for (loc, band) in [("europe_6m", "6 m"), ("europe_4m", "4 m"), ("europe", "2 m")] {
+        let v = s.vhf.get(&("E-Skip".to_string(), loc.to_string())).cloned().unwrap_or_default();
+        if !v.is_empty() && !v.to_lowercase().contains("closed") {
+            out.push((format!("es-{loc}-{v}"), format!("Sporadique E en Europe sur {band} ({v})")));
+        }
+    }
+    let au = s.vhf.get(&("vhf-aurora".to_string(), "northern_hemi".to_string())).cloned().unwrap_or_default();
+    if !au.is_empty() && !au.to_lowercase().contains("closed") {
+        out.push((format!("aurora-{au}"), format!("Aurore possible en VHF ({au})")));
+    }
+    let k: f32 = s.k.trim().parse().unwrap_or(0.0);
+    if k >= 5.0 {
+        out.push((format!("storm-{}", k as i32), format!("Orage magnétique (indice K {k}) : HF perturbées, aurore possible")));
+    }
+    if let Some(p) = prev {
+        let t = if day { "day" } else { "night" };
+        for g in BAND_GROUPS {
+            let key = (g.to_string(), t.to_string());
+            let (a, b) = (p.bands.get(&key).cloned().unwrap_or_default(), s.bands.get(&key).cloned().unwrap_or_default());
+            if b == "Good" && a != "Good" && !a.is_empty() {
+                out.push((format!("open-{g}-{t}-{}", s.updated), format!("Bandes {g} : propagation devenue bonne")));
+            }
+        }
+    }
+    out
+}
+
+pub fn fr_cond(c: &str) -> &str {
+    match c {
+        "Good" => "bonne",
+        "Fair" => "moyenne",
+        "Poor" => "mauvaise",
+        x => x,
+    }
 }
 
 fn cache_path() -> std::path::PathBuf {
@@ -207,6 +263,24 @@ pub fn is_day(grid: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn alertes() {
+        let x = r#"<solar><solardata><solarflux>150</solarflux><kindex>6</kindex><updated>x</updated>
+<calculatedconditions><band name="80m-40m" time="day">Poor</band><band name="30m-20m" time="day">Good</band></calculatedconditions>
+<calculatedvhfconditions><phenomenon name="vhf-aurora" location="northern_hemi">Band Closed</phenomenon>
+<phenomenon name="E-Skip" location="europe_6m">50MHz ES</phenomenon><phenomenon name="E-Skip" location="europe">Band Closed</phenomenon></calculatedvhfconditions></solardata></solar>"#;
+        let s = parse(x).unwrap();
+        assert_eq!(s.vhf.len(), 3);
+        let mut p = s.clone();
+        p.bands.insert(("30m-20m".into(), "day".into()), "Fair".into());
+        let a = alerts(&s, Some(&p), true);
+        let t: Vec<&str> = a.iter().map(|x| x.1.as_str()).collect();
+        assert!(t.contains(&"Sporadique E en Europe sur 6 m (50MHz ES)"), "{t:?}");
+        assert!(t.iter().any(|x| x.starts_with("Orage magnétique")));
+        assert!(t.contains(&"Bandes 30m-20m : propagation devenue bonne"));
+        assert_eq!(a.len(), 3);
+    }
+
     #[test]
     fn parse_and_sun() {
         let xml = r#"<?xml version="1.0"?><solar><solardata><source url="x">N0NBH</source>

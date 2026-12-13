@@ -312,19 +312,19 @@ impl App {
                                 p.rect(
                                     rect,
                                     6.0,
-                                    Color32::from_rgb(26, 115, 207),
-                                    egui::Stroke::new(1.0_f32, Color32::from_rgb(79, 182, 255)),
+                                    theme::tint(Color32::from_rgb(26, 115, 207)),
+                                    egui::Stroke::new(1.0_f32, theme::tint(Color32::from_rgb(79, 182, 255))),
                                     egui::StrokeKind::Inside,
                                 );
                             } else if resp.hovered() {
-                                p.rect_filled(rect, 6.0, Color32::from_rgb(15, 52, 98));
+                                p.rect_filled(rect, 6.0, theme::tint(Color32::from_rgb(15, 52, 98)));
                             }
                             p.text(
                                 rect.left_center() + egui::vec2(8.0, 0.0),
                                 egui::Align2::LEFT_CENTER,
                                 "📅",
                                 egui::FontId::proportional(20.0),
-                                Color32::from_rgb(120, 190, 255),
+                                theme::tint(Color32::from_rgb(120, 190, 255)),
                             );
                             let x = rect.left() + 36.0;
                             let clip = rect.shrink2(egui::vec2(2.0, 0.0));
@@ -334,14 +334,14 @@ impl App {
                                 egui::Align2::LEFT_TOP,
                                 title,
                                 egui::FontId::proportional(14.0),
-                                Color32::WHITE,
+                                theme::tint(Color32::WHITE),
                             );
                             pc.text(
                                 egui::pos2(x, rect.bottom() - 6.0),
                                 egui::Align2::LEFT_BOTTOM,
                                 sub,
                                 egui::FontId::proportional(11.0),
-                                Color32::from_rgb(207, 228, 251),
+                                theme::tint(Color32::from_rgb(207, 228, 251)),
                             );
                             if let Some((b, c)) = badge {
                                 pc.text(
@@ -373,7 +373,7 @@ impl App {
                             let badge = (thr > 0).then(|| {
                                 (
                                     format!("{n}/{thr}"),
-                                    if n >= thr { theme::GREEN } else { theme::AMBER },
+                                    if n >= thr { theme::GREEN() } else { theme::AMBER() },
                                 )
                             });
                             let date = fr_date(&o.date);
@@ -427,7 +427,7 @@ impl App {
         let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0) as usize;
         let rig = self.shared.status.lock().unwrap().rig.clone();
         let frame = egui::Frame::default()
-            .fill(theme::BG)
+            .fill(theme::BG())
             .inner_margin(egui::Margin {
                 left: 8,
                 right: 8,
@@ -438,8 +438,8 @@ impl App {
             .frame(frame)
             .show(ctx, |ui| {
                 egui::Frame::default()
-                    .fill(Color32::from_rgb(12, 42, 82))
-                    .stroke(egui::Stroke::new(1.0_f32, theme::BORDER))
+                    .fill(theme::tint(Color32::from_rgb(12, 42, 82)))
+                    .stroke(egui::Stroke::new(1.0_f32, theme::BORDER()))
                     .corner_radius(8)
                     .inner_margin(egui::Margin::symmetric(10, 6))
                     .show(ui, |ui| {
@@ -447,7 +447,7 @@ impl App {
                             ui.label(
                                 RichText::new("📅")
                                     .size(26.0)
-                                    .color(Color32::from_rgb(120, 190, 255)),
+                                    .color(theme::tint(Color32::from_rgb(120, 190, 255))),
                             );
                             ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -463,7 +463,7 @@ impl App {
                                     ))
                                     .size(19.0)
                                     .strong()
-                                    .color(Color32::WHITE),
+                                    .color(theme::tint(Color32::WHITE)),
                                 );
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 4.0;
@@ -477,10 +477,10 @@ impl App {
                                         RichText::new(refs_txt)
                                             .small()
                                             .strong()
-                                            .color(theme::ORANGE),
+                                            .color(theme::ORANGE()),
                                     );
                                     if thr > 0 {
-                                        let c = if n >= thr { theme::GREEN } else { theme::AMBER };
+                                        let c = if n >= thr { theme::GREEN() } else { theme::AMBER() };
                                         ui.label(
                                             RichText::new(format!("{n}/{thr}"))
                                                 .small()
@@ -491,7 +491,7 @@ impl App {
                                             ui.label(
                                                 RichText::new("activation validée")
                                                     .small()
-                                                    .color(theme::GREEN),
+                                                    .color(theme::GREEN()),
                                             );
                                         }
                                     }
@@ -501,8 +501,8 @@ impl App {
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
                                     let (dot, txt) = match &rig {
-                                        Some(_) => (theme::GREEN, "CAT actif"),
-                                        None => (theme::MUTED, "CAT inactif"),
+                                        Some(_) => (theme::GREEN(), "CAT actif"),
+                                        None => (theme::MUTED(), "CAT inactif"),
                                     };
                                     ui.label(RichText::new(txt).small());
                                     ui.label(RichText::new("●").color(dot));
@@ -517,7 +517,7 @@ impl App {
                                     ui.label(
                                         RichText::new("🕑")
                                             .size(16.0)
-                                            .color(Color32::from_rgb(120, 190, 255)),
+                                            .color(theme::tint(Color32::from_rgb(120, 190, 255))),
                                     );
                                     ui.separator();
                                     let pwr = if self.form.q.tx_pwr.is_empty() {
@@ -664,7 +664,7 @@ impl App {
                                     match exact {
                                         Some(r) => {
                                             ui.label("");
-                                            ui.label(RichText::new(r.label()).color(theme::GREEN));
+                                            ui.label(RichText::new(r.label()).color(theme::GREEN()));
                                             ui.end_row();
                                             if before != o.refs || o.my_gridsquare.is_empty() {
                                                 if !r.grid.is_empty() && o.my_gridsquare.is_empty()
@@ -782,7 +782,7 @@ impl App {
                         }
                         t.push_str(p.note);
                         if !t.is_empty() {
-                            ui.label(RichText::new(t).small().color(theme::MUTED));
+                            ui.label(RichText::new(t).small().color(theme::MUTED()));
                         }
                     }
                     ui.add_space(6.0);
@@ -793,7 +793,7 @@ impl App {
                         ui.label(
                             RichText::new("Les nouveaux QSO seront rattachés à cette opération.")
                                 .small()
-                                .color(theme::MUTED),
+                                .color(theme::MUTED()),
                         );
                     });
                 });
@@ -869,11 +869,11 @@ impl App {
                         RichText::new(format!(
                             "Ses {n} QSO restent dans le carnet, avec leurs références."
                         ))
-                        .color(theme::MUTED),
+                        .color(theme::MUTED()),
                     );
                     ui.horizontal(|ui| {
                         if ui
-                            .button(RichText::new("Supprimer").color(theme::RED))
+                            .button(RichText::new("Supprimer").color(theme::RED()))
                             .clicked()
                         {
                             if let Some(mut o) = self.ops.iter().find(|o| o.uuid == id).cloned() {
@@ -915,7 +915,7 @@ impl App {
                 ui.label("DFCF, DMF, DPLF, IOTA, ARLHS et WCA ne publient pas de liste téléchargeable : saisissez la référence à la main, ou importez un fichier CSV (référence ; nom ; latitude ; longitude).");
                 ui.add_space(6.0);
                 let Some(db) = &self.refdb else {
-                    ui.colored_label(theme::RED, "Base des références impossible à ouvrir.");
+                    ui.colored_label(theme::RED(), "Base des références impossible à ouvrir.");
                     return;
                 };
                 egui::Grid::new("offline").striped(true).num_columns(4).spacing([16.0, 6.0]).min_col_width(80.0).show(ui, |ui| {
@@ -958,7 +958,7 @@ impl App {
                     ui.end_row();
                 });
                 ui.add_space(6.0);
-                egui::Frame::default().stroke(egui::Stroke::new(1.0_f32, theme::BORDER)).corner_radius(6).inner_margin(6).show(ui, |ui| {
+                egui::Frame::default().stroke(egui::Stroke::new(1.0_f32, theme::BORDER())).corner_radius(6).inner_margin(6).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         if running {
@@ -976,7 +976,7 @@ impl App {
                             .map(|p| p.key.to_string())
                             .collect();
                     }
-                    ui.label(RichText::new("PARC demande une clé API personnelle (Paramètres › Recherche).").small().color(theme::MUTED));
+                    ui.label(RichText::new("PARC demande une clé API personnelle (Paramètres › Recherche).").small().color(theme::MUTED()));
                 });
             });
             if !start.is_empty() {
@@ -1025,7 +1025,7 @@ pub(crate) fn p2p_row(
         match hit {
             Some(h) => {
                 ui.label("");
-                ui.label(RichText::new(h.label()).small().color(theme::GREEN));
+                ui.label(RichText::new(h.label()).small().color(theme::GREEN()));
                 ui.end_row();
             }
             None => {
@@ -1036,7 +1036,7 @@ pub(crate) fn p2p_row(
                         ui.label(
                             RichText::new(format!("→ {full}"))
                                 .small()
-                                .color(theme::MUTED),
+                                .color(theme::MUTED()),
                         );
                     }
                     for h in hits {
@@ -1147,6 +1147,6 @@ fn contest_settings(ui: &mut egui::Ui, c: &mut contest::Contest, id: &str) {
              doublons sont partagés par la synchro. L'opérateur au micro se choisit sous la saisie.",
         )
         .small()
-        .color(theme::MUTED),
+        .color(theme::MUTED()),
     );
 }

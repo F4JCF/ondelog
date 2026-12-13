@@ -346,7 +346,7 @@ impl App {
                     g.set_freq = Some(f as f32);
                 }
                 if let Some(r) = rig_hz {
-                    ui.label(RichText::new(format!("= {:.3} kHz", r * 1000.0 + g.freq as f64 / 1000.0)).color(theme::MUTED))
+                    ui.label(RichText::new(format!("= {:.3} kHz", r * 1000.0 + g.freq as f64 / 1000.0)).color(theme::MUTED()))
                         .on_hover_text("Fréquence réelle du signal (poste en USB)");
                 }
                 if g.mode == Mode::Psk31 {
@@ -357,7 +357,7 @@ impl App {
                 ui.label("Squelch");
                 ui.add(egui::Slider::new(&mut g.squelch, 0.0..=0.9).show_value(false)).on_hover_text("Qualité minimale du signal pour afficher le texte");
                 let q = g.quality.clamp(0.0, 1.0);
-                ui.add(egui::ProgressBar::new(q).desired_width(70.0).desired_height(8.0).fill(if q > g.squelch { theme::GREEN } else { theme::AMBER }))
+                ui.add(egui::ProgressBar::new(q).desired_width(70.0).desired_height(8.0).fill(if q > g.squelch { theme::GREEN() } else { theme::AMBER() }))
                     .on_hover_text("Qualité du signal reçu");
             });
             // chute d'eau d'accord : clic = fréquence
@@ -372,10 +372,10 @@ impl App {
                 p.rect_stroke(
                     egui::Rect::from_x_y_ranges(x_of(g.freq - half)..=x_of(g.freq + half), r.top()..=r.bottom()),
                     0.0,
-                    egui::Stroke::new(1.0_f32, theme::ORANGE),
+                    egui::Stroke::new(1.0_f32, theme::ORANGE()),
                     egui::StrokeKind::Inside,
                 );
-                p.line_segment([egui::pos2(fx, r.top()), egui::pos2(fx, r.bottom())], egui::Stroke::new(1.0_f32, theme::ORANGE));
+                p.line_segment([egui::pos2(fx, r.top()), egui::pos2(fx, r.bottom())], egui::Stroke::new(1.0_f32, theme::ORANGE()));
                 for k in (500..=2500).step_by(500) {
                     let x = x_of(k as f32);
                     p.text(egui::pos2(x, r.bottom() - 2.0), egui::Align2::CENTER_BOTTOM, format!("{k}"), FontId::monospace(10.0), Color32::from_gray(200));
@@ -397,14 +397,14 @@ impl App {
                     let mut job = LayoutJob::default();
                     job.wrap.max_width = ui.available_width();
                     for (tx, t) in &g.text {
-                        let color = if *tx { theme::RED } else { theme::TEXT };
+                        let color = if *tx { theme::RED() } else { theme::TEXT() };
                         job.append(t, 0.0, TextFormat { font_id: FontId::monospace(13.0), color, ..Default::default() });
                     }
                     if g.text.is_empty() {
                         job.append(
                             "Le texte reçu s'affiche ici. Cliquez sur un signal dans la chute d'eau pour l'accorder.",
                             0.0,
-                            TextFormat { font_id: FontId::proportional(13.0), color: theme::MUTED, ..Default::default() },
+                            TextFormat { font_id: FontId::proportional(13.0), color: theme::MUTED(), ..Default::default() },
                         );
                     }
                     ui.label(job);
@@ -424,7 +424,7 @@ impl App {
                 }
             }
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Indicatifs vus :").color(theme::MUTED));
+                ui.label(RichText::new("Indicatifs vus :").color(theme::MUTED()));
                 for c in &calls {
                     if ui.small_button(c).on_hover_text("Place cet indicatif dans la saisie").clicked() {
                         set_call = Some(c.clone());
@@ -503,13 +503,13 @@ impl App {
                 }
                 let silent = crate::txaudio::now_secs() - g.last_audio > 2.0;
                 if g.transmitting {
-                    ui.label(RichText::new("● émission").color(theme::RED));
+                    ui.label(RichText::new("● émission").color(theme::RED()));
                 } else if silent {
-                    ui.label(RichText::new("pas d'audio : activez la chute d'eau (Paramètres › Waterfall)").color(theme::AMBER));
+                    ui.label(RichText::new("pas d'audio : activez la chute d'eau (Paramètres › Waterfall)").color(theme::AMBER()));
                 } else if !g.msg.is_empty() {
-                    ui.label(RichText::new(&g.msg).color(theme::AMBER));
+                    ui.label(RichText::new(&g.msg).color(theme::AMBER()));
                 } else {
-                    ui.label(RichText::new("réception active").color(theme::GREEN));
+                    ui.label(RichText::new("réception active").color(theme::GREEN()));
                 }
             });
         });
@@ -562,7 +562,7 @@ impl App {
                 ui.text_edit_singleline(&mut name);
             });
             ui.add(egui::TextEdit::multiline(&mut text).desired_width(480.0).desired_rows(3));
-            ui.label(RichText::new("{MYCALL} {CALL} {NAME} {RST} {OP} {NR} {MYGRID} {MYQTH}").small().color(theme::MUTED));
+            ui.label(RichText::new("{MYCALL} {CALL} {NAME} {RST} {OP} {NR} {MYGRID} {MYQTH}").small().color(theme::MUTED()));
             ui.horizontal(|ui| {
                 save = ui.button("Enregistrer").clicked();
                 reset = ui.button("Toutes les macros d'origine").clicked();

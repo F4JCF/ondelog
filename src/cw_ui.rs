@@ -168,7 +168,7 @@ impl App {
                 let c = self.cw_ctx();
                 ui.label("Indicatif");
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(&c.mycall).strong().color(theme::CYAN));
+                    ui.label(RichText::new(&c.mycall).strong().color(theme::CYAN()));
                     ui.label("  Correspondant");
                     ui.add(egui::TextEdit::singleline(&mut self.form.q.call).hint_text("indicatif").desired_width(120.0));
                 });
@@ -178,12 +178,12 @@ impl App {
                 "cat" => ui.label(
                     RichText::new("Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) et rigctld. Le FT-817/857 n'a pas de keyer en CAT : prenez la ligne DTR ou RTS.")
                         .small()
-                        .color(theme::MUTED),
+                        .color(theme::MUTED()),
                 ),
                 _ => ui.label(
                     RichText::new("Réglez le menu du poste (PC KEYING, USB SEND/KEYING…) sur la même ligne. Le port peut être celui du CAT.")
                         .small()
-                        .color(theme::MUTED),
+                        .color(theme::MUTED()),
                 ),
             };
             ui.separator();
@@ -203,9 +203,9 @@ impl App {
             });
             let sending = self.keyer.sending.lock().unwrap().clone();
             if !sending.is_empty() {
-                ui.label(RichText::new(format!("▶ {sending}")).monospace().color(theme::AMBER));
+                ui.label(RichText::new(format!("▶ {sending}")).monospace().color(theme::AMBER()));
             }
-            ui.label(RichText::new("Messages programmables : {MYCALL} {CALL} {NR} {RST} {NAME} {OP}, prosignes <BT> <SK> <AR> <KN>").small().color(theme::MUTED));
+            ui.label(RichText::new("Messages programmables : {MYCALL} {CALL} {NR} {RST} {NAME} {OP}, prosignes <BT> <SK> <AR> <KN>").small().color(theme::MUTED()));
             while s.cw_macros.len() < 5 {
                 s.cw_macros.push(String::new());
             }
@@ -250,7 +250,7 @@ impl App {
                 ui.add(egui::DragValue::new(&mut s.cw_cq_max).range(1..=200).suffix(" appels"));
             });
             ui.separator();
-            ui.label(RichText::new("Réception : décodeur CW (audio du poste, le même que la chute d'eau)").small().color(theme::MUTED));
+            ui.label(RichText::new("Réception : décodeur CW (audio du poste, le même que la chute d'eau)").small().color(theme::MUTED()));
             let wf_on = s.wf_enabled;
             ui.horizontal(|ui| {
                 if self.cw_rx.is_some() {
@@ -263,18 +263,18 @@ impl App {
                 if let Some(r) = &mut self.cw_rx {
                     ui.checkbox(&mut r.dec.auto, "Note auto").on_hover_text("Suit la note CW la plus forte ; sinon la tonalité ci-contre");
                     if r.dec.auto {
-                        ui.label(RichText::new(format!("{:.0} Hz", r.dec.freq)).monospace().color(theme::CYAN));
+                        ui.label(RichText::new(format!("{:.0} Hz", r.dec.freq)).monospace().color(theme::CYAN()));
                     } else {
                         ui.add(egui::DragValue::new(&mut r.dec.pitch).range(300.0..=1200.0).speed(5.0).suffix(" Hz"));
                     }
                     let (rect, _) = ui.allocate_exact_size(egui::vec2(70.0, 10.0), egui::Sense::hover());
-                    ui.painter().rect_filled(rect, 2.0, theme::PANEL);
+                    ui.painter().rect_filled(rect, 2.0, theme::PANEL());
                     let mut lv = rect;
                     lv.set_width(rect.width() * r.dec.level.clamp(0.0, 1.0));
-                    ui.painter().rect_filled(lv, 2.0, if r.dec.snr_db > 6.0 { theme::GREEN } else { theme::MUTED });
+                    ui.painter().rect_filled(lv, 2.0, if r.dec.snr_db > 6.0 { theme::GREEN() } else { theme::MUTED() });
                     ui.label(RichText::new(format!("{} mots/min", r.dec.wpm())).small());
                     if r.last_audio.elapsed() > Duration::from_secs(2) {
-                        ui.colored_label(theme::AMBER, "pas d'audio");
+                        ui.colored_label(theme::AMBER(), "pas d'audio");
                     }
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -285,19 +285,19 @@ impl App {
                     }
                 });
             });
-            egui::Frame::new().fill(theme::PANEL).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
+            egui::Frame::new().fill(theme::PANEL()).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
                 ui.set_min_height(ui.available_height().max(120.0));
                 egui::ScrollArea::vertical().stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
                     let text = self.cw_rx.as_ref().map(|r| r.text.clone()).unwrap_or_default();
                     if text.trim().is_empty() {
-                        ui.label(RichText::new("Le texte reçu s'affiche ici. Double-clic sur un indicatif : il passe dans la saisie.").color(theme::MUTED));
+                        ui.label(RichText::new("Le texte reçu s'affiche ici. Double-clic sur un indicatif : il passe dans la saisie.").color(theme::MUTED()));
                     }
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
                         for w in text.split_whitespace() {
                             let call = cw::looks_like_call(w);
                             let rt = RichText::new(w).monospace().size(15.0);
-                            let r = ui.add(egui::Label::new(if call { rt.color(theme::AMBER) } else { rt }).sense(egui::Sense::click()).selectable(false));
+                            let r = ui.add(egui::Label::new(if call { rt.color(theme::AMBER()) } else { rt }).sense(egui::Sense::click()).selectable(false));
                             if call && r.double_clicked() {
                                 set_call = Some(w.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '/').to_string());
                             }

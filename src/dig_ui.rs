@@ -287,8 +287,8 @@ impl App {
                 let utc = chrono::Utc::now().format("%H:%M:%S").to_string();
                 let par = if n % 2 == 0 { "1er créneau" } else { "2e créneau" };
                 let txt = if g.transmitting { format!("{utc} UTC · {par} · ÉMISSION") } else { format!("{utc} UTC · {par}") };
-                ui.label(RichText::new(txt).color(if g.transmitting { theme::RED } else { theme::AMBER }));
-                ui.add(egui::ProgressBar::new(frac).desired_width(180.0).desired_height(8.0).fill(if g.transmitting { theme::RED } else { theme::AMBER }));
+                ui.label(RichText::new(txt).color(if g.transmitting { theme::RED() } else { theme::AMBER() }));
+                ui.add(egui::ProgressBar::new(frac).desired_width(180.0).desired_height(8.0).fill(if g.transmitting { theme::RED() } else { theme::AMBER() }));
             });
             // décodages
             let lines: Vec<dig::Line> = if self.dig.filter_me {
@@ -327,13 +327,13 @@ impl App {
                             let (to, from, rest) = dig::parts(&l.d.text);
                             let to_me = to == my || to == my_base;
                             let col = if to_me {
-                                theme::RED
+                                theme::RED()
                             } else if !self.dig.dx.is_empty() && from == self.dig.dx {
-                                theme::AMBER
+                                theme::AMBER()
                             } else if to == "CQ" {
-                                if worked.contains(&from) { theme::MUTED } else { theme::GREEN }
+                                if worked.contains(&from) { theme::MUTED() } else { theme::GREEN() }
                             } else {
-                                theme::TEXT
+                                theme::TEXT()
                             };
                             row.col(|ui| {
                                 ui.label(RichText::new(format!("{}:{}:{}", &l.utc[0..2], &l.utc[2..4], &l.utc[4..6])).monospace().size(12.0));
@@ -353,13 +353,13 @@ impl App {
                             row.col(|ui| {
                                 if let Some(e) = dxcc::lookup(&from) {
                                     draw_flag(ui, flags, e.flag, 12.0);
-                                    ui.label(RichText::new(&e.name).size(12.0).color(theme::MUTED));
+                                    ui.label(RichText::new(&e.name).size(12.0).color(theme::MUTED()));
                                 }
                             });
                             row.col(|ui| {
                                 if dig::is_grid(rest.trim()) {
                                     if let Some(km) = dig::distance_km(&mygrid, rest.trim()) {
-                                        ui.label(RichText::new(format!("{km:.0} km")).size(12.0).color(theme::MUTED));
+                                        ui.label(RichText::new(format!("{km:.0} km")).size(12.0).color(theme::MUTED()));
                                     }
                                 }
                             });
@@ -371,19 +371,19 @@ impl App {
                     });
             });
             // échanges
-            egui::Frame::new().fill(theme::PANEL).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
+            egui::Frame::new().fill(theme::PANEL()).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
                 ui.set_min_height(70.0);
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().id_salt("dlog").max_height(70.0).stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
                     if g.log.is_empty() {
-                        ui.label(RichText::new("Vos échanges (émis et reçus) s'affichent ici. Double-clic sur une ligne : répondre à cette station.").color(theme::MUTED));
+                        ui.label(RichText::new("Vos échanges (émis et reçus) s'affichent ici. Double-clic sur une ligne : répondre à cette station.").color(theme::MUTED()));
                     }
                     let n = g.log.len();
                     for l in &g.log[n.saturating_sub(60)..] {
                         match l {
-                            Log::Rx(t) => ui.label(RichText::new(format!("◀ {t}")).monospace().color(theme::TEXT)),
-                            Log::Tx(t) => ui.label(RichText::new(format!("▶ {t}")).monospace().color(theme::RED)),
-                            Log::Info(t) => ui.label(RichText::new(t).small().color(theme::MUTED)),
+                            Log::Rx(t) => ui.label(RichText::new(format!("◀ {t}")).monospace().color(theme::TEXT())),
+                            Log::Tx(t) => ui.label(RichText::new(format!("▶ {t}")).monospace().color(theme::RED())),
+                            Log::Info(t) => ui.label(RichText::new(t).small().color(theme::MUTED())),
                         };
                     }
                 });
@@ -428,7 +428,7 @@ impl App {
                         }
                     });
                 });
-                if ui.add(if g.tx_enabled { egui::Button::new(RichText::new("● Émission activée").color(egui::Color32::WHITE)).fill(theme::RED) } else { egui::Button::new("Activer l'émission") }).on_hover_text("Émet le message choisi à chaque créneau choisi").clicked() {
+                if ui.add(if g.tx_enabled { egui::Button::new(RichText::new("● Émission activée").color(egui::Color32::WHITE)).fill(theme::RED()) } else { egui::Button::new("Activer l'émission") }).on_hover_text("Émet le message choisi à chaque créneau choisi").clicked() {
                     enable = true;
                 }
                 if ui.button("Appeler CQ").clicked() {
@@ -443,13 +443,13 @@ impl App {
             });
             ui.horizontal(|ui| {
                 let status = if g.decoding { "décodage…".to_string() } else { g.last_decode.clone() };
-                ui.label(RichText::new(status).small().color(theme::MUTED));
+                ui.label(RichText::new(status).small().color(theme::MUTED()));
                 ui.checkbox(&mut self.dig.filter_me, "Seulement mes échanges");
                 if !g.msg.is_empty() {
-                    ui.colored_label(theme::AMBER, g.msg.clone());
+                    ui.colored_label(theme::AMBER(), g.msg.clone());
                 }
                 if my.is_empty() {
-                    ui.colored_label(theme::RED, "Renseignez votre indicatif dans le profil de station");
+                    ui.colored_label(theme::RED(), "Renseignez votre indicatif dans le profil de station");
                 }
             });
             ui.separator();
@@ -479,11 +479,11 @@ impl App {
                 }
                 let audio_ok = g.rx_end > 0.0 && dig::now_secs() - g.rx_end < 2.0;
                 ui.label(RichText::new(if g.transmitting { "émission" } else if audio_ok { "réception active" } else { "pas d'audio (Paramètres › Waterfall)" }).color(if g.transmitting {
-                    theme::RED
+                    theme::RED()
                 } else if audio_ok {
-                    theme::GREEN
+                    theme::GREEN()
                 } else {
-                    theme::AMBER
+                    theme::AMBER()
                 }));
             });
         });

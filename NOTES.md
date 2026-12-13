@@ -1,3 +1,13 @@
+## OndeLog 0.23.0
+
+**Nouveautés (menu Affichage)**
+
+- **Mode nuit** : tout l'écran en rouge sur fond noir pour préserver la vision nocturne en portable.
+- **Mode compact** : saisie, fréquence du poste en gros et derniers QSO seulement, dans une fenêtre réduite.
+- **Alertes de propagation** : fenêtre d'alerte pour le sporadique E (6 m, 4 m, 2 m en Europe), l'aurore, les orages magnétiques (K ≥ 5) et les bandes HF qui s'ouvrent. Données hamqsl.com relues toutes les 30 minutes.
+- **Propagation et alertes…** : flux solaire, indices A et K, bandes de jour et de nuit, alertes de la session.
+- Mode d'emploi mis à jour (chapitre 4).
+
 ## OndeLog 0.22.1
 
 **Corrections**

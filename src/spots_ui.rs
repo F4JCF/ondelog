@@ -161,7 +161,7 @@ impl App {
                         rows.len()
                     ))
                     .small()
-                    .color(theme::MUTED),
+                    .color(theme::MUTED()),
                 );
                 if src == "DX" && self.spots.cluster_running() {
                     ui.horizontal(|ui| {
@@ -184,7 +184,7 @@ impl App {
                                     .unwrap_or_else(|| "fréquence ?".into()),
                             )
                             .monospace()
-                            .color(theme::CYAN),
+                            .color(theme::CYAN()),
                         );
                         ui.add(
                             egui::TextEdit::singleline(&mut self.spot_send.1)
@@ -258,15 +258,15 @@ impl App {
                                     draw_flag(ui, flags, e.flag, 13.0);
                                 }
                                 let col = if worked_band.contains(&s.call) {
-                                    theme::MUTED
+                                    theme::MUTED()
                                 } else if worked.contains(&s.call) {
-                                    theme::TEXT
+                                    theme::TEXT()
                                 } else {
-                                    theme::AMBER
+                                    theme::AMBER()
                                 };
                                 let r = ui.label(RichText::new(&s.call).strong().color(col));
                                 if worked_band.contains(&s.call) {
-                                    ui.label(RichText::new("✓").color(theme::GREEN));
+                                    ui.label(RichText::new("✓").color(theme::GREEN()));
                                     r.on_hover_text("Déjà contacté sur cette bande");
                                 } else if !worked.contains(&s.call) {
                                     r.on_hover_text("Jamais contacté");
@@ -276,14 +276,14 @@ impl App {
                                 ui.label(
                                     RichText::new(format!("{:.1}", s.hz as f64 / 1000.0))
                                         .monospace()
-                                        .color(theme::CYAN),
+                                        .color(theme::CYAN()),
                                 );
                             });
                             row.col(|ui| {
                                 ui.label(&s.mode);
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(&s.reference).color(theme::ORANGE));
+                                ui.label(RichText::new(&s.reference).color(theme::ORANGE()));
                             });
                             row.col(|ui| {
                                 let t = if with_ref { &s.info } else { &s.comment };
@@ -294,7 +294,7 @@ impl App {
                                 });
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(&s.spotter).color(theme::MUTED));
+                                ui.label(RichText::new(&s.spotter).color(theme::MUTED()));
                             });
                             if row.response().clicked() {
                                 chosen = Some(s.clone());

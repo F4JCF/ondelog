@@ -245,13 +245,13 @@ impl App {
             });
             changed |= ui.checkbox(&mut s.carte_trajets, "Tracer les trajets").changed();
             let n: usize = self.carte.spots.iter().map(|p| p.qsos.len()).sum();
-            ui.label(RichText::new(format!("{n} QSO placés")).color(theme::MUTED));
+            ui.label(RichText::new(format!("{n} QSO placés")).color(theme::MUTED()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button("Monde entier").clicked() {
                     self.carte.zoom = 1.0;
                     self.carte.center = (15.0, 0.0);
                 }
-                ui.label(RichText::new(Utc::now().format("%H:%M UTC").to_string()).strong().color(theme::CYAN));
+                ui.label(RichText::new(Utc::now().format("%H:%M UTC").to_string()).strong().color(theme::CYAN()));
             });
         });
         if changed {
@@ -292,7 +292,7 @@ impl App {
         }
         let pr = Proj::new(r, self.carte.zoom, &mut self.carte.center);
         let painter = painter.with_clip_rect(r);
-        painter.rect_filled(r, 0.0, theme::BG);
+        painter.rect_filled(r, 0.0, theme::BG());
         let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
         if let Some([w, e]) = &self.carte.land {
             painter.image(w.id(), pr.world(-180.0, 0.0), uv, Color32::WHITE);
@@ -313,11 +313,11 @@ impl App {
         }
         // soleil
         let sp = pr.pos(self.carte.sub.0, self.carte.sub.1);
-        painter.circle_filled(sp, 6.0, theme::AMBER);
+        painter.circle_filled(sp, 6.0, theme::AMBER());
         for k in 0..8 {
             let a = k as f32 * std::f32::consts::FRAC_PI_4;
             let d = Vec2::new(a.cos(), a.sin());
-            painter.line_segment([sp + d * 9.0, sp + d * 14.0], Stroke::new(1.5_f32, theme::AMBER));
+            painter.line_segment([sp + d * 9.0, sp + d * 14.0], Stroke::new(1.5_f32, theme::AMBER()));
         }
 
         let path = |pts: &[(f64, f64)], stroke: Stroke| {
@@ -358,8 +358,8 @@ impl App {
         let home = self.carte_home();
         if let Some(h) = home {
             let c = pr.pos(h.0, h.1);
-            painter.circle_filled(c, 5.0, theme::CYAN);
-            painter.circle_stroke(c, 9.0, Stroke::new(1.5_f32, theme::CYAN));
+            painter.circle_filled(c, 5.0, theme::CYAN());
+            painter.circle_stroke(c, 9.0, Stroke::new(1.5_f32, theme::CYAN()));
         }
         // cible : QSO choisi sur la carte, sinon indicatif en cours de saisie
         let target: Option<(String, (f64, f64))> = match self.carte.picked.and_then(|i| self.qsos.get(i)) {
@@ -374,9 +374,9 @@ impl App {
             }
         };
         if let (Some(h), Some((_, t))) = (home, &target) {
-            path(&carte::great_circle(h, *t, 128), Stroke::new(2.0_f32, theme::AMBER));
+            path(&carte::great_circle(h, *t, 128), Stroke::new(2.0_f32, theme::AMBER()));
             let c = pr.pos(t.0, t.1);
-            painter.circle_stroke(c, 8.0, Stroke::new(2.0_f32, theme::AMBER));
+            painter.circle_stroke(c, 8.0, Stroke::new(2.0_f32, theme::AMBER()));
         }
         // survol et clic
         if let Some((_, i)) = near {
@@ -414,10 +414,10 @@ impl App {
                     if lo >= 0.0 { "E" } else { "O" },
                     crate::refs::latlon_to_grid(la, lo)
                 );
-                let gal = painter.layout_no_wrap(t, egui::FontId::monospace(12.0), theme::TEXT);
+                let gal = painter.layout_no_wrap(t, egui::FontId::monospace(12.0), theme::TEXT());
                 let pos = r.right_top() + Vec2::new(-8.0 - gal.size().x, 8.0);
                 painter.rect_filled(Rect::from_min_size(pos, gal.size()).expand(4.0), 4.0, Color32::from_black_alpha(160));
-                painter.galley(pos, gal, theme::TEXT);
+                painter.galley(pos, gal, theme::TEXT());
             }
         }
         // légende
@@ -426,7 +426,7 @@ impl App {
         for b in carte::LEGEND {
             let [r_, g, bl] = carte::band_rgb(b);
             painter.circle_filled(Pos2::new(x + 4.0, y), 4.0, Color32::from_rgb(r_, g, bl));
-            let g = painter.text(Pos2::new(x + 11.0, y), egui::Align2::LEFT_CENTER, *b, egui::FontId::proportional(11.0), theme::TEXT);
+            let g = painter.text(Pos2::new(x + 11.0, y), egui::Align2::LEFT_CENTER, *b, egui::FontId::proportional(11.0), theme::TEXT());
             x = g.right() + 10.0;
         }
 
@@ -438,7 +438,7 @@ impl App {
                 Some(h) => {
                     let (lv, co) = carte::sun_times(h.0, h.1, now);
                     let elev = crate::solar::sun_elevation(h.0, h.1, now);
-                    ui.label(RichText::new("● Ma station").color(theme::CYAN).strong());
+                    ui.label(RichText::new("● Ma station").color(theme::CYAN()).strong());
                     ui.label(format!(
                         "lever {} · coucher {} UTC · soleil {:+.0}°",
                         hhmm(lv),
@@ -447,13 +447,13 @@ impl App {
                     ));
                 }
                 None => {
-                    ui.label(RichText::new("Indiquez votre locator dans Station › Profils pour placer votre station.").color(theme::AMBER));
+                    ui.label(RichText::new("Indiquez votre locator dans Station › Profils pour placer votre station.").color(theme::AMBER()));
                 }
             }
             if let Some((call, t)) = &target {
                 ui.separator();
                 let (lv, co) = carte::sun_times(t.0, t.1, now);
-                ui.label(RichText::new(format!("◯ {call}")).color(theme::AMBER).strong());
+                ui.label(RichText::new(format!("◯ {call}")).color(theme::AMBER()).strong());
                 let mut txt = format!("lever {} · coucher {} UTC", hhmm(lv), hhmm(co));
                 if let Some(h) = home {
                     let az = carte::bearing(h, *t);
@@ -478,7 +478,7 @@ impl App {
         ui.label(
             RichText::new("Molette : zoom · glisser : déplacer · double-clic : monde entier · clic sur un point : choisir le QSO")
                 .small()
-                .color(theme::MUTED),
+                .color(theme::MUTED()),
         );
     }
 }

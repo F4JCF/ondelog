@@ -51,42 +51,42 @@ impl App {
                     let a = (deg as f32).to_radians();
                     c + Vec2::new(a.sin(), -a.cos()) * rr
                 };
-                p.circle_filled(c, r, theme::CARD);
-                p.circle_stroke(c, r, Stroke::new(1.5_f32, theme::BORDER));
+                p.circle_filled(c, r, theme::CARD());
+                p.circle_stroke(c, r, Stroke::new(1.5_f32, theme::BORDER()));
                 p.circle_stroke(c, r * 0.66, Stroke::new(0.5_f32, Color32::from_rgba_unmultiplied(160, 190, 225, 40)));
                 p.circle_stroke(c, r * 0.33, Stroke::new(0.5_f32, Color32::from_rgba_unmultiplied(160, 190, 225, 40)));
                 for k in 0..36 {
                     let d = k as f64 * 10.0;
                     let inner = if k % 3 == 0 { r - 10.0 } else { r - 5.0 };
-                    p.line_segment([at(d, inner), at(d, r)], Stroke::new(1.0_f32, theme::MUTED));
+                    p.line_segment([at(d, inner), at(d, r)], Stroke::new(1.0_f32, theme::MUTED()));
                 }
                 for (l, d) in POINTS {
-                    let col = if *l == "N" { theme::RED } else { theme::TEXT };
+                    let col = if *l == "N" { theme::RED() } else { theme::TEXT() };
                     let font = egui::FontId::proportional(if l.len() == 1 { 15.0 } else { 11.0 });
                     p.text(at(*d, r + 12.0), egui::Align2::CENTER_CENTER, *l, font, col);
                 }
                 // correspondant : chemin court (orange) et chemin long (pointillés)
                 if let Some((_, b, _)) = &dx {
-                    p.line_segment([c, at(*b, r)], Stroke::new(1.0_f32, theme::ORANGE));
-                    p.circle_filled(at(*b, r), 5.0, theme::ORANGE);
+                    p.line_segment([c, at(*b, r)], Stroke::new(1.0_f32, theme::ORANGE()));
+                    p.circle_filled(at(*b, r), 5.0, theme::ORANGE());
                     let lp = (b + 180.0) % 360.0;
-                    p.add(egui::Shape::dashed_line(&[c, at(lp, r)], Stroke::new(1.0_f32, theme::ORANGE), 4.0, 4.0));
+                    p.add(egui::Shape::dashed_line(&[c, at(lp, r)], Stroke::new(1.0_f32, theme::ORANGE()), 4.0, 4.0));
                 }
                 if let Some(t) = target {
-                    p.add(egui::Shape::dashed_line(&[c, at(t, r - 4.0)], Stroke::new(2.0_f32, theme::AMBER), 6.0, 4.0));
+                    p.add(egui::Shape::dashed_line(&[c, at(t, r - 4.0)], Stroke::new(2.0_f32, theme::AMBER()), 6.0, 4.0));
                 }
                 if let Some(a) = az {
                     let tip = at(a, r - 14.0);
-                    p.line_segment([c, tip], Stroke::new(4.0_f32, theme::CYAN));
-                    p.circle_filled(tip, 6.0, theme::CYAN);
+                    p.line_segment([c, tip], Stroke::new(4.0_f32, theme::CYAN()));
+                    p.circle_filled(tip, 6.0, theme::CYAN());
                 }
-                p.circle_filled(c, 5.0, theme::TEXT);
+                p.circle_filled(c, 5.0, theme::TEXT());
                 // clic : orienter vers ce point
                 if let Some(h) = resp.hover_pos() {
                     let v = h - c;
                     if v.length() > 12.0 && v.length() < r + 6.0 {
                         let d = (v.x.atan2(-v.y).to_degrees() as f64 + 360.0) % 360.0;
-                        p.text(resp.rect.right_bottom() - Vec2::new(4.0, 4.0), egui::Align2::RIGHT_BOTTOM, format!("{d:.0}°"), egui::FontId::monospace(12.0), theme::MUTED);
+                        p.text(resp.rect.right_bottom() - Vec2::new(4.0, 4.0), egui::Align2::RIGHT_BOTTOM, format!("{d:.0}°"), egui::FontId::monospace(12.0), theme::MUTED());
                         if resp.clicked() {
                             goto = Some(d.round());
                         }
@@ -94,15 +94,15 @@ impl App {
                 }
                 ui.add_space(12.0);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("AZIMUT").small().color(theme::MUTED));
-                    ui.label(RichText::new(az.map(|a| format!("{:03.0}°", a.rem_euclid(360.0))).unwrap_or_else(|| "—".into())).size(40.0).monospace().color(theme::CYAN));
+                    ui.label(RichText::new("AZIMUT").small().color(theme::MUTED()));
+                    ui.label(RichText::new(az.map(|a| format!("{:03.0}°", a.rem_euclid(360.0))).unwrap_or_else(|| "—".into())).size(40.0).monospace().color(theme::CYAN()));
                     if let Some(t) = target {
-                        ui.label(RichText::new(format!("vers {t:03.0}°{}", if moving { " … rotation" } else { "" })).color(theme::AMBER));
+                        ui.label(RichText::new(format!("vers {t:03.0}°{}", if moving { " … rotation" } else { "" })).color(theme::AMBER()));
                     }
                     ui.add_space(8.0);
                     match &dx {
                         Some((call, b, km)) => {
-                            ui.label(RichText::new(format!("{call} · {km:.0} km")).strong().color(theme::ORANGE));
+                            ui.label(RichText::new(format!("{call} · {km:.0} km")).strong().color(theme::ORANGE()));
                             ui.horizontal(|ui| {
                                 if ui.add(theme::primary(&format!("Chemin court {b:03.0}°"))).clicked() {
                                     goto = Some(b.round());
@@ -114,7 +114,7 @@ impl App {
                             });
                         }
                         None => {
-                            ui.label(RichText::new("Tapez un indicatif dans la saisie (ou choisissez un QSO sur la carte) pour viser le correspondant.").small().color(theme::MUTED));
+                            ui.label(RichText::new("Tapez un indicatif dans la saisie (ou choisissez un QSO sur la carte) pour viser le correspondant.").small().color(theme::MUTED()));
                         }
                     }
                     ui.add_space(8.0);
@@ -123,7 +123,7 @@ impl App {
                         if ui.button("Aller").clicked() {
                             goto = Some(self.rotor_ui.manual);
                         }
-                        let b = egui::Button::new(RichText::new("■ Stop").strong().color(Color32::WHITE)).fill(theme::RED);
+                        let b = egui::Button::new(RichText::new("■ Stop").strong().color(theme::tint(Color32::WHITE))).fill(theme::RED());
                         if ui.add(b).clicked() {
                             stop = true;
                         }
@@ -137,15 +137,15 @@ impl App {
                     });
                     ui.add_space(6.0);
                     if ns.rot_backend == "none" {
-                        ui.label(RichText::new("Aucun rotor choisi : voir Réglages ci-dessous.").color(theme::AMBER));
+                        ui.label(RichText::new("Aucun rotor choisi : voir Réglages ci-dessous.").color(theme::AMBER()));
                     } else if !msg.is_empty() {
-                        ui.label(RichText::new(&msg).color(theme::AMBER));
+                        ui.label(RichText::new(&msg).color(theme::AMBER()));
                     } else if az.is_some() {
-                        ui.label(RichText::new("Rotor connecté").color(theme::GREEN));
+                        ui.label(RichText::new("Rotor connecté").color(theme::GREEN()));
                     }
                 });
             });
-            ui.label(RichText::new("Clic sur la rose : orienter l'antenne vers ce point. En orange : le correspondant (trait plein : chemin court).").small().color(theme::MUTED));
+            ui.label(RichText::new("Clic sur la rose : orienter l'antenne vers ce point. En orange : le correspondant (trait plein : chemin court).").small().color(theme::MUTED()));
             egui::CollapsingHeader::new("Réglages du rotor").default_open(s.rot_backend == "none").show(ui, |ui| {
                 egui::Grid::new("rotg").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                     ui.label("Interface");
@@ -185,7 +185,7 @@ impl App {
                         ui.end_row();
                     }
                 });
-                ui.label(RichText::new("GS-232 : contrôleurs Yaesu avec interface GS-232A/B, ERC, K3NG, et la plupart des interfaces USB de rotor (9600 bauds en général). Autres rotors : lancez rotctld de Hamlib (rotctld -m <modèle> -r <port>) et choisissez « rotctld ».").small().color(theme::MUTED));
+                ui.label(RichText::new("GS-232 : contrôleurs Yaesu avec interface GS-232A/B, ERC, K3NG, et la plupart des interfaces USB de rotor (9600 bauds en général). Autres rotors : lancez rotctld de Hamlib (rotctld -m <modèle> -r <port>) et choisissez « rotctld ».").small().color(theme::MUTED()));
             });
         });
         if ns != s {
@@ -207,5 +207,5 @@ impl App {
 
 /// Petit bouton « orienter » pour la carte : renvoie true si cliqué
 pub fn rotate_button(ui: &mut egui::Ui, az: f64) -> bool {
-    ui.add(egui::Button::new(RichText::new(format!("↻ Antenne vers {az:03.0}°")).color(theme::AMBER))).clicked()
+    ui.add(egui::Button::new(RichText::new(format!("↻ Antenne vers {az:03.0}°")).color(theme::AMBER()))).clicked()
 }
