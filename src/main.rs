@@ -280,6 +280,8 @@ struct App {
     last_clicked: Option<usize>,
     toast: Option<(String, Instant)>,
     last_rig: Option<(f64, String)>,
+    /// la saisie modifiait un QSO à l'image précédente : en sortant de la modification, elle reprend le poste
+    was_editing: bool,
     lookup: lookup::Lookup,
     flags: egui::TextureHandle,
     wf: Arc<Mutex<audio::Waterfall>>,
@@ -403,6 +405,7 @@ impl App {
             last_clicked: None,
             toast: None,
             last_rig: None,
+            was_editing: false,
             lookup,
             flags,
             wf,
@@ -1201,7 +1204,9 @@ impl App {
             .rig
             .as_ref()
             .map(|r| (r.freq, r.mode.clone()));
-        if rig != self.last_rig {
+        let left_editing = self.was_editing && !self.form.editing;
+        self.was_editing = self.form.editing;
+        if rig != self.last_rig || left_editing {
             if let Some((f, m)) = &rig {
                 if !self.form.editing {
                     self.form.freq = format!("{f:.4}");
