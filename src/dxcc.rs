@@ -45,7 +45,11 @@ fn table() -> &'static Table {
                 prefixes.entry(p.to_string()).or_insert(idx);
             }
         }
-        Table { entities, prefixes, max_len }
+        Table {
+            entities,
+            prefixes,
+            max_len,
+        }
     })
 }
 
@@ -53,7 +57,10 @@ fn table() -> &'static Table {
 fn base_call(call: &str) -> Option<String> {
     let c = call.trim().to_uppercase();
     let parts: Vec<&str> = c.split('/').filter(|p| !p.is_empty()).collect();
-    let ignore = |p: &str| matches!(p, "P" | "M" | "A" | "B" | "QRP" | "LH" | "J" | "R") || (p.len() == 1 && p.chars().all(|x| x.is_ascii_digit()));
+    let ignore = |p: &str| {
+        matches!(p, "P" | "M" | "A" | "B" | "QRP" | "LH" | "J" | "R")
+            || (p.len() == 1 && p.chars().all(|x| x.is_ascii_digit()))
+    };
     match parts.as_slice() {
         [] => None,
         [a] => Some(a.to_string()),

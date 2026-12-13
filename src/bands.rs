@@ -17,13 +17,27 @@ pub const BANDS: &[(&str, f64, f64)] = &[
     ("2m", 144.0, 148.0),
     ("1.25m", 222.0, 225.0),
     ("70cm", 420.0, 450.0),
+    ("33cm", 902.0, 928.0),
     ("23cm", 1240.0, 1300.0),
     ("13cm", 2300.0, 2450.0),
     ("3cm", 10000.0, 10500.0),
 ];
 
 pub const MODES: &[&str] = &[
-    "SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK", "JT65", "MFSK", "OLIVIA", "SSTV", "DIGITALVOICE", "JS8",
+    "SSB",
+    "CW",
+    "FM",
+    "AM",
+    "FT8",
+    "FT4",
+    "RTTY",
+    "PSK",
+    "JT65",
+    "MFSK",
+    "OLIVIA",
+    "SSTV",
+    "DIGITALVOICE",
+    "JS8",
 ];
 
 pub fn band_for(freq_mhz: f64) -> Option<&'static str> {

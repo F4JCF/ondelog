@@ -9,15 +9,17 @@ mod cat;
 mod db;
 mod dxcc;
 mod lookup;
-mod qsl;
 mod ops_ui;
+mod qsl;
 mod refs;
-mod solar;
-mod theme;
-mod updater;
 mod settings;
 mod shared;
+mod solar;
+mod spots;
+mod spots_ui;
 mod sync;
+mod theme;
+mod updater;
 
 use db::{Db, Profile, Qso};
 use eframe::egui;
@@ -34,17 +36,46 @@ use std::time::Instant;
 // QSL : champs ADIF standard stockés dans les champs "extra" du QSO
 // ---------------------------------------------------------------------------------------------
 
-const SENT_VALUES: &[(&str, &str)] =
-    &[("", "—"), ("Y", "Oui"), ("N", "Non"), ("R", "Demandée"), ("Q", "En file"), ("I", "Ignorer")];
-const RCVD_VALUES: &[(&str, &str)] =
-    &[("", "—"), ("Y", "Oui"), ("N", "Non"), ("R", "Demandée"), ("I", "Ignorer"), ("V", "Vérifiée")];
-const VIA_VALUES: &[(&str, &str)] = &[("", "—"), ("B", "Bureau"), ("D", "Direct"), ("E", "Électronique")];
+const SENT_VALUES: &[(&str, &str)] = &[
+    ("", "—"),
+    ("Y", "Oui"),
+    ("N", "Non"),
+    ("R", "Demandée"),
+    ("Q", "En file"),
+    ("I", "Ignorer"),
+];
+const RCVD_VALUES: &[(&str, &str)] = &[
+    ("", "—"),
+    ("Y", "Oui"),
+    ("N", "Non"),
+    ("R", "Demandée"),
+    ("I", "Ignorer"),
+    ("V", "Vérifiée"),
+];
+const VIA_VALUES: &[(&str, &str)] = &[
+    ("", "—"),
+    ("B", "Bureau"),
+    ("D", "Direct"),
+    ("E", "Électronique"),
+];
 
 /// (libellé, champ statut envoyé, date envoi, champ statut reçu, date réception)
 const QSL_KINDS: &[(&str, &str, &str, &str, &str)] = &[
     ("Papier", "QSL_SENT", "QSLSDATE", "QSL_RCVD", "QSLRDATE"),
-    ("LoTW", "LOTW_QSL_SENT", "LOTW_QSLSDATE", "LOTW_QSL_RCVD", "LOTW_QSLRDATE"),
-    ("eQSL", "EQSL_QSL_SENT", "EQSL_QSLSDATE", "EQSL_QSL_RCVD", "EQSL_QSLRDATE"),
+    (
+        "LoTW",
+        "LOTW_QSL_SENT",
+        "LOTW_QSLSDATE",
+        "LOTW_QSL_RCVD",
+        "LOTW_QSLRDATE",
+    ),
+    (
+        "eQSL",
+        "EQSL_QSL_SENT",
+        "EQSL_QSLSDATE",
+        "EQSL_QSL_RCVD",
+        "EQSL_QSLRDATE",
+    ),
 ];
 
 fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
@@ -71,7 +102,12 @@ fn qsl_summary(q: &Qso, sent: bool) -> String {
             s.push(label.chars().next().unwrap());
         }
     }
-    if q.extra.get("CLUBLOG_QSO_UPLOAD_STATUS").map(|s| s == "Y").unwrap_or(false) && sent {
+    if q.extra
+        .get("CLUBLOG_QSO_UPLOAD_STATUS")
+        .map(|s| s == "Y")
+        .unwrap_or(false)
+        && sent
+    {
         s.push('C');
     }
     s
@@ -118,7 +154,9 @@ impl ViewFilter {
             ViewFilter::ActiveProfile => ex(q, "APP_ONDELOG_PROFILE") == profile,
             ViewFilter::ActiveOperation => !op.is_empty() && ex(q, "APP_ONDELOG_OP") == op,
             ViewFilter::PaperToSend => matches!(ex(q, "QSL_SENT"), "R" | "Q"),
-            ViewFilter::PaperNotReceived => ex(q, "QSL_SENT") == "Y" && !matches!(ex(q, "QSL_RCVD"), "Y" | "V"),
+            ViewFilter::PaperNotReceived => {
+                ex(q, "QSL_SENT") == "Y" && !matches!(ex(q, "QSL_RCVD"), "Y" | "V")
+            }
             ViewFilter::LotwNotSent => !matches!(ex(q, "LOTW_QSL_SENT"), "Y" | "I"),
             ViewFilter::EqslNotSent => !matches!(ex(q, "EQSL_QSL_SENT"), "Y" | "I"),
             ViewFilter::ClublogNotSent => ex(q, "CLUBLOG_QSO_UPLOAD_STATUS") != "Y",
@@ -146,7 +184,12 @@ struct Form {
 impl Form {
     fn new() -> Form {
         Form {
-            q: Qso { mode: "SSB".into(), rst_sent: "59".into(), rst_rcvd: "59".into(), ..Default::default() },
+            q: Qso {
+                mode: "SSB".into(),
+                rst_sent: "59".into(),
+                rst_rcvd: "59".into(),
+                ..Default::default()
+            },
             freq: String::new(),
             date: String::new(),
             time: String::new(),
@@ -165,7 +208,11 @@ impl Form {
             mode: self.q.mode.clone(),
             rst_sent: bands::default_rst(&self.q.mode).into(),
             rst_rcvd: bands::default_rst(&self.q.mode).into(),
-            tx_pwr: if self.editing { String::new() } else { self.q.tx_pwr.clone() },
+            tx_pwr: if self.editing {
+                String::new()
+            } else {
+                self.q.tx_pwr.clone()
+            },
             ..Default::default()
         };
         self.q = keep;
@@ -176,7 +223,11 @@ impl Form {
     }
     fn load(&mut self, q: &Qso) {
         self.q = q.clone();
-        self.freq = if q.freq > 0.0 { format!("{:.4}", q.freq) } else { String::new() };
+        self.freq = if q.freq > 0.0 {
+            format!("{:.4}", q.freq)
+        } else {
+            String::new()
+        };
         let (d, t) = q.start.split_once(' ').unwrap_or((&q.start, ""));
         self.date = d.to_string();
         self.time = t.to_string();
@@ -233,7 +284,17 @@ struct App {
     op_win: Option<db::Operation>,
     confirm_delete_op: Option<String>,
     freq_edit: Option<String>,
-    side: egui::TextureHandle,
+    spots: spots::Spots,
+    spots_win: bool,
+    spots_tab: usize,
+    spots_band_only: bool,
+    spots_mode: String,
+    spots_cmd: String,
+    /// spot à envoyer au cluster : (indicatif, commentaire)
+    spot_send: (String, String),
+    /// choix de région proposé pour le profil actif (None = pas de question en cours)
+    region_ask: Option<(String, u8)>,
+    region_dismissed: bool,
     lookup_requested: std::collections::HashSet<String>,
     audio_cache: Vec<String>,
     // fenêtres
@@ -249,21 +310,25 @@ impl App {
         let ctx = cc.egui_ctx.clone();
         theme::apply(&ctx);
         let flags = {
-            let img = image::load_from_memory(dxcc::FLAGS_PNG).expect("drapeaux").to_rgba8();
+            let img = image::load_from_memory(dxcc::FLAGS_PNG)
+                .expect("drapeaux")
+                .to_rgba8();
             let size = [img.width() as usize, img.height() as usize];
-            ctx.load_texture("flags", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
+            ctx.load_texture(
+                "flags",
+                egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()),
+                egui::TextureOptions::LINEAR,
+            )
         };
         let logo = {
             let img = image::load_from_memory(ICON_PNG).expect("icône").to_rgba8();
             let size = [img.width() as usize, img.height() as usize];
-            ctx.load_texture("logo", egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
+            ctx.load_texture(
+                "logo",
+                egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()),
+                egui::TextureOptions::LINEAR,
+            )
         };
-        let tex = |name: &str, bytes: &[u8]| {
-            let img = image::load_from_memory(bytes).expect("image").to_rgba8();
-            let size = [img.width() as usize, img.height() as usize];
-            ctx.load_texture(name, egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw()), egui::TextureOptions::LINEAR)
-        };
-        let side = tex("side", include_bytes!("../assets/side.jpg"));
         let shared = Arc::new(Shared {
             settings: RwLock::new(settings),
             status: Mutex::new(Default::default()),
@@ -284,6 +349,7 @@ impl App {
         let wf: Arc<Mutex<audio::Waterfall>> = Default::default();
         audio::start(shared.clone(), wf.clone());
         let lookup = lookup::Lookup::start(shared.clone());
+        let spots = spots::Spots::start(shared.clone());
         let mut app = App {
             shared,
             db,
@@ -324,7 +390,15 @@ impl App {
             op_win: None,
             confirm_delete_op: None,
             freq_edit: None,
-            side,
+            spots,
+            spots_win: false,
+            spots_tab: 0,
+            spots_band_only: false,
+            spots_mode: "Tous".into(),
+            spots_cmd: String::new(),
+            spot_send: Default::default(),
+            region_ask: None,
+            region_dismissed: false,
             lookup_requested: Default::default(),
             audio_cache: vec![],
             settings_win: None,
@@ -337,7 +411,11 @@ impl App {
         updater::start_background(app.shared.clone(), app.upd.clone());
         app.reload();
         if app.profiles.is_empty() {
-            let mut p = Profile { name: "Station fixe".into(), tx_pwr: "100".into(), ..Default::default() };
+            let mut p = Profile {
+                name: "Station fixe".into(),
+                tx_pwr: "100".into(),
+                ..Default::default()
+            };
             app.db.save_profile(&mut p);
             app.reload();
             app.profiles_win = Some((Some(0), app.profiles[0].clone()));
@@ -347,7 +425,10 @@ impl App {
             let name = app.profiles[0].name.clone();
             app.set_active_profile(&name);
         }
-        app.form.q.tx_pwr = app.active_profile().map(|p| p.tx_pwr.clone()).unwrap_or_default();
+        app.form.q.tx_pwr = app
+            .active_profile()
+            .map(|p| p.tx_pwr.clone())
+            .unwrap_or_default();
         if let Some(o) = app.active_op() {
             if !o.tx_pwr.is_empty() {
                 app.form.q.tx_pwr = o.tx_pwr.clone();
@@ -376,6 +457,64 @@ impl App {
         self.shared.settings().device_id
     }
 
+    /// Applique la région IARU du profil actif et la demande si elle n'a jamais été choisie
+    fn region_check(&mut self, ctx: &egui::Context) {
+        let Some(p) = self.active_profile().cloned() else {
+            return;
+        };
+        bandplan::set_region(p.iaru_region());
+        if p.region == 0 && !p.station_callsign.trim().is_empty() && !self.region_dismissed {
+            if self
+                .region_ask
+                .as_ref()
+                .map(|a| a.0 != p.name)
+                .unwrap_or(true)
+            {
+                self.region_ask = Some((p.name.clone(), p.iaru_region()));
+            }
+        }
+        let Some((name, mut r)) = self.region_ask.take() else {
+            return;
+        };
+        let mut done = false;
+        let mut later = false;
+        egui::Window::new("Région IARU de la station")
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.label(format!("Dans quelle région IARU se trouve la station du profil « {name} » ({}) ?", p.station_callsign));
+                ui.label(RichText::new("Elle détermine les bandes, leurs limites, le plan de bandes affiché et les avertissements hors bande.").small().color(theme::MUTED));
+                ui.add_space(6.0);
+                for (k, n) in bandplan::REGION_NAMES {
+                    ui.radio_value(&mut r, k, n);
+                }
+                ui.label(RichText::new(format!("Proposée d'après l'indicatif et le locator : Région {}", bandplan::guess_region(&p.station_callsign, &p.my_gridsquare))).small().color(theme::MUTED));
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui.add(theme::primary("Valider")).clicked() {
+                        done = true;
+                    }
+                    if ui.button("Plus tard").clicked() {
+                        later = true;
+                    }
+                });
+            });
+        if done {
+            if let Some(mut pr) = self.profiles.iter().find(|x| x.name == name).cloned() {
+                pr.region = r;
+                self.db.save_profile(&mut pr);
+                self.local_changed();
+                bandplan::set_region(r);
+                self.toast(format!("Région {r} enregistrée pour « {name} »"));
+            }
+        } else if later {
+            self.region_dismissed = true;
+        } else {
+            self.region_ask = Some((name, r));
+        }
+    }
+
     fn active_profile(&self) -> Option<&Profile> {
         let name = self.shared.settings().active_profile;
         self.profiles.iter().find(|p| p.name == name)
@@ -399,12 +538,19 @@ impl App {
                 self.form.q.tx_pwr = o.tx_pwr.clone();
             }
         }
-        self.filter = if id.is_empty() { ViewFilter::All } else { ViewFilter::ActiveOperation };
+        self.filter = if id.is_empty() {
+            ViewFilter::All
+        } else {
+            ViewFilter::ActiveOperation
+        };
         self.view_key = None;
     }
 
     fn op_count(&self, id: &str) -> usize {
-        self.qsos.iter().filter(|q| ex(q, "APP_ONDELOG_OP") == id).count()
+        self.qsos
+            .iter()
+            .filter(|q| ex(q, "APP_ONDELOG_OP") == id)
+            .count()
     }
 
     fn set_active_profile(&mut self, name: &str) {
@@ -423,7 +569,12 @@ impl App {
     fn refresh_view(&mut self) {
         let cfg = self.shared.settings();
         let (profile, op) = (cfg.active_profile, cfg.active_op);
-        let key = (self.search.to_uppercase(), self.filter as u8, format!("{profile}|{op}"), self.qsos.len());
+        let key = (
+            self.search.to_uppercase(),
+            self.filter as u8,
+            format!("{profile}|{op}"),
+            self.qsos.len(),
+        );
         if self.view_key.as_ref() == Some(&key) {
             return;
         }
@@ -453,7 +604,11 @@ impl App {
         if self.selected.is_empty() {
             self.view.iter().map(|&i| self.qsos[i].clone()).collect()
         } else {
-            self.qsos.iter().filter(|q| self.selected.contains(&q.uuid)).cloned().collect()
+            self.qsos
+                .iter()
+                .filter(|q| self.selected.contains(&q.uuid))
+                .cloned()
+                .collect()
         }
     }
 
@@ -477,11 +632,22 @@ impl App {
                 t.push('0');
             }
             let d = f.date.trim().replace('-', "");
-            if d.len() != 8 || !d.chars().all(|c| c.is_ascii_digit()) || !t.chars().all(|c| c.is_ascii_digit()) {
+            if d.len() != 8
+                || !d.chars().all(|c| c.is_ascii_digit())
+                || !t.chars().all(|c| c.is_ascii_digit())
+            {
                 self.toast("Date (AAAA-MM-JJ) ou heure (HH:MM) invalide");
                 return;
             }
-            f.q.start = format!("{}-{}-{} {}:{}:{}", &d[0..4], &d[4..6], &d[6..8], &t[0..2], &t[2..4], &t[4..6]);
+            f.q.start = format!(
+                "{}-{}-{} {}:{}:{}",
+                &d[0..4],
+                &d[4..6],
+                &d[6..8],
+                &t[0..2],
+                &t[2..4],
+                &t[4..6]
+            );
         }
         f.q.gridsquare = f.q.gridsquare.trim().to_uppercase();
         let mut q = f.q.clone();
@@ -516,9 +682,15 @@ impl App {
             }
         }
         if let Some(e) = dxcc::lookup(&q.call) {
-            q.extra.entry("DXCC".into()).or_insert_with(|| e.dxcc.to_string());
-            q.extra.entry("COUNTRY".into()).or_insert_with(|| e.name.clone());
-            q.extra.entry("CONT".into()).or_insert_with(|| e.continent.clone());
+            q.extra
+                .entry("DXCC".into())
+                .or_insert_with(|| e.dxcc.to_string());
+            q.extra
+                .entry("COUNTRY".into())
+                .or_insert_with(|| e.name.clone());
+            q.extra
+                .entry("CONT".into())
+                .or_insert_with(|| e.continent.clone());
             if !e.cq.is_empty() {
                 q.extra.entry("CQZ".into()).or_insert_with(|| e.cq.clone());
             }
@@ -527,7 +699,12 @@ impl App {
         let editing = self.form.editing;
         match self.db.save_local(&mut q, &dev) {
             Ok(_) => {
-                self.toast(format!("{} {} : {}", if editing { "Modifié" } else { "Enregistré" }, q.call, &q.start[..16]));
+                self.toast(format!(
+                    "{} {} : {}",
+                    if editing { "Modifié" } else { "Enregistré" },
+                    q.call,
+                    &q.start[..16]
+                ));
                 self.form.next();
                 if !editing {
                     self.form.q.tx_pwr = q.tx_pwr.clone();
@@ -553,7 +730,12 @@ impl App {
     }
 
     fn import_adif(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("ADIF", &["adi", "adif", "ADI"]).pick_file() else { return };
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("ADIF", &["adi", "adif", "ADI"])
+            .pick_file()
+        else {
+            return;
+        };
         let text = match std::fs::read(&path) {
             Ok(b) => String::from_utf8_lossy(&b).to_string(),
             Err(e) => return self.toast(format!("Lecture impossible : {e}")),
@@ -561,7 +743,9 @@ impl App {
         let dev = self.device_id();
         match import_text(&mut self.db, &self.qsos, &dev, &text) {
             Ok((n, dupes)) => {
-                self.toast(format!("Import : {n} QSO ajoutés, {dupes} doublons ignorés"));
+                self.toast(format!(
+                    "Import : {n} QSO ajoutés, {dupes} doublons ignorés"
+                ));
                 self.local_changed();
             }
             Err(e) => self.toast(format!("Erreur d'import : {e}")),
@@ -572,11 +756,19 @@ impl App {
         if list.is_empty() {
             return self.toast("Aucun QSO à exporter");
         }
-        let Some(path) = rfd::FileDialog::new().add_filter("ADIF", &["adi"]).set_file_name(default_name).save_file() else {
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("ADIF", &["adi"])
+            .set_file_name(default_name)
+            .save_file()
+        else {
             return;
         };
         match std::fs::write(&path, adif::export(&list)) {
-            Ok(_) => self.toast(format!("{} QSO exportés vers {}", list.len(), path.display())),
+            Ok(_) => self.toast(format!(
+                "{} QSO exportés vers {}",
+                list.len(),
+                path.display()
+            )),
             Err(e) => self.toast(format!("Erreur d'export : {e}")),
         }
     }
@@ -695,8 +887,13 @@ impl App {
                 });
                 ui.menu_button("Affichage", |ui| {
                     let mut s = self.shared.settings();
+                    if ui.button("📡 Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…").clicked() {
+                        ui.close_menu();
+                        self.spots_win = true;
+                    }
+                    ui.separator();
                     let mut changed = ui.checkbox(&mut s.show_station_panel, "Panneau station (fréquence, vu-mètres, waterfall)").changed();
-                    changed |= ui.checkbox(&mut s.show_ops, "Liste des opérations (activations)").changed();
+                    changed |= ui.checkbox(&mut s.show_ops_list, "Liste des opérations (activations)").changed();
                     if changed {
                         s.save();
                         *self.shared.settings.write().unwrap() = s;
@@ -784,12 +981,19 @@ impl App {
                 if !cfg.sync_enabled {
                     ui.label("Synchro : désactivée");
                 } else if cfg.sync_key.is_empty() {
-                    ui.colored_label(Color32::from_rgb(220, 150, 0), "Synchro : définir une clé (Paramètres)");
+                    ui.colored_label(
+                        Color32::from_rgb(220, 150, 0),
+                        "Synchro : définir une clé (Paramètres)",
+                    );
                 } else if peers.is_empty() {
-                    ui.label("Synchro : aucun autre PC détecté").on_hover_text(&sync_msg);
-                } else {
-                    ui.colored_label(Color32::from_rgb(60, 180, 75), format!("Synchro : {}", peers.join(", ")))
+                    ui.label("Synchro : aucun autre PC détecté")
                         .on_hover_text(&sync_msg);
+                } else {
+                    ui.colored_label(
+                        Color32::from_rgb(60, 180, 75),
+                        format!("Synchro : {}", peers.join(", ")),
+                    )
+                    .on_hover_text(&sync_msg);
                 }
                 ui.separator();
                 if cfg.nc_enabled {
@@ -798,8 +1002,12 @@ impl App {
                         Some(false) => "hors domicile",
                         None => "…",
                     };
-                    let last = self.db.meta_get("nc_last_time").unwrap_or_else(|| "jamais".into());
-                    ui.label(format!("Nextcloud ({home}) : dernière sauvegarde {last}")).on_hover_text(&backup_msg);
+                    let last = self
+                        .db
+                        .meta_get("nc_last_time")
+                        .unwrap_or_else(|| "jamais".into());
+                    ui.label(format!("Nextcloud ({home}) : dernière sauvegarde {last}"))
+                        .on_hover_text(&backup_msg);
                 } else {
                     ui.label("Nextcloud : non configuré");
                 }
@@ -807,7 +1015,9 @@ impl App {
                     ui.separator();
                     match rig {
                         Some(r) => ui.label(format!("Poste : {:.4} MHz {}", r.freq, r.mode)),
-                        None => ui.colored_label(Color32::GRAY, "Poste : —").on_hover_text(&rig_msg),
+                        None => ui
+                            .colored_label(Color32::GRAY, "Poste : —")
+                            .on_hover_text(&rig_msg),
                     };
                 }
                 if let Some((t, at)) = &self.toast {
@@ -822,13 +1032,31 @@ impl App {
 
     fn entry_panel(&mut self, ctx: &egui::Context) {
         // Suivi du poste (rigctld)
-        let rig = self.shared.status.lock().unwrap().rig.as_ref().map(|r| (r.freq, r.mode.clone()));
+        let rig = self
+            .shared
+            .status
+            .lock()
+            .unwrap()
+            .rig
+            .as_ref()
+            .map(|r| (r.freq, r.mode.clone()));
         if rig != self.last_rig {
             if let Some((f, m)) = &rig {
                 if !self.form.editing {
                     self.form.freq = format!("{f:.4}");
                     self.form.q.band = bands::band_for(*f).unwrap_or("").to_string();
-                    let digital = matches!(self.form.q.mode.as_str(), "FT8" | "FT4" | "RTTY" | "PSK" | "JS8" | "JT65" | "MFSK" | "OLIVIA" | "SSTV");
+                    let digital = matches!(
+                        self.form.q.mode.as_str(),
+                        "FT8"
+                            | "FT4"
+                            | "RTTY"
+                            | "PSK"
+                            | "JS8"
+                            | "JT65"
+                            | "MFSK"
+                            | "OLIVIA"
+                            | "SSTV"
+                    );
                     if !(digital && m.starts_with("PKT")) {
                         let nm = bands::hamlib_mode(m).to_string();
                         if nm != self.form.q.mode {
@@ -850,7 +1078,10 @@ impl App {
             // l'indicatif a changé : on efface ce que la recherche précédente avait rempli
             if !self.form.editing {
                 let q = &mut self.form.q;
-                for (field, auto) in [&mut q.name, &mut q.qth, &mut q.gridsquare].into_iter().zip(self.auto_fill.iter_mut()) {
+                for (field, auto) in [&mut q.name, &mut q.qth, &mut q.gridsquare]
+                    .into_iter()
+                    .zip(self.auto_fill.iter_mut())
+                {
                     if !auto.is_empty() && *field == *auto {
                         field.clear();
                     }
@@ -869,13 +1100,21 @@ impl App {
                 ctx.request_repaint_after(std::time::Duration::from_millis(480));
             }
         }
-        let lookup_res = if lookup_ok { self.lookup.get(&cur_call) } else { None };
+        let lookup_res = if lookup_ok {
+            self.lookup.get(&cur_call)
+        } else {
+            None
+        };
         if let Some(Ok(info)) = &lookup_res {
             if self.lookup_applied != cur_call {
                 self.lookup_applied = cur_call.clone();
                 let q = &mut self.form.q;
                 let vals = [info.full_name(), info.qth.clone(), info.grid.clone()];
-                for ((field, auto), v) in [&mut q.name, &mut q.qth, &mut q.gridsquare].into_iter().zip(self.auto_fill.iter_mut()).zip(vals) {
+                for ((field, auto), v) in [&mut q.name, &mut q.qth, &mut q.gridsquare]
+                    .into_iter()
+                    .zip(self.auto_fill.iter_mut())
+                    .zip(vals)
+                {
                     // on remplace un champ vide ou rempli par une recherche précédente, jamais une saisie manuelle
                     if field.is_empty() || *field == *auto {
                         *field = v.clone();
@@ -884,7 +1123,8 @@ impl App {
                 }
             }
         }
-        let pending = lookup_ok && lookup_res.is_none() && self.lookup_requested.contains(&cur_call);
+        let pending =
+            lookup_ok && lookup_res.is_none() && self.lookup_requested.contains(&cur_call);
         let flags = (self.flags.id(), self.flags.size_vec2());
 
         let rig_on = self.last_rig.is_some();
@@ -992,6 +1232,12 @@ impl App {
                                     ui.selectable_value(&mut f.q.band, b.to_string(), *b);
                                 }
                             });
+                        if let Some(v) = parse_freq_input(&f.freq) {
+                            if v > 0.0 && bandplan::band_at((v * 1e6).round() as u64).is_none() {
+                                ui.label(RichText::new("⚠ hors bande").color(theme::RED))
+                                    .on_hover_text(format!("Fréquence hors des bandes amateurs de la Région {} (plan IARU)", bandplan::region()));
+                            }
+                        }
                     });
                     ui.end_row();
 
@@ -1118,7 +1364,7 @@ impl App {
                 }
             });
         });
-            if let Some(v) = qsy_to {
+        if let Some(v) = qsy_to {
             self.shared.rig_cmd(cat::RigCmd::Freq(v));
         }
     }
@@ -1129,12 +1375,19 @@ impl App {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label("Rechercher");
-                ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("indicatif, nom, locator, date, bande…").desired_width(220.0));
-                egui::ComboBox::from_id_salt("filter").selected_text(self.filter.label()).width(260.0).show_ui(ui, |ui| {
-                    for v in ViewFilter::ALL {
-                        ui.selectable_value(&mut self.filter, v, v.label());
-                    }
-                });
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.search)
+                        .hint_text("indicatif, nom, locator, date, bande…")
+                        .desired_width(220.0),
+                );
+                egui::ComboBox::from_id_salt("filter")
+                    .selected_text(self.filter.label())
+                    .width(260.0)
+                    .show_ui(ui, |ui| {
+                        for v in ViewFilter::ALL {
+                            ui.selectable_value(&mut self.filter, v, v.label());
+                        }
+                    });
                 ui.label(format!("{} affichés", self.view.len()));
                 if !self.selected.is_empty() {
                     ui.separator();
@@ -1175,7 +1428,22 @@ impl App {
                 .column(Column::initial(45.0))
                 .column(Column::remainder().at_least(80.0))
                 .header(row_h + 2.0, |mut h| {
-                    for t in ["Date UTC", "Indicatif", "Pays", "Bande", "Fréq.", "Mode", "Env.", "Reçu", "Nom", "Locator", "Station", "QSL E", "QSL R", "Commentaire"] {
+                    for t in [
+                        "Date UTC",
+                        "Indicatif",
+                        "Pays",
+                        "Bande",
+                        "Fréq.",
+                        "Mode",
+                        "Env.",
+                        "Reçu",
+                        "Nom",
+                        "Locator",
+                        "Station",
+                        "QSL E",
+                        "QSL R",
+                        "Commentaire",
+                    ] {
                         h.col(|ui| {
                             ui.strong(t);
                         });
@@ -1268,7 +1536,10 @@ impl App {
                 self.last_clicked = Some(vi);
             }
         });
-        if !self.selected.is_empty() && ctx.input(|i| i.key_pressed(Key::Delete)) && !ctx.wants_keyboard_input() {
+        if !self.selected.is_empty()
+            && ctx.input(|i| i.key_pressed(Key::Delete))
+            && !ctx.wants_keyboard_input()
+        {
             self.confirm_delete = true;
         }
     }
@@ -1279,7 +1550,12 @@ impl App {
     fn freq_display(&mut self, ui: &mut egui::Ui, freq: f64) {
         let font = egui::FontId::monospace(34.0);
         if let Some(buf) = &mut self.freq_edit {
-            let r = ui.add(egui::TextEdit::singleline(buf).font(font).desired_width(250.0).text_color(theme::CYAN));
+            let r = ui.add(
+                egui::TextEdit::singleline(buf)
+                    .font(font)
+                    .desired_width(250.0)
+                    .text_color(theme::CYAN),
+            );
             r.request_focus();
             let done = ui.input(|i| i.key_pressed(Key::Enter));
             if done {
@@ -1296,26 +1572,54 @@ impl App {
             return;
         }
         let txt = fmt_freq(freq);
-        let r = ui.add(egui::Label::new(RichText::new(&txt).font(font).color(theme::CYAN)).sense(egui::Sense::click()));
+        let r = ui.add(
+            egui::Label::new(RichText::new(&txt).font(font).color(theme::CYAN))
+                .sense(egui::Sense::click()),
+        );
         if r.double_clicked() {
             self.freq_edit = Some(format!("{:.3}", freq * 1000.0));
             return;
         }
         if r.hovered() {
             let scroll = ui.input(|i| i.raw_scroll_delta.y);
-            let key = ui.input(|i| if i.key_pressed(Key::ArrowUp) { 1 } else if i.key_pressed(Key::ArrowDown) { -1 } else { 0 });
-            let dir = if scroll > 0.0 { 1 } else if scroll < 0.0 { -1 } else { key };
+            let key = ui.input(|i| {
+                if i.key_pressed(Key::ArrowUp) {
+                    1
+                } else if i.key_pressed(Key::ArrowDown) {
+                    -1
+                } else {
+                    0
+                }
+            });
+            let dir = if scroll > 0.0 {
+                1
+            } else if scroll < 0.0 {
+                -1
+            } else {
+                key
+            };
             if let Some(p) = r.hover_pos() {
                 // chiffre sous la souris : police à chasse fixe
                 let n = txt.chars().count();
                 let cw = r.rect.width() / n as f32;
                 let idx = (((p.x - r.rect.left()) / cw) as usize).min(n - 1);
-                let digits_right = txt.chars().skip(idx + 1).filter(|c| c.is_ascii_digit()).count();
-                let is_digit = txt.chars().nth(idx).map(|c| c.is_ascii_digit()).unwrap_or(false);
+                let digits_right = txt
+                    .chars()
+                    .skip(idx + 1)
+                    .filter(|c| c.is_ascii_digit())
+                    .count();
+                let is_digit = txt
+                    .chars()
+                    .nth(idx)
+                    .map(|c| c.is_ascii_digit())
+                    .unwrap_or(false);
                 if is_digit {
                     let x0 = r.rect.left() + idx as f32 * cw;
                     ui.painter().line_segment(
-                        [egui::pos2(x0 + 2.0, r.rect.bottom()), egui::pos2(x0 + cw - 2.0, r.rect.bottom())],
+                        [
+                            egui::pos2(x0 + 2.0, r.rect.bottom()),
+                            egui::pos2(x0 + cw - 2.0, r.rect.bottom()),
+                        ],
                         egui::Stroke::new(2.0_f32, theme::ORANGE),
                     );
                     if dir != 0 {
@@ -1335,10 +1639,18 @@ impl App {
     fn qsy_band(&mut self, band: &str, cur: &cat::RigState) {
         let mut s = self.shared.settings();
         if let Some(b) = bands::band_for(cur.freq) {
-            s.band_mem.insert(b.to_string(), (cur.freq, cur.mode.clone()));
+            s.band_mem
+                .insert(b.to_string(), (cur.freq, cur.mode.clone()));
         }
-        let def = QSY_BANDS.iter().find(|(b, _)| *b == band).map(|(_, (f, m))| (*f, m.to_string()));
-        let target = s.band_mem.get(band).cloned().or(def);
+        let def = qsy_default(band);
+        // une fréquence mémorisée hors des limites de la région (changement de profil) est ignorée
+        let in_region = |f: f64| bandplan::band_at((f * 1e6).round() as u64).is_some();
+        let target = s
+            .band_mem
+            .get(band)
+            .cloned()
+            .filter(|(f, _)| in_region(*f))
+            .or(def);
         s.save();
         *self.shared.settings.write().unwrap() = s;
         if let Some((f, m)) = target {
@@ -1351,7 +1663,10 @@ impl App {
 
     fn clock_card(&mut self, ui: &mut egui::Ui) {
         let now = chrono::Utc::now();
-        let grid = self.active_profile().map(|p| p.my_gridsquare.clone()).unwrap_or_default();
+        let grid = self
+            .active_profile()
+            .map(|p| p.my_gridsquare.clone())
+            .unwrap_or_default();
         let (solar, solar_msg) = {
             let st = self.shared.status.lock().unwrap();
             (st.solar.clone(), st.solar_msg.clone())
@@ -1423,7 +1738,10 @@ impl App {
             let wf = self.wf.lock().unwrap();
             if cfg.wf_enabled && wf.generation != self.wf_gen {
                 self.wf_gen = wf.generation;
-                let mut img = egui::ColorImage::new([audio::WF_COLS, audio::WF_ROWS], Color32::from_rgb(8, 12, 28));
+                let mut img = egui::ColorImage::new(
+                    [audio::WF_COLS, audio::WF_ROWS],
+                    Color32::from_rgb(8, 12, 28),
+                );
                 for (y, row) in wf.rows.iter().rev().enumerate() {
                     for (x, v) in row.iter().enumerate().take(audio::WF_COLS) {
                         img.pixels[y * audio::WF_COLS + x] = audio::colorize(*v);
@@ -1431,64 +1749,125 @@ impl App {
                 }
                 match &mut self.wf_tex {
                     Some(t) => t.set(img, egui::TextureOptions::LINEAR),
-                    None => self.wf_tex = Some(ctx.load_texture("wf", img, egui::TextureOptions::LINEAR)),
+                    None => {
+                        self.wf_tex =
+                            Some(ctx.load_texture("wf", img, egui::TextureOptions::LINEAR))
+                    }
                 }
             }
             (wf.msg.clone(), wf.max_hz)
         };
 
-        egui::TopBottomPanel::top("station").exact_height(174.0).frame(egui::Frame::default().fill(theme::BG).inner_margin(egui::Margin::same(8))).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                // --- Fréquence
-                theme::card().show(ui, |ui| {
-                    ui.set_width(290.0);
-                    ui.set_height(136.0);
-                    ui.vertical(|ui| {
-                        theme::section(ui, "Fréquence");
-                        match &rig {
-                            Some(r) => self.freq_display(ui, r.freq),
-                            None => {
-                                ui.label(RichText::new("--.---.---").font(egui::FontId::monospace(34.0)).color(theme::MUTED));
-                            }
-                        }
-                        ui.horizontal(|ui| {
+        egui::TopBottomPanel::top("station")
+            .exact_height(174.0)
+            .frame(
+                egui::Frame::default()
+                    .fill(theme::BG)
+                    .inner_margin(egui::Margin::same(8)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    // --- Fréquence
+                    theme::card().show(ui, |ui| {
+                        ui.set_width(290.0);
+                        ui.set_height(136.0);
+                        ui.vertical(|ui| {
+                            theme::section(ui, "Fréquence");
                             match &rig {
+                                Some(r) => self.freq_display(ui, r.freq),
+                                None => {
+                                    ui.label(
+                                        RichText::new("--.---.---")
+                                            .font(egui::FontId::monospace(34.0))
+                                            .color(theme::MUTED),
+                                    );
+                                }
+                            }
+                            ui.horizontal(|ui| match &rig {
                                 Some(r) => {
-                                    let bp = pill_button(ui, bands::band_for(r.freq).unwrap_or("—"), theme::ACCENT)
-                                        .on_hover_text("Changer de bande");
+                                    let bp = pill_button(
+                                        ui,
+                                        bands::band_for(r.freq).unwrap_or("—"),
+                                        theme::ACCENT,
+                                    )
+                                    .on_hover_text("Changer de bande");
                                     let bid = ui.make_persistent_id("bandpop");
                                     if bp.clicked() {
                                         ui.memory_mut(|m| m.toggle_popup(bid));
                                     }
-                                    egui::popup_below_widget(ui, bid, &bp, egui::PopupCloseBehavior::CloseOnClick, |ui| {
-                                        ui.set_min_width(220.0);
-                                        egui::Grid::new("bandgrid").num_columns(4).spacing([4.0, 4.0]).show(ui, |ui| {
-                                            for (i, (b, _)) in QSY_BANDS.iter().enumerate() {
-                                                let cur = bands::band_for(r.freq) == Some(*b);
-                                                if ui.add(egui::Button::new(*b).selected(cur).min_size(egui::vec2(52.0, 24.0))).clicked() {
-                                                    self.qsy_band(b, r);
-                                                }
-                                                if i % 4 == 3 {
-                                                    ui.end_row();
-                                                }
-                                            }
-                                        });
-                                    });
-                                    let mp = pill_button(ui, &r.mode, Color32::from_rgb(110, 90, 200))
-                                        .on_hover_text("Changer de mode");
+                                    egui::popup_below_widget(
+                                        ui,
+                                        bid,
+                                        &bp,
+                                        egui::PopupCloseBehavior::CloseOnClick,
+                                        |ui| {
+                                            ui.set_min_width(220.0);
+                                            egui::Grid::new("bandgrid")
+                                                .num_columns(4)
+                                                .spacing([4.0, 4.0])
+                                                .show(ui, |ui| {
+                                                    for (i, (b, _)) in QSY_BANDS
+                                                        .iter()
+                                                        .filter(|(b, _)| {
+                                                            bandplan::limits()
+                                                                .iter()
+                                                                .any(|l| l.0 == *b)
+                                                        })
+                                                        .enumerate()
+                                                    {
+                                                        let cur =
+                                                            bands::band_for(r.freq) == Some(*b);
+                                                        if ui
+                                                            .add(
+                                                                egui::Button::new(*b)
+                                                                    .selected(cur)
+                                                                    .min_size(egui::vec2(
+                                                                        52.0, 24.0,
+                                                                    )),
+                                                            )
+                                                            .clicked()
+                                                        {
+                                                            self.qsy_band(b, r);
+                                                        }
+                                                        if i % 4 == 3 {
+                                                            ui.end_row();
+                                                        }
+                                                    }
+                                                });
+                                        },
+                                    );
+                                    let mp =
+                                        pill_button(ui, &r.mode, Color32::from_rgb(110, 90, 200))
+                                            .on_hover_text("Changer de mode");
                                     let mid = ui.make_persistent_id("modepop");
                                     if mp.clicked() {
                                         ui.memory_mut(|m| m.toggle_popup(mid));
                                     }
-                                    egui::popup_below_widget(ui, mid, &mp, egui::PopupCloseBehavior::CloseOnClick, |ui| {
-                                        ui.set_min_width(150.0);
-                                        for m in ["LSB", "USB", "CW", "AM", "FM", "RTTY", "PKTUSB", "PKTLSB", "PKTFM"] {
-                                            let label = match m { "PKTUSB" => "USB-D (FT8…)", "PKTLSB" => "LSB-D", "PKTFM" => "FM-D", x => x };
-                                            if ui.selectable_label(r.mode == m, label).clicked() {
-                                                self.shared.rig_cmd(cat::RigCmd::Mode(m.into()));
+                                    egui::popup_below_widget(
+                                        ui,
+                                        mid,
+                                        &mp,
+                                        egui::PopupCloseBehavior::CloseOnClick,
+                                        |ui| {
+                                            ui.set_min_width(150.0);
+                                            for m in [
+                                                "LSB", "USB", "CW", "AM", "FM", "RTTY", "PKTUSB",
+                                                "PKTLSB", "PKTFM",
+                                            ] {
+                                                let label = match m {
+                                                    "PKTUSB" => "USB-D (FT8…)",
+                                                    "PKTLSB" => "LSB-D",
+                                                    "PKTFM" => "FM-D",
+                                                    x => x,
+                                                };
+                                                if ui.selectable_label(r.mode == m, label).clicked()
+                                                {
+                                                    self.shared
+                                                        .rig_cmd(cat::RigCmd::Mode(m.into()));
+                                                }
                                             }
-                                        }
-                                    });
+                                        },
+                                    );
                                     if r.tx {
                                         pill(ui, "TX", theme::RED);
                                     } else {
@@ -1496,95 +1875,191 @@ impl App {
                                     }
                                 }
                                 None => {
-                                    let msg = if cfg.rig_backend == "none" { "Poste non configuré".to_string() } else { self.shared.status.lock().unwrap().rig_msg.clone() };
+                                    let msg = if cfg.rig_backend == "none" {
+                                        "Poste non configuré".to_string()
+                                    } else {
+                                        self.shared.status.lock().unwrap().rig_msg.clone()
+                                    };
                                     ui.label(RichText::new(msg).small().color(theme::MUTED));
+                                }
+                            });
+                            if let Some(r) = &rig {
+                                ui.add_space(2.0);
+                                if let Some(f) = band_plan_bar(ui, r.freq, r.tx) {
+                                    self.shared.rig_cmd(cat::RigCmd::Freq(f));
                                 }
                             }
                         });
-                        if let Some(r) = &rig {
-                            ui.add_space(2.0);
-                            if let Some(f) = band_plan_bar(ui, r.freq, r.tx) {
-                                self.shared.rig_cmd(cat::RigCmd::Freq(f));
-                            }
-                        }
                     });
-                });
-                // --- Vu-mètres
-                theme::card().show(ui, |ui| {
-                    ui.set_width(300.0);
-                    ui.set_height(136.0);
-                    ui.vertical(|ui| {
-                        let sm = rig.as_ref().and_then(|r| if r.tx { None } else { r.smeter });
-                        let s_frac = sm.map(|db| if db <= 0.0 { ((db + 54.0) / 54.0 * 0.6).max(0.0) } else { 0.6 + (db / 60.0).min(1.0) * 0.4 });
-                        let s_txt = sm.map(|db| {
-                            if db <= 0.0 {
-                                format!("S{}", ((db + 54.0) / 6.0).round().clamp(0.0, 9.0) as i32)
+                    // --- Vu-mètres
+                    theme::card().show(ui, |ui| {
+                        ui.set_width(300.0);
+                        ui.set_height(136.0);
+                        ui.vertical(|ui| {
+                            let sm = rig
+                                .as_ref()
+                                .and_then(|r| if r.tx { None } else { r.smeter });
+                            let s_frac = sm.map(|db| {
+                                if db <= 0.0 {
+                                    ((db + 54.0) / 54.0 * 0.6).max(0.0)
+                                } else {
+                                    0.6 + (db / 60.0).min(1.0) * 0.4
+                                }
+                            });
+                            let s_txt = sm.map(|db| {
+                                if db <= 0.0 {
+                                    format!(
+                                        "S{}",
+                                        ((db + 54.0) / 6.0).round().clamp(0.0, 9.0) as i32
+                                    )
+                                } else {
+                                    format!("S9+{:.0}", db)
+                                }
+                            });
+                            meter(
+                                ui,
+                                "S-mètre",
+                                s_frac,
+                                s_txt.unwrap_or_else(|| "—".into()),
+                                &[
+                                    (0.0, "S0"),
+                                    (0.2, "3"),
+                                    (0.333, "5"),
+                                    (0.467, "7"),
+                                    (0.6, "9"),
+                                    (0.733, "+20"),
+                                    (0.867, "+40"),
+                                    (1.0, "+60"),
+                                ],
+                                |f| if f <= 0.6 { theme::GREEN } else { theme::RED },
+                            );
+                            ui.add_space(6.0);
+                            let swr = rig.as_ref().and_then(|r| r.swr);
+                            let w_frac = swr.map(swr_frac);
+                            let w_txt = match swr {
+                                Some(v) if rig.as_ref().map(|r| r.tx).unwrap_or(false) => {
+                                    format!("{v:.1}")
+                                }
+                                Some(_) => "RX".into(),
+                                None => "—".into(),
+                            };
+                            meter(
+                                ui,
+                                "ROS (SWR)",
+                                w_frac.filter(|_| rig.as_ref().map(|r| r.tx).unwrap_or(false)),
+                                w_txt,
+                                &[
+                                    (0.0, "1"),
+                                    (swr_frac(1.5), "1.5"),
+                                    (swr_frac(2.0), "2"),
+                                    (swr_frac(3.0), "3"),
+                                    (1.0, "∞"),
+                                ],
+                                |f| {
+                                    if f < swr_frac(1.5) {
+                                        theme::GREEN
+                                    } else if f < swr_frac(2.0) {
+                                        theme::AMBER
+                                    } else {
+                                        theme::RED
+                                    }
+                                },
+                            );
+                        });
+                    });
+                    // --- Waterfall
+                    let wf_w = (ui.available_width() - CLOCK_W - 40.0).max(160.0);
+                    theme::card()
+                        .inner_margin(egui::Margin::same(6))
+                        .show(ui, |ui| {
+                            let size = egui::vec2(wf_w, 144.0);
+                            if cfg.wf_enabled {
+                                if let Some(t) = &self.wf_tex {
+                                    let r = ui.add(
+                                        egui::Image::new(egui::load::SizedTexture::new(
+                                            t.id(),
+                                            size,
+                                        ))
+                                        .corner_radius(6.0),
+                                    );
+                                    let p = ui.painter_at(r.rect);
+                                    // graduations espacées d'au moins 70 px
+                                    let step = [250.0, 500.0, 1000.0, 2000.0, 5000.0]
+                                        .into_iter()
+                                        .find(|st| r.rect.width() * st / wf_max >= 70.0)
+                                        .unwrap_or(5000.0);
+                                    let mut hz = step;
+                                    while hz < wf_max {
+                                        let x = r.rect.left() + r.rect.width() * hz / wf_max;
+                                        p.line_segment(
+                                            [
+                                                egui::pos2(x, r.rect.top()),
+                                                egui::pos2(x, r.rect.top() + 6.0),
+                                            ],
+                                            egui::Stroke::new(1.0_f32, Color32::WHITE),
+                                        );
+                                        let label = match &rig {
+                                            Some(rg)
+                                                if rg.mode.contains("USB") || rg.mode == "USB" =>
+                                            {
+                                                format!(
+                                                    "{:.1}",
+                                                    rg.freq * 1000.0 + hz as f64 / 1000.0
+                                                )
+                                            }
+                                            _ => format!("{hz:.0}"),
+                                        };
+                                        p.text(
+                                            egui::pos2(x, r.rect.top() + 8.0),
+                                            egui::Align2::CENTER_TOP,
+                                            label,
+                                            egui::FontId::monospace(10.0),
+                                            Color32::from_white_alpha(200),
+                                        );
+                                        hz += step;
+                                    }
+                                    p.text(
+                                        r.rect.left_bottom() + egui::vec2(6.0, -4.0),
+                                        egui::Align2::LEFT_BOTTOM,
+                                        &wf_msg,
+                                        egui::FontId::proportional(10.5),
+                                        Color32::from_white_alpha(150),
+                                    );
+                                } else {
+                                    ui.allocate_ui(size, |ui| {
+                                        ui.centered_and_justified(|ui| {
+                                            ui.label(
+                                                RichText::new(if wf_msg.is_empty() {
+                                                    "Démarrage de l'audio…".to_string()
+                                                } else {
+                                                    wf_msg.clone()
+                                                })
+                                                .color(theme::MUTED),
+                                            )
+                                        });
+                                    });
+                                }
                             } else {
-                                format!("S9+{:.0}", db)
+                                ui.allocate_ui(size, |ui| {
+                                    ui.centered_and_justified(|ui| {
+                                        ui.label(
+                                            RichText::new(
+                                                "Waterfall désactivé : Paramètres › Waterfall",
+                                            )
+                                            .color(theme::MUTED),
+                                        );
+                                    });
+                                });
                             }
                         });
-                        meter(ui, "S-mètre", s_frac, s_txt.unwrap_or_else(|| "—".into()),
-                            &[(0.0, "S0"), (0.2, "3"), (0.333, "5"), (0.467, "7"), (0.6, "9"), (0.733, "+20"), (0.867, "+40"), (1.0, "+60")],
-                            |f| if f <= 0.6 { theme::GREEN } else { theme::RED });
-                        ui.add_space(6.0);
-                        let swr = rig.as_ref().and_then(|r| r.swr);
-                        let w_frac = swr.map(swr_frac);
-                        let w_txt = match swr {
-                            Some(v) if rig.as_ref().map(|r| r.tx).unwrap_or(false) => format!("{v:.1}"),
-                            Some(_) => "RX".into(),
-                            None => "—".into(),
-                        };
-                        meter(ui, "ROS (SWR)", w_frac.filter(|_| rig.as_ref().map(|r| r.tx).unwrap_or(false)), w_txt,
-                            &[(0.0, "1"), (swr_frac(1.5), "1.5"), (swr_frac(2.0), "2"), (swr_frac(3.0), "3"), (1.0, "∞")],
-                            |f| if f < swr_frac(1.5) { theme::GREEN } else if f < swr_frac(2.0) { theme::AMBER } else { theme::RED });
+                    // --- Horloge et propagation
+                    theme::card().show(ui, |ui| {
+                        ui.set_width(CLOCK_W);
+                        ui.set_height(136.0);
+                        self.clock_card(ui);
                     });
-                });
-                // --- Waterfall
-                let wf_w = (ui.available_width() - CLOCK_W - 40.0).max(160.0);
-                theme::card().inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                    let size = egui::vec2(wf_w, 144.0);
-                    if cfg.wf_enabled {
-                        if let Some(t) = &self.wf_tex {
-                            let r = ui.add(egui::Image::new(egui::load::SizedTexture::new(t.id(), size)).corner_radius(6.0));
-                            let p = ui.painter_at(r.rect);
-                            // graduations espacées d'au moins 70 px
-                            let step = [250.0, 500.0, 1000.0, 2000.0, 5000.0]
-                                .into_iter()
-                                .find(|st| r.rect.width() * st / wf_max >= 70.0)
-                                .unwrap_or(5000.0);
-                            let mut hz = step;
-                            while hz < wf_max {
-                                let x = r.rect.left() + r.rect.width() * hz / wf_max;
-                                p.line_segment([egui::pos2(x, r.rect.top()), egui::pos2(x, r.rect.top() + 6.0)], egui::Stroke::new(1.0_f32, Color32::WHITE));
-                                let label = match &rig {
-                                    Some(rg) if rg.mode.contains("USB") || rg.mode == "USB" => format!("{:.1}", rg.freq * 1000.0 + hz as f64 / 1000.0),
-                                    _ => format!("{hz:.0}"),
-                                };
-                                p.text(egui::pos2(x, r.rect.top() + 8.0), egui::Align2::CENTER_TOP, label, egui::FontId::monospace(10.0), Color32::from_white_alpha(200));
-                                hz += step;
-                            }
-                            p.text(r.rect.left_bottom() + egui::vec2(6.0, -4.0), egui::Align2::LEFT_BOTTOM, &wf_msg, egui::FontId::proportional(10.5), Color32::from_white_alpha(150));
-                        } else {
-                            ui.allocate_ui(size, |ui| {
-                                ui.centered_and_justified(|ui| ui.label(RichText::new(if wf_msg.is_empty() { "Démarrage de l'audio…".to_string() } else { wf_msg.clone() }).color(theme::MUTED)));
-                            });
-                        }
-                    } else {
-                        ui.allocate_ui(size, |ui| {
-                            ui.centered_and_justified(|ui| {
-                                ui.label(RichText::new("Waterfall désactivé : Paramètres › Waterfall").color(theme::MUTED));
-                            });
-                        });
-                    }
-                });
-                // --- Horloge et propagation
-                theme::card().show(ui, |ui| {
-                    ui.set_width(CLOCK_W);
-                    ui.set_height(136.0);
-                    self.clock_card(ui);
                 });
             });
-        });
     }
 
     // ----------------------------------------------------------------------------- fenêtres
@@ -1593,11 +2068,19 @@ impl App {
         // ----- mises à jour
         let (avail, ver) = {
             let u = self.upd.lock().unwrap();
-            (u.available(), u.latest.as_ref().map(|r| r.version.clone()).unwrap_or_default())
+            (
+                u.available(),
+                u.latest
+                    .as_ref()
+                    .map(|r| r.version.clone())
+                    .unwrap_or_default(),
+            )
         };
         if avail && !self.upd_notified {
             self.upd_notified = true;
-            self.toast(format!("Nouvelle version {ver} disponible : menu « Mise à jour »"));
+            self.toast(format!(
+                "Nouvelle version {ver} disponible : menu « Mise à jour »"
+            ));
         }
         if self.upd_win {
             let mut open = true;
@@ -1680,7 +2163,8 @@ impl App {
                     }
                     let _ = self.db.conn.execute_batch("COMMIT");
                     self.local_changed();
-                    d.msg.push_str(&format!(" · {n} QSO marqués QSL papier envoyée"));
+                    d.msg
+                        .push_str(&format!(" · {n} QSO marqués QSL papier envoyée"));
                 }
                 qsl::Action::None => {}
             }
@@ -1717,52 +2201,64 @@ impl App {
         }
 
         if self.confirm_delete {
-            egui::Window::new("Confirmer la suppression").collapsible(false).resizable(false).show(ctx, |ui| {
-                ui.label(format!("Supprimer {} QSO ? La suppression sera aussi synchronisée sur l'autre PC.", self.selected.len()));
-                ui.horizontal(|ui| {
-                    if ui.button("Supprimer").clicked() {
-                        let n = self.update_many(|q| q.deleted = true);
-                        self.selected.clear();
-                        self.confirm_delete = false;
-                        self.toast(format!("{n} QSO supprimés"));
-                    }
-                    if ui.button("Annuler").clicked() {
-                        self.confirm_delete = false;
-                    }
+            egui::Window::new("Confirmer la suppression")
+                .collapsible(false)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    ui.label(format!(
+                        "Supprimer {} QSO ? La suppression sera aussi synchronisée sur l'autre PC.",
+                        self.selected.len()
+                    ));
+                    ui.horizontal(|ui| {
+                        if ui.button("Supprimer").clicked() {
+                            let n = self.update_many(|q| q.deleted = true);
+                            self.selected.clear();
+                            self.confirm_delete = false;
+                            self.toast(format!("{n} QSO supprimés"));
+                        }
+                        if ui.button("Annuler").clicked() {
+                            self.confirm_delete = false;
+                        }
+                    });
                 });
-            });
         }
 
         if self.stats_win {
             let mut open = true;
-            egui::Window::new("Statistiques").open(&mut open).show(ctx, |ui| {
-                let mut by_band: BTreeMap<&str, usize> = BTreeMap::new();
-                let mut by_mode: BTreeMap<&str, usize> = BTreeMap::new();
-                let mut calls = std::collections::HashSet::new();
-                let (mut pr, mut lr, mut er) = (0, 0, 0);
-                for &i in &self.view {
-                    let q = &self.qsos[i];
-                    *by_band.entry(q.band.as_str()).or_default() += 1;
-                    *by_mode.entry(q.mode.as_str()).or_default() += 1;
-                    calls.insert(q.call.as_str());
-                    pr += matches!(ex(q, "QSL_RCVD"), "Y" | "V") as usize;
-                    lr += matches!(ex(q, "LOTW_QSL_RCVD"), "Y" | "V") as usize;
-                    er += matches!(ex(q, "EQSL_QSL_RCVD"), "Y" | "V") as usize;
-                }
-                ui.label(format!("Vue actuelle : {} QSO, {} indicatifs différents", self.view.len(), calls.len()));
-                ui.label(format!("QSL reçues : papier {pr}, LoTW {lr}, eQSL {er}"));
-                ui.separator();
-                ui.columns(2, |c| {
-                    c[0].strong("Par bande");
-                    for (b, n) in &by_band {
-                        c[0].label(format!("{b:>6} : {n}"));
+            egui::Window::new("Statistiques")
+                .open(&mut open)
+                .show(ctx, |ui| {
+                    let mut by_band: BTreeMap<&str, usize> = BTreeMap::new();
+                    let mut by_mode: BTreeMap<&str, usize> = BTreeMap::new();
+                    let mut calls = std::collections::HashSet::new();
+                    let (mut pr, mut lr, mut er) = (0, 0, 0);
+                    for &i in &self.view {
+                        let q = &self.qsos[i];
+                        *by_band.entry(q.band.as_str()).or_default() += 1;
+                        *by_mode.entry(q.mode.as_str()).or_default() += 1;
+                        calls.insert(q.call.as_str());
+                        pr += matches!(ex(q, "QSL_RCVD"), "Y" | "V") as usize;
+                        lr += matches!(ex(q, "LOTW_QSL_RCVD"), "Y" | "V") as usize;
+                        er += matches!(ex(q, "EQSL_QSL_RCVD"), "Y" | "V") as usize;
                     }
-                    c[1].strong("Par mode");
-                    for (m, n) in &by_mode {
-                        c[1].label(format!("{m:>6} : {n}"));
-                    }
+                    ui.label(format!(
+                        "Vue actuelle : {} QSO, {} indicatifs différents",
+                        self.view.len(),
+                        calls.len()
+                    ));
+                    ui.label(format!("QSL reçues : papier {pr}, LoTW {lr}, eQSL {er}"));
+                    ui.separator();
+                    ui.columns(2, |c| {
+                        c[0].strong("Par bande");
+                        for (b, n) in &by_band {
+                            c[0].label(format!("{b:>6} : {n}"));
+                        }
+                        c[1].strong("Par mode");
+                        for (m, n) in &by_mode {
+                            c[1].label(format!("{m:>6} : {n}"));
+                        }
+                    });
                 });
-            });
             self.stats_win = open;
         }
 
@@ -1809,12 +2305,26 @@ impl App {
                                 ui.add(egui::TextEdit::singleline(v).hint_text(hint));
                                 ui.end_row();
                             }
+                            ui.label("Région IARU").on_hover_text("Détermine les bandes, leurs limites et le plan de bandes affiché");
+                            let guess = bandplan::guess_region(&p.station_callsign, &p.my_gridsquare);
+                            let txt = |r: u8| bandplan::REGION_NAMES.iter().find(|x| x.0 == r).map(|x| x.1).unwrap_or("");
+                            let cur = if p.region == 0 { format!("Auto : {}", txt(guess)) } else { txt(p.region).to_string() };
+                            egui::ComboBox::from_id_salt("pf_region").selected_text(cur).width(330.0).show_ui(ui, |ui| {
+                                ui.selectable_value(&mut p.region, 0, format!("Auto (d'après l'indicatif et le locator : R{guess})"));
+                                for (r, n) in bandplan::REGION_NAMES {
+                                    ui.selectable_value(&mut p.region, r, n);
+                                }
+                            });
+                            ui.end_row();
                         });
                         ui.horizontal(|ui| {
                             let exists = sel.is_none() && self.profiles.iter().any(|x| x.name == p.name.trim());
                             if ui.add_enabled(!p.name.trim().is_empty() && !exists, egui::Button::new("Enregistrer")).clicked() {
                                 p.name = p.name.trim().to_string();
                                 p.station_callsign = p.station_callsign.trim().to_uppercase();
+                                if p.region == 0 && !p.station_callsign.is_empty() {
+                                    p.region = bandplan::guess_region(&p.station_callsign, &p.my_gridsquare);
+                                }
                                 p.deleted = false;
                                 self.db.save_profile(&mut p);
                                 let name = p.name.clone();
@@ -2184,17 +2694,36 @@ impl App {
 }
 
 /// Importe un texte ADIF ; retourne (ajoutés, doublons ignorés)
-fn import_text(db: &mut Db, existing: &[Qso], dev: &str, text: &str) -> rusqlite::Result<(usize, usize)> {
+fn import_text(
+    db: &mut Db,
+    existing: &[Qso],
+    dev: &str,
+    text: &str,
+) -> rusqlite::Result<(usize, usize)> {
     let existing: std::collections::HashSet<(String, String, String, String)> = existing
         .iter()
-        .map(|q| (q.call.clone(), q.start[..16.min(q.start.len())].to_string(), q.band.clone(), q.mode.clone()))
+        .map(|q| {
+            (
+                q.call.clone(),
+                q.start[..16.min(q.start.len())].to_string(),
+                q.band.clone(),
+                q.mode.clone(),
+            )
+        })
         .collect();
     let now = db::now_ms();
     let mut new = vec![];
     let mut dupes = 0;
     for rec in adif::parse(text) {
-        let Some(mut q) = adif::record_to_qso(rec) else { continue };
-        let k = (q.call.clone(), q.start[..16].to_string(), q.band.clone(), q.mode.clone());
+        let Some(mut q) = adif::record_to_qso(rec) else {
+            continue;
+        };
+        let k = (
+            q.call.clone(),
+            q.start[..16].to_string(),
+            q.band.clone(),
+            q.mode.clone(),
+        );
         if q.uuid.is_empty() {
             if existing.contains(&k) {
                 dupes += 1;
@@ -2210,15 +2739,29 @@ fn import_text(db: &mut Db, existing: &[Qso], dev: &str, text: &str) -> rusqlite
     Ok((n, dupes + new.len() - n))
 }
 
-fn qsl_combo(ui: &mut egui::Ui, q: &mut Qso, field: &str, date_field: &str, values: &[(&str, &str)]) {
+fn qsl_combo(
+    ui: &mut egui::Ui,
+    q: &mut Qso,
+    field: &str,
+    date_field: &str,
+    values: &[(&str, &str)],
+) {
     let cur = ex(q, field).to_string();
-    let label = values.iter().find(|(v, _)| *v == cur).map(|(_, l)| *l).unwrap_or(cur.as_str()).to_string();
+    let label = values
+        .iter()
+        .find(|(v, _)| *v == cur)
+        .map(|(_, l)| *l)
+        .unwrap_or(cur.as_str())
+        .to_string();
     let mut v = cur.clone();
-    egui::ComboBox::from_id_salt(field).selected_text(label).width(74.0).show_ui(ui, |ui| {
-        for (val, l) in values {
-            ui.selectable_value(&mut v, val.to_string(), *l);
-        }
-    });
+    egui::ComboBox::from_id_salt(field)
+        .selected_text(label)
+        .width(74.0)
+        .show_ui(ui, |ui| {
+            for (val, l) in values {
+                ui.selectable_value(&mut v, val.to_string(), *l);
+            }
+        });
     if v != cur {
         set_ex(q, field, &v);
         if v == "Y" && !date_field.is_empty() && ex(q, date_field).is_empty() {
@@ -2229,18 +2772,37 @@ fn qsl_combo(ui: &mut egui::Ui, q: &mut Qso, field: &str, date_field: &str, valu
 
 fn date_edit(ui: &mut egui::Ui, q: &mut Qso, field: &str) {
     let mut v = ex(q, field).to_string();
-    if ui.add(egui::TextEdit::singleline(&mut v).hint_text("AAAAMMJJ").desired_width(72.0)).changed() {
+    if ui
+        .add(
+            egui::TextEdit::singleline(&mut v)
+                .hint_text("AAAAMMJJ")
+                .desired_width(72.0),
+        )
+        .changed()
+    {
         set_ex(q, field, v.trim());
     }
 }
 
 fn fmt_freq(mhz: f64) -> String {
     let hz = (mhz * 1e6).round() as u64;
-    format!("{}.{:03}.{:03}", hz / 1_000_000, (hz / 1000) % 1000, hz % 1000)
+    format!(
+        "{}.{:03}.{:03}",
+        hz / 1_000_000,
+        (hz / 1000) % 1000,
+        hz % 1000
+    )
 }
 
 fn swr_frac(v: f32) -> f32 {
-    let pts = [(1.0, 0.0), (1.5, 0.25), (2.0, 0.45), (3.0, 0.7), (5.0, 0.9), (10.0, 1.0)];
+    let pts = [
+        (1.0, 0.0),
+        (1.5, 0.25),
+        (2.0, 0.45),
+        (3.0, 0.7),
+        (5.0, 0.9),
+        (10.0, 1.0),
+    ];
     for w in pts.windows(2) {
         let ((x0, y0), (x1, y1)) = (w[0], w[1]);
         if v <= x1 {
@@ -2287,36 +2849,64 @@ fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) -> Option<f64> {
     match bandplan::band_at(hz) {
         Some((_, lo, hi)) => {
             let span = (hi - lo) as f32;
-            for &(slo, shi, k) in bandplan::SEGMENTS {
+            for &(slo, shi, k) in bandplan::segments() {
                 if shi <= lo || slo >= hi {
                     continue;
                 }
                 let x0 = rect.left() + (slo.max(lo) - lo) as f32 / span * w;
                 let x1 = rect.left() + (shi.min(hi) - lo) as f32 / span * w;
-                p.rect_filled(egui::Rect::from_min_max(egui::pos2(x0, rect.top()), egui::pos2(x1.max(x0 + 1.0), rect.bottom())), 0.0, rgb(bandplan::kind(k).1));
+                p.rect_filled(
+                    egui::Rect::from_min_max(
+                        egui::pos2(x0, rect.top()),
+                        egui::pos2(x1.max(x0 + 1.0), rect.bottom()),
+                    ),
+                    0.0,
+                    rgb(bandplan::kind(k).1),
+                );
             }
             if resp.clicked() {
                 if let Some(p) = resp.interact_pointer_pos() {
-                    let f = lo as f64 + ((p.x - rect.left()) / w).clamp(0.0, 1.0) as f64 * span as f64;
+                    let f =
+                        lo as f64 + ((p.x - rect.left()) / w).clamp(0.0, 1.0) as f64 * span as f64;
                     // arrondi à 500 Hz
                     qsy = Some((f / 500.0).round() * 500.0 / 1e6);
                 }
             }
             let x = rect.left() + (hz - lo) as f32 / span * w;
-            p.line_segment([egui::pos2(x, rect.top() - 2.0), egui::pos2(x, rect.bottom() + 2.0)], egui::Stroke::new(2.5_f32, if tx { theme::RED } else { Color32::WHITE }));
+            p.line_segment(
+                [
+                    egui::pos2(x, rect.top() - 2.0),
+                    egui::pos2(x, rect.bottom() + 2.0),
+                ],
+                egui::Stroke::new(2.5_f32, if tx { theme::RED } else { Color32::WHITE }),
+            );
             if let Some((txt, col)) = bandplan::describe(hz) {
                 let c = rgb(col);
-                let light = Color32::from_rgb(c.r().saturating_add(70), c.g().saturating_add(70), c.b().saturating_add(70));
+                let light = Color32::from_rgb(
+                    c.r().saturating_add(70),
+                    c.g().saturating_add(70),
+                    c.b().saturating_add(70),
+                );
                 ui.label(RichText::new(txt).size(11.0).color(light));
             }
         }
         None => {
             p.rect_filled(rect, 2.0, Color32::from_rgb(58, 11, 8));
-            ui.label(RichText::new("Hors des bandes amateurs").size(11.0).color(theme::RED));
+            ui.label(
+                RichText::new(format!(
+                    "⚠ Hors des bandes amateurs (Région {})",
+                    bandplan::region()
+                ))
+                .size(11.0)
+                .color(theme::RED),
+            );
         }
     }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text("Plan de bandes IARU Région 1, à titre indicatif. Cliquez pour y placer le poste.");
+        .on_hover_text(format!(
+            "Plan de bandes IARU Région {}, à titre indicatif. Cliquez pour y placer le poste.",
+            bandplan::region()
+        ));
     qsy
 }
 
@@ -2334,17 +2924,47 @@ const QSY_BANDS: &[(&str, (f64, &str))] = &[
     ("10m", (28.500, "USB")),
     ("6m", (50.150, "USB")),
     ("2m", (144.300, "USB")),
+    ("1.25m", (222.100, "USB")),
     ("70cm", (432.200, "USB")),
+    ("33cm", (903.100, "USB")),
 ];
+
+/// Fréquence d'arrivée par défaut sur une bande, adaptée à la région IARU active
+fn qsy_default(band: &str) -> Option<(f64, String)> {
+    let r = bandplan::region();
+    let special = match (r, band) {
+        (2, "160m") => Some((1.900, "LSB")),
+        (2, "80m") => Some((3.850, "LSB")),
+        (2, "40m") => Some((7.200, "LSB")),
+        (2, "2m") => Some((144.200, "USB")),
+        (2, "70cm") => Some((432.100, "USB")),
+        (2, "1.25m") => Some((222.100, "USB")),
+        (2, "33cm") => Some((903.100, "USB")),
+        (3, "40m") => Some((7.100, "LSB")),
+        (3, "2m") => Some((144.200, "USB")),
+        _ => None,
+    };
+    special
+        .or_else(|| QSY_BANDS.iter().find(|(b, _)| *b == band).map(|(_, x)| *x))
+        .map(|(f, m)| (f, m.to_string()))
+}
 
 /// "14.074" ou "14,074" (MHz), "14074" ou "439000" (kHz), "14074000" (Hz), "14.074.000" -> MHz
 fn parse_freq_input(s: &str) -> Option<f64> {
     let t: String = s.trim().replace(' ', "");
     let dotted = t.matches('.').count() == 1 || t.matches(',').count() == 1;
-    let t = if t.matches('.').count() > 1 { t.replace('.', "") } else { t.replace(',', ".") };
+    let t = if t.matches('.').count() > 1 {
+        t.replace('.', "")
+    } else {
+        t.replace(',', ".")
+    };
     let v: f64 = t.parse().ok()?;
     let mhz = if dotted {
-        if v < 1000.0 || bands::band_for(v).is_some() { v } else { v / 1000.0 }
+        if v < 1000.0 || bands::band_for(v).is_some() {
+            v
+        } else {
+            v / 1000.0
+        }
     } else if v < 1000.0 {
         v
     } else if v < 10_000_000.0 {
@@ -2356,33 +2976,83 @@ fn parse_freq_input(s: &str) -> Option<f64> {
 }
 
 /// Vu-mètre à segments avec animation douce et graduations
-fn meter(ui: &mut egui::Ui, title: &str, frac: Option<f32>, value: String, ticks: &[(f32, &str)], color_at: impl Fn(f32) -> Color32) {
+fn meter(
+    ui: &mut egui::Ui,
+    title: &str,
+    frac: Option<f32>,
+    value: String,
+    ticks: &[(f32, &str)],
+    color_at: impl Fn(f32) -> Color32,
+) {
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 44.0), egui::Sense::hover());
     let p = ui.painter_at(rect);
     let target = frac.unwrap_or(0.0);
-    let f = ui.ctx().animate_value_with_time(ui.id().with(title), target, 0.12);
-    p.text(rect.left_top(), egui::Align2::LEFT_TOP, title.to_uppercase(), egui::FontId::proportional(10.5), theme::MUTED);
-    p.text(rect.right_top(), egui::Align2::RIGHT_TOP, value, egui::FontId::monospace(13.0), theme::TEXT);
-    let bar = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.top() + 16.0), egui::pos2(rect.right(), rect.top() + 28.0));
+    let f = ui
+        .ctx()
+        .animate_value_with_time(ui.id().with(title), target, 0.12);
+    p.text(
+        rect.left_top(),
+        egui::Align2::LEFT_TOP,
+        title.to_uppercase(),
+        egui::FontId::proportional(10.5),
+        theme::MUTED,
+    );
+    p.text(
+        rect.right_top(),
+        egui::Align2::RIGHT_TOP,
+        value,
+        egui::FontId::monospace(13.0),
+        theme::TEXT,
+    );
+    let bar = egui::Rect::from_min_max(
+        egui::pos2(rect.left(), rect.top() + 16.0),
+        egui::pos2(rect.right(), rect.top() + 28.0),
+    );
     let n = 40;
     let seg_w = bar.width() / n as f32;
     for i in 0..n {
         let sf = (i as f32 + 0.5) / n as f32;
-        let r = egui::Rect::from_min_size(egui::pos2(bar.left() + i as f32 * seg_w, bar.top()), egui::vec2(seg_w - 2.0, bar.height()));
-        let c = if frac.is_some() && sf <= f { color_at(sf) } else { Color32::from_rgb(34, 42, 54) };
+        let r = egui::Rect::from_min_size(
+            egui::pos2(bar.left() + i as f32 * seg_w, bar.top()),
+            egui::vec2(seg_w - 2.0, bar.height()),
+        );
+        let c = if frac.is_some() && sf <= f {
+            color_at(sf)
+        } else {
+            Color32::from_rgb(34, 42, 54)
+        };
         p.rect_filled(r, egui::CornerRadius::same(2), c);
     }
     for (t, label) in ticks {
         let x = bar.left() + bar.width() * t;
-        let align = if *t <= 0.0 { egui::Align2::LEFT_TOP } else if *t >= 1.0 { egui::Align2::RIGHT_TOP } else { egui::Align2::CENTER_TOP };
-        p.text(egui::pos2(x, bar.bottom() + 3.0), align, *label, egui::FontId::proportional(10.0), theme::MUTED);
+        let align = if *t <= 0.0 {
+            egui::Align2::LEFT_TOP
+        } else if *t >= 1.0 {
+            egui::Align2::RIGHT_TOP
+        } else {
+            egui::Align2::CENTER_TOP
+        };
+        p.text(
+            egui::pos2(x, bar.bottom() + 3.0),
+            align,
+            *label,
+            egui::FontId::proportional(10.0),
+            theme::MUTED,
+        );
     }
 }
 
 fn draw_flag(ui: &mut egui::Ui, flags: (egui::TextureId, egui::Vec2), slot: i32, h: f32) {
     if let Some(uv) = dxcc::flag_uv(slot, flags.1.x, flags.1.y) {
-        ui.add(egui::Image::new(egui::load::SizedTexture::new(flags.0, egui::vec2(h * 4.0 / 3.0, h))).uv(uv).corner_radius(2.0));
+        ui.add(
+            egui::Image::new(egui::load::SizedTexture::new(
+                flags.0,
+                egui::vec2(h * 4.0 / 3.0, h),
+            ))
+            .uv(uv)
+            .corner_radius(2.0),
+        );
     } else {
         ui.add_space(h * 4.0 / 3.0 + ui.spacing().item_spacing.x);
     }
@@ -2398,19 +3068,21 @@ impl eframe::App for App {
             self.reload();
         }
         let cfg = self.shared.settings();
+        self.region_check(ctx);
         self.menu(ctx);
         self.status_bar(ctx);
         self.op_header(ctx);
         if cfg.show_station_panel {
             self.station_panel(ctx);
         }
-        if cfg.show_ops {
+        if cfg.show_ops_list {
             self.ops_panel(ctx);
         }
         self.entry_panel(ctx);
         self.log_table(ctx);
         self.windows(ctx);
         self.ops_windows(ctx);
+        self.spots_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }
@@ -2444,20 +3116,31 @@ fn main() -> eframe::Result {
     }
     // ondelog --import-refs POTA all_parks_ext.csv : charge une liste de références déjà téléchargée
     if let Some(i) = args.iter().position(|a| a == "--import-refs") {
-        let (prog, path) = (args.get(i + 1).expect("programme"), args.get(i + 2).expect("fichier"));
+        let (prog, path) = (
+            args.get(i + 1).expect("programme"),
+            args.get(i + 2).expect("fichier"),
+        );
         let raw = std::fs::read(path).expect("fichier illisible");
         let rows = match refs::program(prog) {
-            Some(p) if !p.url.is_empty() && p.key != "PARC" => refs::parse_program(prog, &String::from_utf8_lossy(&raw)),
+            Some(p) if !p.url.is_empty() && p.key != "PARC" => {
+                refs::parse_program(prog, &String::from_utf8_lossy(&raw))
+            }
             Some(_) => refs::parse_user_csv(prog, &raw),
             None => panic!("programme inconnu : {prog}"),
         };
-        let n = refs::RefDb::open().expect("base").replace(prog, rows.into_iter()).expect("enregistrement");
+        let n = refs::RefDb::open()
+            .expect("base")
+            .replace(prog, rows.into_iter())
+            .expect("enregistrement");
         println!("{prog} : {n} références");
         return Ok(());
     }
     if let Some(i) = args.iter().position(|a| a == "--import") {
-        let path = args.get(i + 1).expect("usage : ondelog --import fichier.adi");
-        let text = String::from_utf8_lossy(&std::fs::read(path).expect("fichier illisible")).to_string();
+        let path = args
+            .get(i + 1)
+            .expect("usage : ondelog --import fichier.adi");
+        let text =
+            String::from_utf8_lossy(&std::fs::read(path).expect("fichier illisible")).to_string();
         let mut db = Db::open(&db::db_path()).expect("base");
         let existing = db.all_active();
         let (n, d) = import_text(&mut db, &existing, &settings.device_id, &text).expect("import");
@@ -2473,11 +3156,19 @@ fn main() -> eframe::Result {
                 image::load_from_memory(ICON_PNG)
                     .map(|i| {
                         let i = i.to_rgba8();
-                        egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() }
+                        egui::IconData {
+                            width: i.width(),
+                            height: i.height(),
+                            rgba: i.into_raw(),
+                        }
                     })
                     .unwrap_or_default(),
             ),
         ..Default::default()
     };
-    eframe::run_native("OndeLog", options, Box::new(|cc| Ok(Box::new(App::new(cc, settings)))))
+    eframe::run_native(
+        "OndeLog",
+        options,
+        Box::new(|cc| Ok(Box::new(App::new(cc, settings)))),
+    )
 }

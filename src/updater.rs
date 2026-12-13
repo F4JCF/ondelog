@@ -41,12 +41,19 @@ pub struct UpdState {
 
 impl UpdState {
     pub fn available(&self) -> bool {
-        self.latest.as_ref().map(|r| is_newer(&r.version, VERSION)).unwrap_or(false)
+        self.latest
+            .as_ref()
+            .map(|r| is_newer(&r.version, VERSION))
+            .unwrap_or(false)
     }
 }
 
 pub fn parse_version(v: &str) -> Vec<u64> {
-    v.split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).take(3).filter_map(|s| s.parse().ok()).collect()
+    v.split(|c: char| !c.is_ascii_digit())
+        .filter(|s| !s.is_empty())
+        .take(3)
+        .filter_map(|s| s.parse().ok())
+        .collect()
 }
 
 pub fn is_newer(remote: &str, local: &str) -> bool {
@@ -62,7 +69,9 @@ fn agent() -> ureq::Agent {
 }
 
 pub fn parse_release(j: &serde_json::Value) -> Release {
-    let s = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let s = |v: &serde_json::Value, k: &str| {
+        v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string()
+    };
     let asset = j
         .get("assets")
         .and_then(|a| a.as_array())
@@ -70,10 +79,27 @@ pub fn parse_release(j: &serde_json::Value) -> Release {
     Release {
         version: s(j, "tag_name").trim_start_matches('v').to_string(),
         notes: s(j, "body"),
-        page: { let p = s(j, "html_url"); if p.is_empty() { PAGE.into() } else { p } },
-        url: asset.as_ref().map(|a| s(a, "browser_download_url")).unwrap_or_default(),
-        size: asset.as_ref().and_then(|a| a.get("size")).and_then(|x| x.as_u64()).unwrap_or(0),
-        sha256: asset.as_ref().map(|a| s(a, "digest").trim_start_matches("sha256:").to_string()).unwrap_or_default(),
+        page: {
+            let p = s(j, "html_url");
+            if p.is_empty() {
+                PAGE.into()
+            } else {
+                p
+            }
+        },
+        url: asset
+            .as_ref()
+            .map(|a| s(a, "browser_download_url"))
+            .unwrap_or_default(),
+        size: asset
+            .as_ref()
+            .and_then(|a| a.get("size"))
+            .and_then(|x| x.as_u64())
+            .unwrap_or(0),
+        sha256: asset
+            .as_ref()
+            .map(|a| s(a, "digest").trim_start_matches("sha256:").to_string())
+            .unwrap_or_default(),
     }
 }
 
@@ -89,16 +115,23 @@ pub fn check(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>, manual: bool) {
     }
     std::thread::spawn(move || {
         let api = std::env::var("ONDELOG_UPDATE_API").unwrap_or_else(|_| API.to_string());
-        let r = agent().get(&api).set("Accept", "application/vnd.github+json").call();
+        let r = agent()
+            .get(&api)
+            .set("Accept", "application/vnd.github+json")
+            .call();
         let mut s = st.lock().unwrap();
         s.checking = false;
         s.last_check = Some(Instant::now());
         match r {
-            Ok(resp) => match resp.into_string().map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())) {
+            Ok(resp) => match resp.into_string().map_err(|e| e.to_string()).and_then(|t| {
+                serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())
+            }) {
                 Ok(j) => s.latest = Some(parse_release(&j)),
                 Err(e) => s.error = Some(e.to_string()),
             },
-            Err(ureq::Error::Status(404, _)) => s.error = Some("aucune version publiée pour l'instant".into()),
+            Err(ureq::Error::Status(404, _)) => {
+                s.error = Some("aucune version publiée pour l'instant".into())
+            }
             Err(ureq::Error::Status(c, _)) => s.error = Some(format!("erreur HTTP {c}")),
             Err(e) => s.error = Some(format!("pas de connexion à GitHub ({})", e.kind())),
         }
@@ -119,7 +152,9 @@ pub fn start_background(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>) {
 }
 
 fn current_exe() -> Result<PathBuf, String> {
-    std::env::current_exe().and_then(|p| p.canonicalize()).map_err(|e| e.to_string())
+    std::env::current_exe()
+        .and_then(|p| p.canonicalize())
+        .map_err(|e| e.to_string())
 }
 
 pub fn download(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>) {
@@ -133,9 +168,13 @@ pub fn download(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>) {
             let dir = exe.parent().ok_or("dossier introuvable")?.to_path_buf();
             let dest = dir.join(format!(".ondelog-{}.part", rel.version));
             let resp = agent().get(&rel.url).call().map_err(|e| e.to_string())?;
-            let total = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(rel.size);
+            let total = resp
+                .header("Content-Length")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(rel.size);
             let mut reader = resp.into_reader();
-            let mut f = std::fs::File::create(&dest).map_err(|e| format!("écriture impossible dans {} : {e}", dir.display()))?;
+            let mut f = std::fs::File::create(&dest)
+                .map_err(|e| format!("écriture impossible dans {} : {e}", dir.display()))?;
             let mut h = Sha256::new();
             let mut done = 0u64;
             let mut buf = vec![0u8; 256 * 1024];
@@ -157,7 +196,9 @@ pub fn download(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>) {
             }
             if !rel.sha256.is_empty() && hex::encode(h.finalize()) != rel.sha256.to_lowercase() {
                 let _ = std::fs::remove_file(&dest);
-                return Err("l'empreinte du fichier ne correspond pas : téléchargement corrompu".into());
+                return Err(
+                    "l'empreinte du fichier ne correspond pas : téléchargement corrompu".into(),
+                );
             }
             Ok(dest)
         })();
@@ -189,10 +230,13 @@ pub fn install_and_restart(new_file: &PathBuf) -> Result<(), String> {
     #[cfg(not(windows))]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(new_file, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+        std::fs::set_permissions(new_file, std::fs::Permissions::from_mode(0o755))
+            .map_err(|e| e.to_string())?;
         std::fs::rename(new_file, &exe).map_err(|e| e.to_string())?;
     }
-    std::process::Command::new(&exe).spawn().map_err(|e| e.to_string())?;
+    std::process::Command::new(&exe)
+        .spawn()
+        .map_err(|e| e.to_string())?;
     std::process::exit(0);
 }
 
@@ -226,6 +270,14 @@ mod tests {
         ))
         .unwrap();
         let r = parse_release(&j);
-        assert_eq!((r.version.as_str(), r.url.as_str(), r.size, r.sha256.as_str()), ("0.3.1", "https://dl", 42, "abcd"));
+        assert_eq!(
+            (
+                r.version.as_str(),
+                r.url.as_str(),
+                r.size,
+                r.sha256.as_str()
+            ),
+            ("0.3.1", "https://dl", 42, "abcd")
+        );
     }
 }

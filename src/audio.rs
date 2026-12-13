@@ -82,12 +82,19 @@ pub fn colorize(v: f32) -> eframe::egui::Color32 {
     eframe::egui::Color32::from_rgb(r, g, b)
 }
 
-fn run(sh: &Arc<Shared>, wf: &Arc<Mutex<Waterfall>>, name: &str, max_hz: f32) -> Result<cpal::Stream, String> {
+fn run(
+    sh: &Arc<Shared>,
+    wf: &Arc<Mutex<Waterfall>>,
+    name: &str,
+    max_hz: f32,
+) -> Result<cpal::Stream, String> {
     let host = cpal::default_host();
     let dev = if name.is_empty() {
         host.default_input_device()
     } else {
-        host.input_devices().map_err(|e| e.to_string())?.find(|d| d.name().map(|n| n == name).unwrap_or(false))
+        host.input_devices()
+            .map_err(|e| e.to_string())?
+            .find(|d| d.name().map(|n| n == name).unwrap_or(false))
     }
     .ok_or("périphérique d'entrée introuvable")?;
     let conf = dev.default_input_config().map_err(|e| e.to_string())?;
@@ -101,7 +108,9 @@ fn run(sh: &Arc<Shared>, wf: &Arc<Mutex<Waterfall>>, name: &str, max_hz: f32) ->
         w.rows.clear();
     }
     let fft = FftPlanner::<f32>::new().plan_fft_forward(FFT);
-    let window: Vec<f32> = (0..FFT).map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / FFT as f32).cos()).collect();
+    let window: Vec<f32> = (0..FFT)
+        .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / FFT as f32).cos())
+        .collect();
     let hop = (rate as usize / 25).max(256); // ~25 lignes par seconde
     let mut buf: Vec<f32> = Vec::with_capacity(FFT * 2);
     let mut since = 0usize;
@@ -121,13 +130,20 @@ fn run(sh: &Arc<Shared>, wf: &Arc<Mutex<Waterfall>>, name: &str, max_hz: f32) ->
         while since >= hop && buf.len() >= FFT {
             since -= hop;
             let start = buf.len() - FFT;
-            let mut c: Vec<Complex<f32>> = buf[start..].iter().zip(&window).map(|(s, w)| Complex::new(s * w, 0.0)).collect();
+            let mut c: Vec<Complex<f32>> = buf[start..]
+                .iter()
+                .zip(&window)
+                .map(|(s, w)| Complex::new(s * w, 0.0))
+                .collect();
             fft.process(&mut c);
             let mut row = Vec::with_capacity(WF_COLS);
             for x in 0..WF_COLS {
                 let b0 = x * max_bin / WF_COLS;
                 let b1 = ((x + 1) * max_bin / WF_COLS).max(b0 + 1);
-                let p = c[b0..b1].iter().map(|v| v.norm_sqr()).fold(0.0f32, f32::max);
+                let p = c[b0..b1]
+                    .iter()
+                    .map(|v| v.norm_sqr())
+                    .fold(0.0f32, f32::max);
                 let db = 10.0 * (p + 1e-12).log10();
                 row.push(if db.is_finite() { db } else { -120.0 });
             }
@@ -136,7 +152,10 @@ fn run(sh: &Arc<Shared>, wf: &Arc<Mutex<Waterfall>>, name: &str, max_hz: f32) ->
             sorted.sort_by(|a, b| a.total_cmp(b));
             let med = sorted[sorted.len() / 3];
             floor = floor * 0.95 + med * 0.05;
-            let norm: Vec<f32> = row.iter().map(|v| ((v - floor - 2.0) / 40.0).clamp(0.0, 1.0)).collect();
+            let norm: Vec<f32> = row
+                .iter()
+                .map(|v| ((v - floor - 2.0) / 40.0).clamp(0.0, 1.0))
+                .collect();
             let mut w = wf2.lock().unwrap();
             w.rows.push_back(norm);
             while w.rows.len() > WF_ROWS {
@@ -163,7 +182,9 @@ fn run(sh: &Arc<Shared>, wf: &Arc<Mutex<Waterfall>>, name: &str, max_hz: f32) ->
         ),
         cpal::SampleFormat::I32 => dev.build_input_stream(
             &conf.clone().into(),
-            move |d: &[i32], _: &_| process(&mut d.chunks(channels).map(|f| f[0] as f32 / 2147483648.0)),
+            move |d: &[i32], _: &_| {
+                process(&mut d.chunks(channels).map(|f| f[0] as f32 / 2147483648.0))
+            },
             err,
             None,
         ),

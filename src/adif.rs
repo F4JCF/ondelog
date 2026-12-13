@@ -17,9 +17,13 @@ pub fn parse(text: &str) -> Vec<BTreeMap<String, String>> {
         }
     }
     while i < b.len() {
-        let Some(lt) = b[i..].iter().position(|&c| c == b'<') else { break };
+        let Some(lt) = b[i..].iter().position(|&c| c == b'<') else {
+            break;
+        };
         let start = i + lt + 1;
-        let Some(gt) = b[start..].iter().position(|&c| c == b'>') else { break };
+        let Some(gt) = b[start..].iter().position(|&c| c == b'>') else {
+            break;
+        };
         let tag = String::from_utf8_lossy(&b[start..start + gt]).to_string();
         i = start + gt + 1;
         let mut parts = tag.split(':');
@@ -37,7 +41,10 @@ pub fn parse(text: &str) -> Vec<BTreeMap<String, String>> {
             }
             _ => {}
         }
-        let len: usize = parts.next().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
+        let len: usize = parts
+            .next()
+            .and_then(|l| l.trim().parse().ok())
+            .unwrap_or(0);
         let mut end = (i + len).min(b.len());
         // ne pas couper un caractère UTF-8 en deux
         while end < b.len() && !text.is_char_boundary(end) {
@@ -68,7 +75,12 @@ pub fn record_to_qso(mut m: BTreeMap<String, String>) -> Option<Qso> {
     }
     let start = format!(
         "{}-{}-{} {}:{}:{}",
-        &date[0..4], &date[4..6], &date[6..8], &time[0..2], &time[2..4], &time[4..6]
+        &date[0..4],
+        &date[4..6],
+        &date[6..8],
+        &time[0..2],
+        &time[2..4],
+        &time[4..6]
     );
     let freq: f64 = take(&mut m, "FREQ").parse().unwrap_or(0.0);
     let mut band = take(&mut m, "BAND").to_lowercase();
@@ -117,7 +129,11 @@ pub fn export(qsos: &[Qso]) -> String {
     field(&mut s, "ADIF_VER", "3.1.4");
     field(&mut s, "PROGRAMID", "OndeLog");
     field(&mut s, "PROGRAMVERSION", env!("CARGO_PKG_VERSION"));
-    field(&mut s, "CREATED_TIMESTAMP", &chrono::Utc::now().format("%Y%m%d %H%M%S").to_string());
+    field(
+        &mut s,
+        "CREATED_TIMESTAMP",
+        &chrono::Utc::now().format("%Y%m%d %H%M%S").to_string(),
+    );
     s.push_str("<EOH>\n\n");
     for q in qsos {
         let d = q.start.replace(['-', ':'], "");

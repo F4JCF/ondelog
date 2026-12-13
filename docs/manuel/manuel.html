@@ -57,6 +57,7 @@
   <li><a href="#profils">Profils de station</a></li>
   <li><a href="#operations">Opérations et activations</a></li>
   <li><a href="#horsligne">Données hors ligne</a></li>
+  <li><a href="#spots">Spots et DX cluster</a></li>
   <li><a href="#qsl">Gestion des QSL</a></li>
   <li><a href="#cartes">Cartes QSL personnalisées</a></li>
   <li><a href="#synchro">Synchronisation entre PC</a></li>
@@ -94,11 +95,11 @@
 
 <h2 id="premiers-pas">3. Premiers pas</h2>
 <ol>
-  <li><b>Profil de station</b> : au premier lancement, la fiche du profil « Station fixe » s'ouvre. Renseignez votre indicatif, votre locator, votre ville et votre puissance, puis <i>Enregistrer</i> (voir chapitre 8).</li>
-  <li><b>Poste</b> : <i>Paramètres › Poste (CAT)</i>, choisissez votre modèle, puis cliquez sur <b>Détecter le poste</b> : OndeLog trouve tout seul le bon port et la bonne vitesse (chapitre 15).</li>
-  <li><b>Recherche d'indicatif</b> : <i>Paramètres › Recherche</i>, saisissez vos identifiants QRZ.com, HamQTH ou QRZCQ (chapitre 16).</li>
-  <li><b>Deuxième PC</b> : <i>Paramètres › Synchro</i>, générez une clé sur le premier PC et recopiez-la sur le second (chapitre 13).</li>
-  <li><b>Nextcloud</b> : <i>Paramètres › Nextcloud</i>, indiquez le serveur et un mot de passe d'application (chapitre 14).</li>
+  <li><b>Profil de station</b> : au premier lancement, la fiche du profil « Station fixe » s'ouvre. Renseignez votre indicatif, votre locator, votre ville et votre puissance, puis <i>Enregistrer</i>. OndeLog vous demande ensuite la <b>région IARU</b> de la station (voir chapitre 8).</li>
+  <li><b>Poste</b> : <i>Paramètres › Poste (CAT)</i>, choisissez votre modèle, puis cliquez sur <b>Détecter le poste</b> : OndeLog trouve tout seul le bon port et la bonne vitesse (chapitre 16).</li>
+  <li><b>Recherche d'indicatif</b> : <i>Paramètres › Recherche</i>, saisissez vos identifiants QRZ.com, HamQTH ou QRZCQ (chapitre 17).</li>
+  <li><b>Deuxième PC</b> : <i>Paramètres › Synchro</i>, générez une clé sur le premier PC et recopiez-la sur le second (chapitre 14).</li>
+  <li><b>Nextcloud</b> : <i>Paramètres › Nextcloud</i>, indiquez le serveur et un mot de passe d'application (chapitre 15).</li>
   <li>Reprenez votre ancien carnet avec <i>Fichier › Importer un fichier ADIF</i>.</li>
 </ol>
 
@@ -108,14 +109,14 @@
 <ul>
   <li><b>Menus</b> : Fichier, Station, Opération, QSL, Réseau, Affichage, Paramètres, Mise à jour, Aide. À droite, le <b>profil actif</b>.</li>
   <li><b>Bandeau de l'opération</b> (seulement pendant une activation) : titre, références, nombre de QSO et seuil de validation, fréquence, mode, puissance, heure UTC et état du CAT.</li>
-  <li><b>Vignette Fréquence</b> : la fréquence du poste, les pastilles bande / mode / émission-réception, et le <b>plan de bandes IARU Région 1</b>. Ce plan montre en couleurs les segments CW, numériques, BLU, balises, FM, relais et satellites, avec un repère sur votre fréquence (rouge en émission). La nature du segment est écrite dessous, par exemple « 20m — Numérique (14,070 – 14,099 MHz) ».</li>
+  <li><b>Vignette Fréquence</b> : la fréquence du poste, les pastilles bande / mode / émission-réception, et le <b>plan de bandes IARU de votre région</b> (Région 1, 2 ou 3, chapitre 8). Ce plan montre en couleurs les segments CW, numériques, BLU, balises, FM, relais et satellites, avec un repère sur votre fréquence (rouge en émission). La nature du segment est écrite dessous, par exemple « 20m — Numérique (14,070 – 14,099 MHz) ». Hors des bandes de votre région, la barre devient rouge avec « ⚠ Hors des bandes amateurs ».</li>
   <li><b>Vu-mètres</b> : S-mètre en réception, ROS en émission.</li>
   <li><b>Waterfall</b> de l'audio reçu, gradué en fréquence réelle en USB.</li>
   <li><b>Vignette Horloge</b> : heure UTC, heure locale, votre locator, puis les données solaires (flux SFI, indices A et K, taches SN) et les conditions sur 80-40, 30-20, 17-15 et 12-10 m. La pastille est verte pour une bonne propagation, orange pour une moyenne et rouge pour une mauvaise. Les conditions affichées sont celles du jour ou de la nuit, selon le soleil à votre locator. Survolez la ligne pour le détail. La source est hamqsl.com (N0NBH), avec une mise à jour toutes les 30 minutes. Les dernières données sont gardées pour un démarrage sans réseau.</li>
-  <li><b>Liste des opérations</b> à gauche (chapitre 9), <b>saisie</b> au centre (chapitre 6), <b>liste des QSO</b> à droite (chapitre 7).</li>
+  <li><b>Saisie</b> à gauche (chapitre 6), <b>liste des QSO</b> à droite (chapitre 7). L'opération active se choisit dans le menu <i>Opération</i> (chapitre 9).</li>
   <li><b>Barre d'état</b> : nombre de QSO, synchronisation, Nextcloud et poste.</li>
 </ul>
-<p>Le menu <i>Affichage</i> masque le panneau station ou la liste des opérations pour gagner de la place sur un petit écran. <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> règle la taille de l'interface.</p>
+<p>Le menu <i>Affichage</i> masque le panneau station pour gagner de la place sur un petit écran. Il peut aussi réafficher une liste des opérations sur le côté. <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> règle la taille de l'interface.</p>
 
 <h2 id="poste">5. Piloter le poste depuis le PC</h2>
 <figure class="small"><img src="img/bandes.jpg" alt=""><figcaption>Clic sur la pastille de bande</figcaption></figure>
@@ -123,7 +124,7 @@
   <tr><th style="width:38%">Action</th><th>Effet</th></tr>
   <tr><td>Molette (ou flèches ↑ ↓) sur un chiffre de la fréquence</td><td>Le poste monte ou descend au pas de ce chiffre, de 1 Hz à 100 MHz. Le chiffre visé est souligné en orange.</td></tr>
   <tr><td>Double-clic sur la fréquence</td><td>Tapez la fréquence puis <kbd>Entrée</kbd> : <code>14.074</code> ou <code>14,074</code> en MHz, <code>14074</code> ou <code>439000</code> en kHz. <kbd>Échap</kbd> annule.</td></tr>
-  <tr><td>Clic sur la pastille de bande</td><td>Grille des bandes de 160 m à 70 cm. OndeLog retourne à la dernière fréquence et au dernier mode utilisés sur la bande choisie.</td></tr>
+  <tr><td>Clic sur la pastille de bande</td><td>Grille des bandes de votre région (de 160 m à 70 cm, plus 1,25 m et 33 cm en Région 2). OndeLog retourne à la dernière fréquence et au dernier mode utilisés sur la bande choisie. Une fréquence mémorisée hors des limites de la région est ignorée.</td></tr>
   <tr><td>Clic sur la pastille de mode</td><td>LSB, USB, CW, AM, FM, RTTY, USB-D (FT8…), LSB-D, FM-D.</td></tr>
   <tr><td>Clic sur le plan de bandes</td><td>Le poste se place à cet endroit de la bande (arrondi à 500 Hz).</td></tr>
   <tr><td>Bouton <b>QSY</b> dans la saisie</td><td>Envoie au poste la fréquence tapée dans le champ Fréquence.</td></tr>
@@ -135,7 +136,7 @@
   <li><b>Indicatif</b> : en le tapant, OndeLog affiche le pays et le drapeau, les QSO précédents avec cette station, et une alerte en cas de doublon sur la même bande et le même mode.</li>
   <li>Après une courte pause de frappe, la <b>recherche d'indicatif</b> remplit le nom, le QTH et le locator. Si vous corrigez l'indicatif, les valeurs de la recherche précédente sont remplacées. Ce que vous avez tapé vous-même n'est jamais écrasé.</li>
   <li><b>Date et heure UTC</b> : automatiques (case <i>auto</i>). Décochez la case pour saisir un QSO après coup.</li>
-  <li><b>Fréquence, bande et mode</b> suivent le poste. Sans CAT, la bande se déduit de la fréquence tapée.</li>
+  <li><b>Fréquence, bande et mode</b> suivent le poste. Sans CAT, la bande se déduit de la fréquence tapée. « ⚠ hors bande » s'affiche si la fréquence est en dehors des bandes de votre région.</li>
   <li><b>RST</b> : valeurs par défaut selon le mode (59, 599 ou -10).</li>
   <li><b>Réf. P2P</b> : référence de la station contactée lorsqu'elle est elle-même en activation (parc, sommet, château…). Choisissez le programme, puis tapez la référence. La saisie abrégée est acceptée : <code>fr2477</code> devient FR-2477, <code>eu5</code> devient EU-005, <code>06001</code> devient 06-001. Les suggestions viennent des données hors ligne.</li>
   <li><b>QSL</b> : le volet replié en bas donne les états d'envoi et de réception de chaque QSL.</li>
@@ -155,23 +156,27 @@
 <figure class="small"><img src="img/profils.jpg" alt=""><figcaption>Station › Profils de station</figcaption></figure>
 <p>Un profil par situation : station fixe, portable (<code>F4XXX/P</code>), mobile, trafic depuis un autre pays (<code>EA/F4XXX</code>). Chaque profil porte l'indicatif utilisé, l'opérateur, le locator, la ville, le pays et le DXCC, les références SOTA et POTA, le poste, l'antenne et la puissance.</p>
 <p>Le profil actif se choisit en haut à droite de la fenêtre. Ses informations sont recopiées dans chaque nouveau QSO, dans les champs ADIF STATION_CALLSIGN, OPERATOR, MY_GRIDSQUARE, MY_CITY, etc. Les profils se synchronisent entre vos PC.</p>
+<h3>Région IARU</h3>
+<figure class="small"><img src="img/region.jpg" alt=""><figcaption>Choix de la région de la station</figcaption></figure>
+<p>Chaque profil porte sa <b>région IARU</b> : Région 1 (Europe, Afrique, Moyen-Orient, ex-URSS), Région 2 (Amériques, Groenland, Hawaï) ou Région 3 (Asie du Sud et de l'Est, Océanie). Elle détermine les bandes proposées, leurs limites, le plan de bandes affiché, les fréquences d'arrivée sur une bande et les alertes « hors bande ».</p>
+<p>À la première utilisation d'un profil, OndeLog demande la région et propose celle qu'il déduit de l'indicatif (pays DXCC) et du locator. Elle se change ensuite dans <i>Station › Profils de station</i>, champ <b>Région IARU</b>. Pour un trafic depuis l'étranger, créez un profil dédié (par exemple <code>W1/F4XXX</code> en Région 2) : en changeant de profil, les bandes suivent. Les plans de bandes sont simplifiés et donnés à titre indicatif ; seule la réglementation de votre licence fait foi.</p>
 
 <h2 id="operations">9. Opérations et activations</h2>
 <p>Une <b>opération</b> regroupe les QSO d'une sortie ou d'une activation. Les programmes pris en charge sont POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS et WCA.</p>
 <figure class="small"><img src="img/menu_operation.jpg" alt=""><figcaption>Le menu Opération</figcaption></figure>
 <h3>Créer une opération</h3>
-<p><i>Opération › Nouvelle opération</i>, ou le bouton <b>+</b> de la liste de gauche :</p>
+<p><i>Opération › Nouvelle opération</i>, ou le bouton <b>+</b> de la liste latérale si vous l'avez affichée :</p>
 <figure class="small"><img src="img/fiche_operation.jpg" alt=""><figcaption>La fiche d'une opération</figcaption></figure>
 <ul>
   <li><b>Programme</b> et <b>référence(s)</b>. Pour une activation multiple (« 2-fer »), séparez les références par des virgules. Les suggestions viennent des données hors ligne. Choisir une référence remplit le locator et le titre.</li>
   <li><b>Indicatif utilisé</b> : le bouton <i>ajouter /P</i> complète votre indicatif.</li>
   <li>Opérateur, locator, puissance, date et notes.</li>
 </ul>
-<p><b>Enregistrer et activer</b> : tant que l'opération est active, chaque QSO enregistré reçoit l'indicatif et le locator de l'opération, ainsi que les champs ADIF de l'activation (MY_SIG, MY_SIG_INFO, MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF…). Le bandeau du haut et la liste de gauche affichent le compteur de validation, par exemple <b>7/10</b> pour POTA ou <b>3/4</b> pour SOTA. Il passe au vert quand le seuil est atteint.</p>
+<p><b>Enregistrer et activer</b> : tant que l'opération est active, chaque QSO enregistré reçoit l'indicatif et le locator de l'opération, ainsi que les champs ADIF de l'activation (MY_SIG, MY_SIG_INFO, MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF…). Le bandeau du haut et le menu <i>Opération › Choisir l'opération active</i> affichent le compteur de validation, par exemple <b>7/10</b> pour POTA ou <b>3/4</b> pour SOTA. Il passe au vert quand le seuil est atteint.</p>
 <h3>Pendant et après l'activation</h3>
 <ul>
-  <li>Cliquez sur une opération de la liste de gauche pour la rendre active. <i>Trafic courant</i> revient au trafic sans opération.</li>
-  <li>Double-clic ou clic droit sur une opération : <i>Modifier</i> ou <i>Supprimer</i>. Si vous corrigez une référence, les QSO déjà rattachés sont corrigés aussi. Si vous supprimez une opération, ses QSO restent dans le carnet.</li>
+  <li><i>Opération › Choisir l'opération active</i> liste vos opérations avec leur compteur : cliquez sur l'une d'elles pour la rendre active. <i>Trafic courant</i> revient au trafic sans opération.</li>
+  <li><i>Opération › Modifier</i> ou <i>Supprimer l'opération en cours</i> (ou double-clic / clic droit dans la liste latérale). Si vous corrigez une référence, les QSO déjà rattachés sont corrigés aussi. Si vous supprimez une opération, ses QSO restent dans le carnet.</li>
   <li><i>Opération › Exporter l'opération (ADIF)</i> crée le fichier à envoyer au programme, par exemple <code>FR-2477-20261212.adi</code>.</li>
   <li><i>Dupliquer</i> prépare une nouvelle opération avec les mêmes réglages, pratique pour revenir sur le même parc un autre jour.</li>
 </ul>
@@ -187,7 +192,19 @@
 </ul>
 <p>Les pays DXCC et les drapeaux sont intégrés au logiciel : ils fonctionnent toujours sans réseau.</p>
 
-<h2 id="qsl">11. Gestion des QSL</h2>
+<h2 id="spots" class="pb">11. Spots et DX cluster</h2>
+<figure><img src="img/spots.jpg" alt=""><figcaption>Affichage › Spots, onglet DX cluster</figcaption></figure>
+<p><i>Affichage › Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…</i> ouvre la liste des stations signalées en ce moment.</p>
+<ul>
+  <li><b>Onglets POTA, WWFF, SOTA et WWBOTA</b> : les activateurs en cours, avec leur référence et le nom du site. La liste se met à jour toutes les minutes tant que la fenêtre est ouverte, ou tout de suite avec <b>Actualiser</b>.</li>
+  <li><b>Onglet DX cluster</b> : choisissez un nœud dans la liste (par exemple <code>dxc.ve7cc.net:23</code>), puis <b>Connecter</b>. OndeLog s'identifie avec l'indicatif du profil actif, sans /P. Les 300 derniers spots sont gardés, un seul par station et par bande. Le champ <i>commande</i> envoie une commande au cluster (<code>sh/dx 30</code>, <code>set/filter</code>…).</li>
+  <li><b>Signaler une station</b> (cluster connecté) : indicatif (repris de la saisie), fréquence du poste et commentaire, puis <b>Envoyer le spot</b>. OndeLog envoie <code>DX 14250.0 ZL1AA 59 CQ</code> au cluster.</li>
+  <li><b>Filtres</b> : <i>Bande en cours seulement</i>, et mode (CW, phonie, numérique).</li>
+  <li><b>Couleurs</b> : indicatif en orange s'il n'a jamais été contacté, coche verte ✓ s'il a déjà été contacté sur cette bande. La ligne proche de votre fréquence est surlignée.</li>
+  <li><b>Clic sur un spot</b> : le poste se place sur la fréquence et le mode du spot, et la saisie est préparée (indicatif, fréquence, bande, mode, RST). Pour un activateur, la <b>Réf. P2P</b> est remplie avec son programme et sa référence.</li>
+</ul>
+
+<h2 id="qsl">12. Gestion des QSL</h2>
 <p>Le menu <b>QSL</b> agit sur la sélection, ou sur la vue filtrée si rien n'est sélectionné :</p>
 <ul>
   <li>marquer les QSL papier, LoTW ou eQSL comme envoyées ou reçues aujourd'hui ;</li>
@@ -195,9 +212,9 @@
   <li>marquer les QSO envoyés à Club Log ;</li>
   <li><i>Exporter pour LoTW / eQSL / Club Log</i> : créez le fichier ADIF, signez-le avec TQSL pour LoTW ou téléversez-le sur eQSL ou Club Log, puis marquez les QSO comme envoyés.</li>
 </ul>
-<div class="tip">Méthode conseillée : choisissez la vue « QSL papier à envoyer », imprimez les cartes (chapitre 12) avec l'option de marquage automatique, et la file se vide toute seule.</div>
+<div class="tip">Méthode conseillée : choisissez la vue « QSL papier à envoyer », imprimez les cartes (chapitre 13) avec l'option de marquage automatique, et la file se vide toute seule.</div>
 
-<h2 id="cartes" class="pb">12. Cartes QSL personnalisées</h2>
+<h2 id="cartes" class="pb">13. Cartes QSL personnalisées</h2>
 <figure><img src="img/qsl.jpg" alt=""><figcaption>QSL › Créer des cartes QSL personnalisées</figcaption></figure>
 <ul>
   <li><b>QSO</b> : la sélection ou la vue du carnet, ou un fichier ADIF (<i>Ouvrir un fichier ADIF</i>). L'option <i>Seulement les QSL papier à envoyer</i> ne garde que les QSO demandés. Les QSO sont regroupés par indicatif, de 1 à 6 par carte.</li>
@@ -222,7 +239,7 @@
   <li>Le modèle est conservé d'une fois sur l'autre. <i>Enregistrer sous</i> et <i>Ouvrir</i> permettent d'en garder plusieurs.</li>
 </ul>
 
-<h2 id="synchro">13. Synchronisation entre PC</h2>
+<h2 id="synchro">14. Synchronisation entre PC</h2>
 <figure class="small"><img src="img/reglages_synchro.jpg" alt=""><figcaption>Paramètres › Synchro</figcaption></figure>
 <ol>
   <li>Sur le premier PC : <i>Générer</i>, puis <i>Copier</i> la clé.</li>
@@ -232,13 +249,13 @@
 <p>Si le même QSO est modifié sur les deux PC, la modification la plus récente l'emporte. Les suppressions, les profils et les opérations sont aussi synchronisés. Un PC qui n'a pas la clé ne peut ni lire ni modifier votre carnet.</p>
 <div class="note"><b>Pare-feu</b> : sous Windows, autorisez OndeLog pour les réseaux <b>privés</b> et vérifiez que votre réseau domestique est déclaré « privé ». Sous Linux Mint, si le pare-feu est actif, ouvrez le port 47821 : <code>sudo ufw allow 47821</code>.</div>
 
-<h2 id="nextcloud">14. Sauvegarde Nextcloud</h2>
+<h2 id="nextcloud">15. Sauvegarde Nextcloud</h2>
 <figure class="small"><img src="img/reglages_nextcloud.jpg" alt=""><figcaption>Paramètres › Nextcloud</figcaption></figure>
 <p>Renseignez l'adresse du serveur, votre utilisateur et un <b>mot de passe d'application</b>, ainsi que le dossier distant. Le mot de passe d'application se crée dans Nextcloud : Paramètres personnels › Sécurité › Appareils et sessions.</p>
 <p><b>Détection du domicile</b> : si vous renseignez le nom de votre Wi-Fi (bouton <i>Wi-Fi actuel</i>), la sauvegarde ne part que connecté à ce réseau. Un PC en filaire est considéré au domicile dès que le serveur répond.</p>
 <p>À l'arrivée au domicile, s'il y a du nouveau, OndeLog envoie un export ADIF et une copie complète de la base. Ensuite, il en envoie au plus une toutes les 30 minutes tant que vous ajoutez des QSO. Seules les 30 dernières sauvegardes de chaque PC sont gardées. <i>Réseau › Sauvegarder sur Nextcloud maintenant</i> force un envoi.</p>
 
-<h2 id="cat" class="pb">15. Réglage du CAT</h2>
+<h2 id="cat" class="pb">16. Réglage du CAT</h2>
 <figure class="small"><img src="img/reglages_cat.jpg" alt=""><figcaption>Paramètres › Poste (CAT)</figcaption></figure>
 <ul>
   <li><b>CAT direct</b> : choisissez le modèle (Icom, Yaesu, Kenwood, Elecraft, Xiegu…), le port et la vitesse. <b>Détecter le poste</b> essaie tous les ports et toutes les vitesses courantes, puis règle tout seul les bons.</li>
@@ -248,14 +265,14 @@
   <li><b>Marche / arrêt</b> : allumage du poste au lancement d'OndeLog, extinction à la fermeture.</li>
 </ul>
 
-<h2 id="recherche">16. Recherche d'indicatif</h2>
+<h2 id="recherche">17. Recherche d'indicatif</h2>
 <figure class="small"><img src="img/reglages_recherche.jpg" alt=""><figcaption>Paramètres › Recherche</figcaption></figure>
 <p>OndeLog interroge <b>QRZ.com</b>, <b>HamQTH.com</b> et <b>QRZCQ.com</b> dans l'ordre choisi : le premier qui répond remplit le nom, le QTH et le locator. QRZ.com demande un abonnement XML pour les données complètes. HamQTH est gratuit. Laissez vide un service que vous n'utilisez pas.</p>
 
-<h2 id="waterfall">17. Waterfall</h2>
+<h2 id="waterfall">18. Waterfall</h2>
 <p><i>Paramètres › Waterfall</i> : cochez <i>Afficher le waterfall</i> et choisissez l'entrée audio du poste, par exemple « USB Audio CODEC ». La largeur affichée se règle de 1 à 6 kHz. En USB, les graduations indiquent la fréquence réelle.</p>
 
-<h2 id="adif">18. Import, export et ligne de commande</h2>
+<h2 id="adif">19. Import, export et ligne de commande</h2>
 <ul>
   <li><i>Fichier › Importer un fichier ADIF</i> : les doublons (même indicatif, même bande, même mode, même minute) sont ignorés.</li>
   <li><i>Fichier › Exporter tout le carnet</i> ou <i>la sélection / la vue</i>, au format ADIF 3.</li>
@@ -268,7 +285,7 @@
   </li>
 </ul>
 
-<h2 id="donnees">19. Où sont mes données ?</h2>
+<h2 id="donnees">20. Où sont mes données ?</h2>
 <p><i>Fichier › Ouvrir le dossier des données</i>. Sous Windows, c'est <code>%APPDATA%\OndeLog\OndeLog\data</code>. Sous Linux, c'est <code>~/.local/share/ondelog</code>. Le dossier contient :</p>
 <ul>
   <li><code>log.sqlite</code> : votre carnet, vos profils et vos opérations ;</li>
@@ -278,19 +295,19 @@
 </ul>
 <p><b>Mode portable</b> : créez un dossier <code>data</code> à côté du programme, sur une clé USB par exemple. OndeLog y range alors toutes ses données.</p>
 
-<h2 id="depannage">20. Dépannage</h2>
+<h2 id="depannage">21. Dépannage</h2>
 <table>
   <tr><th style="width:35%">Symptôme</th><th>Que faire</th></tr>
   <tr><td>« Poste non connecté »</td><td>Vérifiez le port et la vitesse, ou utilisez <b>Détecter le poste</b>. Fermez tout autre logiciel qui utilise le port (WSJT-X, logiciel du constructeur…). Sous Linux, vérifiez le groupe <code>dialout</code>.</td></tr>
   <tr><td>« Poste muet »</td><td>Le poste ne répond plus : il est éteint, ou la vitesse n'est pas la même dans le poste et dans OndeLog. Sur Icom, l'option Echo Back doit être sur OFF.</td></tr>
-  <tr><td>Les deux PC ne se voient pas</td><td>Même clé des deux côtés ? Même réseau ? Pare-feu ouvert pour les réseaux privés (chapitre 13) ?</td></tr>
+  <tr><td>Les deux PC ne se voient pas</td><td>Même clé des deux côtés ? Même réseau ? Pare-feu ouvert pour les réseaux privés (chapitre 14) ?</td></tr>
   <tr><td>Pas de sauvegarde Nextcloud</td><td>La barre d'état indique la raison. Vérifiez l'adresse, le mot de passe d'application et le nom du Wi-Fi du domicile.</td></tr>
   <tr><td>La recherche d'indicatif ne remplit rien</td><td>Vérifiez les identifiants. Sur QRZ.com, l'abonnement XML est nécessaire pour le nom et le locator.</td></tr>
   <tr><td>« Propagation indisponible »</td><td>hamqsl.com n'est pas joignable : OndeLog réessaie toutes les 5 minutes.</td></tr>
   <tr><td>Un téléchargement POTA, SOTA… échoue</td><td>Le message sous la liste donne la raison. Réessayez plus tard, le site est peut-être en maintenance.</td></tr>
 </table>
 
-<h2 id="raccourcis">21. Raccourcis</h2>
+<h2 id="raccourcis">22. Raccourcis</h2>
 <table>
   <tr><th style="width:35%">Touche</th><th>Action</th></tr>
   <tr><td><kbd>Entrée</kbd></td><td>Enregistrer le QSO</td></tr>

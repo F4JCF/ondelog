@@ -1,5 +1,7 @@
 //! Thème visuel : bleu nuit (inspiré de JCF Portable), accent bleu vif et orange ; polices Inter et JetBrains Mono.
-use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle};
+use eframe::egui::{
+    self, Color32, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle,
+};
 use std::sync::Arc;
 
 pub const BG: Color32 = Color32::from_rgb(5, 19, 42);
@@ -17,10 +19,26 @@ pub const RED: Color32 = Color32::from_rgb(248, 81, 73);
 
 pub fn apply(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
-    fonts.font_data.insert("inter".into(), Arc::new(FontData::from_static(include_bytes!("../assets/Inter.ttf"))));
-    fonts.font_data.insert("jbm".into(), Arc::new(FontData::from_static(include_bytes!("../assets/JetBrainsMono.ttf"))));
-    fonts.families.get_mut(&FontFamily::Proportional).unwrap().insert(0, "inter".into());
-    fonts.families.get_mut(&FontFamily::Monospace).unwrap().insert(0, "jbm".into());
+    fonts.font_data.insert(
+        "inter".into(),
+        Arc::new(FontData::from_static(include_bytes!("../assets/Inter.ttf"))),
+    );
+    fonts.font_data.insert(
+        "jbm".into(),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../assets/JetBrainsMono.ttf"
+        ))),
+    );
+    fonts
+        .families
+        .get_mut(&FontFamily::Proportional)
+        .unwrap()
+        .insert(0, "inter".into());
+    fonts
+        .families
+        .get_mut(&FontFamily::Monospace)
+        .unwrap()
+        .insert(0, "jbm".into());
     ctx.set_fonts(fonts);
 
     ctx.style_mut(|s| {
@@ -47,7 +65,7 @@ pub fn apply(ctx: &egui::Context) {
         v.window_corner_radius = egui::CornerRadius::same(10);
         v.menu_corner_radius = egui::CornerRadius::same(8);
         v.selection.bg_fill = Color32::from_rgba_unmultiplied(29, 140, 240, 110);
-        v.selection.stroke = Stroke::new(1.0_f32, ACCENT);
+        v.selection.stroke = Stroke::new(1.0_f32, Color32::WHITE);
         v.hyperlink_color = ACCENT;
         let r = egui::CornerRadius::same(6);
         v.widgets.noninteractive.bg_fill = PANEL;
@@ -78,9 +96,19 @@ pub fn card() -> egui::Frame {
 }
 
 pub fn primary(text: &str) -> egui::Button<'static> {
-    egui::Button::new(egui::RichText::new(text.to_string()).strong().color(Color32::WHITE)).fill(ORANGE)
+    egui::Button::new(
+        egui::RichText::new(text.to_string())
+            .strong()
+            .color(Color32::WHITE),
+    )
+    .fill(ORANGE)
 }
 
 pub fn section(ui: &mut egui::Ui, text: &str) {
-    ui.label(egui::RichText::new(text.to_uppercase()).small().strong().color(MUTED));
+    ui.label(
+        egui::RichText::new(text.to_uppercase())
+            .small()
+            .strong()
+            .color(MUTED),
+    );
 }

@@ -4,8 +4,8 @@
 //! ET le serveur Nextcloud répond avec les identifiants fournis.
 
 use crate::db::Db;
-use crate::shared::Shared;
 use crate::settings::Settings;
+use crate::shared::Shared;
 use base64::Engine;
 use std::process::Command;
 use std::sync::atomic::Ordering;
@@ -24,7 +24,9 @@ fn hidden(cmd: &mut Command) -> &mut Command {
 /// SSID Wi-Fi actuel ; None si pas de Wi-Fi (filaire) ou indéterminé
 pub fn current_ssid() -> Option<String> {
     if cfg!(windows) {
-        let out = hidden(Command::new("netsh").args(["wlan", "show", "interfaces"])).output().ok()?;
+        let out = hidden(Command::new("netsh").args(["wlan", "show", "interfaces"]))
+            .output()
+            .ok()?;
         let text = String::from_utf8_lossy(&out.stdout).to_string();
         for line in text.lines() {
             let l = line.trim();
@@ -39,7 +41,10 @@ pub fn current_ssid() -> Option<String> {
         }
         None
     } else {
-        if let Ok(out) = Command::new("nmcli").args(["-t", "-f", "active,ssid", "dev", "wifi"]).output() {
+        if let Ok(out) = Command::new("nmcli")
+            .args(["-t", "-f", "active,ssid", "dev", "wifi"])
+            .output()
+        {
             for l in String::from_utf8_lossy(&out.stdout).lines() {
                 if let Some(s) = l.strip_prefix("yes:") {
                     if !s.is_empty() {
@@ -88,16 +93,27 @@ impl Dav {
             .join("/");
         let auth = format!(
             "Basic {}",
-            base64::engine::general_purpose::STANDARD.encode(format!("{}:{}", cfg.nc_user.trim(), cfg.nc_password))
+            base64::engine::general_purpose::STANDARD.encode(format!(
+                "{}:{}",
+                cfg.nc_user.trim(),
+                cfg.nc_password
+            ))
         );
         let agent = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(5))
             .timeout(Duration::from_secs(300))
             .build();
-        Dav { agent, auth, user_root, folder }
+        Dav {
+            agent,
+            auth,
+            user_root,
+            folder,
+        }
     }
     fn req(&self, method: &str, url: &str) -> ureq::Request {
-        self.agent.request(method, url).set("Authorization", &self.auth)
+        self.agent
+            .request(method, url)
+            .set("Authorization", &self.auth)
     }
     fn folder_url(&self) -> String {
         if self.folder.is_empty() {
@@ -108,7 +124,11 @@ impl Dav {
     }
     /// Teste que le serveur répond et que les identifiants sont bons
     fn check(&self) -> Result<(), String> {
-        match self.req("PROPFIND", &self.user_root).set("Depth", "0").call() {
+        match self
+            .req("PROPFIND", &self.user_root)
+            .set("Depth", "0")
+            .call()
+        {
             Ok(_) => Ok(()),
             Err(ureq::Error::Status(401, _)) => Err("identifiants Nextcloud refusés".into()),
             Err(ureq::Error::Status(c, _)) => Err(format!("réponse HTTP {c}")),
@@ -129,14 +149,25 @@ impl Dav {
     }
     fn put(&self, name: &str, data: &[u8]) -> Result<(), String> {
         let url = format!("{}{}", self.folder_url(), enc(name));
-        self.req("PUT", &url).send_bytes(data).map(|_| ()).map_err(|e| format!("envoi {name} : {e}"))
+        self.req("PUT", &url)
+            .send_bytes(data)
+            .map(|_| ())
+            .map_err(|e| format!("envoi {name} : {e}"))
     }
     fn list(&self) -> Vec<String> {
-        let Ok(r) = self.req("PROPFIND", &self.folder_url()).set("Depth", "1").call() else { return vec![] };
+        let Ok(r) = self
+            .req("PROPFIND", &self.folder_url())
+            .set("Depth", "1")
+            .call()
+        else {
+            return vec![];
+        };
         let body = r.into_string().unwrap_or_default();
         let mut names = vec![];
         for piece in body.split('<') {
-            let Some((tag, content)) = piece.split_once('>') else { continue };
+            let Some((tag, content)) = piece.split_once('>') else {
+                continue;
+            };
             if tag.starts_with('/') || !(tag == "href" || tag.ends_with(":href")) {
                 continue;
             }
@@ -147,7 +178,9 @@ impl Dav {
         names
     }
     fn delete(&self, name: &str) {
-        let _ = self.req("DELETE", &format!("{}{}", self.folder_url(), name)).call();
+        let _ = self
+            .req("DELETE", &format!("{}{}", self.folder_url(), name))
+            .call();
     }
 }
 
@@ -177,7 +210,13 @@ pub fn do_backup(sh: &Shared, cfg: &Settings) -> Result<String, String> {
     let dev: String = cfg
         .device_name
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     let prefix = format!("ondelog-{dev}-");
     // 1) Export ADIF lisible par tous les logiciels
@@ -185,14 +224,22 @@ pub fn do_backup(sh: &Shared, cfg: &Settings) -> Result<String, String> {
     dav.put(&format!("{prefix}{stamp}.adi"), adif.as_bytes())?;
     // 2) Copie complète de la base (profils, QSL, historique)
     let tmp = std::env::temp_dir().join(format!("ondelog-snap-{}.sqlite", std::process::id()));
-    db.snapshot_to(&tmp).map_err(|e| format!("copie de la base : {e}"))?;
+    db.snapshot_to(&tmp)
+        .map_err(|e| format!("copie de la base : {e}"))?;
     let bytes = std::fs::read(&tmp).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(&tmp);
     dav.put(&format!("{prefix}{stamp}.sqlite"), &bytes)?;
     db.meta_set("nc_last_seq", &db.max_seq().to_string());
-    db.meta_set("nc_last_time", &chrono::Local::now().format("%d/%m/%Y %H:%M").to_string());
+    db.meta_set(
+        "nc_last_time",
+        &chrono::Local::now().format("%d/%m/%Y %H:%M").to_string(),
+    );
     // 3) Rotation : on garde les N dernières sauvegardes de ce PC
-    let mut mine: Vec<String> = dav.list().into_iter().filter(|n| n.starts_with(&prefix)).collect();
+    let mut mine: Vec<String> = dav
+        .list()
+        .into_iter()
+        .filter(|n| n.starts_with(&prefix))
+        .collect();
     mine.sort();
     mine.dedup();
     let keep = cfg.nc_keep.max(1) * 2;
@@ -245,9 +292,15 @@ pub fn start(sh: Arc<Shared>) {
             let arrived = !was_home;
             was_home = home;
             let changed = Db::open(&sh.db_path)
-                .map(|db| db.meta_get("nc_last_seq").and_then(|s| s.parse::<i64>().ok()) != Some(db.max_seq()))
+                .map(|db| {
+                    db.meta_get("nc_last_seq")
+                        .and_then(|s| s.parse::<i64>().ok())
+                        != Some(db.max_seq())
+                })
                 .unwrap_or(true);
-            let interval_ok = last_backup.map_or(true, |t| t.elapsed() > Duration::from_secs(cfg.nc_interval_min.max(1) * 60));
+            let interval_ok = last_backup.map_or(true, |t| {
+                t.elapsed() > Duration::from_secs(cfg.nc_interval_min.max(1) * 60)
+            });
             if forced || (changed && (arrived || interval_ok)) {
                 sh.status(|st| st.backup_msg = "Sauvegarde Nextcloud en cours…".into());
                 let r = do_backup(&sh, &cfg);
@@ -269,7 +322,9 @@ mod tests {
     use super::*;
     #[test]
     fn webdav_backup() {
-        let Ok(url) = std::env::var("ONDELOG_TEST_DAV") else { return };
+        let Ok(url) = std::env::var("ONDELOG_TEST_DAV") else {
+            return;
+        };
         let dir = std::env::temp_dir().join(format!("ondelog-bk-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut cfg = Settings::default();
@@ -292,7 +347,11 @@ mod tests {
             db_path: dir.join("log.sqlite"),
         };
         let db = Db::open(&sh.db_path).unwrap();
-        let mut q = crate::db::Qso { call: "F5XYZ".into(), start: "2026-12-12 20:00:00".into(), ..Default::default() };
+        let mut q = crate::db::Qso {
+            call: "F5XYZ".into(),
+            start: "2026-12-12 20:00:00".into(),
+            ..Default::default()
+        };
         db.save_local(&mut q, "x").unwrap();
         assert!(at_home(&cfg).unwrap());
         for _ in 0..4 {
@@ -300,7 +359,10 @@ mod tests {
             std::thread::sleep(Duration::from_millis(1100));
         }
         let names = Dav::new(&cfg).list();
-        let mine: Vec<_> = names.iter().filter(|n| n.starts_with("ondelog-PC_test-")).collect();
+        let mine: Vec<_> = names
+            .iter()
+            .filter(|n| n.starts_with("ondelog-PC_test-"))
+            .collect();
         assert_eq!(mine.len(), 4, "{names:?}");
         let mut bad = cfg.clone();
         bad.nc_password = "faux".into();

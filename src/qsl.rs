@@ -98,7 +98,14 @@ pub struct Template {
 
 impl Default for Template {
     fn default() -> Self {
-        let t = |text: &str, x: f32, y: f32, size: f32, color: [u8; 4], align: u8, bold: bool, shadow: bool| Item {
+        let t = |text: &str,
+                 x: f32,
+                 y: f32,
+                 size: f32,
+                 color: [u8; 4],
+                 align: u8,
+                 bold: bool,
+                 shadow: bool| Item {
             text: text.into(),
             x,
             y,
@@ -118,13 +125,76 @@ impl Default for Template {
             bg_veil: 70,
             qsos_per_card: 3,
             items: vec![
-                t("{MYCALL}", 0.05, 0.05, 0.22, [255, 214, 90, 255], 0, true, true),
-                t("{MYCITY} · {MYCOUNTRY}", 0.055, 0.30, 0.055, [235, 242, 250, 255], 0, false, true),
-                t("Locator {MYGRID}   ·   CQ {MYCQ}", 0.055, 0.38, 0.045, [200, 220, 240, 255], 0, false, true),
-                t("To Radio", 0.95, 0.07, 0.045, [200, 220, 240, 255], 2, false, true),
-                t("{CALL}", 0.95, 0.13, 0.11, [255, 255, 255, 255], 2, true, true),
-                t("Confirming QSO with you · {MYRIG} {PWR}", 0.05, 0.50, 0.04, [235, 242, 250, 255], 0, false, true),
-                t("{PSE_TNX} QSL · 73 de {OPERATOR}", 0.5, 0.91, 0.045, [255, 255, 255, 255], 1, true, true),
+                t(
+                    "{MYCALL}",
+                    0.05,
+                    0.05,
+                    0.22,
+                    [255, 214, 90, 255],
+                    0,
+                    true,
+                    true,
+                ),
+                t(
+                    "{MYCITY} · {MYCOUNTRY}",
+                    0.055,
+                    0.30,
+                    0.055,
+                    [235, 242, 250, 255],
+                    0,
+                    false,
+                    true,
+                ),
+                t(
+                    "Locator {MYGRID}   ·   CQ {MYCQ}",
+                    0.055,
+                    0.38,
+                    0.045,
+                    [200, 220, 240, 255],
+                    0,
+                    false,
+                    true,
+                ),
+                t(
+                    "To Radio",
+                    0.95,
+                    0.07,
+                    0.045,
+                    [200, 220, 240, 255],
+                    2,
+                    false,
+                    true,
+                ),
+                t(
+                    "{CALL}",
+                    0.95,
+                    0.13,
+                    0.11,
+                    [255, 255, 255, 255],
+                    2,
+                    true,
+                    true,
+                ),
+                t(
+                    "Confirming QSO with you · {MYRIG} {PWR}",
+                    0.05,
+                    0.50,
+                    0.04,
+                    [235, 242, 250, 255],
+                    0,
+                    false,
+                    true,
+                ),
+                t(
+                    "{PSE_TNX} QSL · 73 de {OPERATOR}",
+                    0.5,
+                    0.91,
+                    0.045,
+                    [255, 255, 255, 255],
+                    1,
+                    true,
+                    true,
+                ),
             ],
             table: Table::default(),
         }
@@ -136,14 +206,20 @@ impl Template {
         crate::settings::data_dir().join("qsl_modele.json")
     }
     pub fn load() -> Template {
-        std::fs::read_to_string(Self::path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+        std::fs::read_to_string(Self::path())
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
     }
     pub fn save_to(&self, p: &Path) -> std::io::Result<()> {
         std::fs::write(p, serde_json::to_string_pretty(self).unwrap())
     }
     /// taille en pixels à 300 dpi
     pub fn px(&self) -> (u32, u32) {
-        ((self.width_mm / 25.4 * 300.0).round() as u32, (self.height_mm / 25.4 * 300.0).round() as u32)
+        (
+            (self.width_mm / 25.4 * 300.0).round() as u32,
+            (self.height_mm / 25.4 * 300.0).round() as u32,
+        )
     }
 }
 
@@ -158,11 +234,19 @@ fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
 /// Regroupe les QSO par station contactée (et indicatif utilisé), dans l'ordre chronologique.
 pub fn cards(qsos: &[Qso], per_card: usize) -> Vec<Vec<Qso>> {
     let mut list: Vec<Qso> = qsos.to_vec();
-    list.sort_by(|a, b| (&a.station_callsign, &a.call, &a.start).cmp(&(&b.station_callsign, &b.call, &b.start)));
+    list.sort_by(|a, b| {
+        (&a.station_callsign, &a.call, &a.start).cmp(&(&b.station_callsign, &b.call, &b.start))
+    });
     let mut out: Vec<Vec<Qso>> = vec![];
     for q in list {
         match out.last_mut() {
-            Some(c) if c.len() < per_card.max(1) && c[0].call == q.call && c[0].station_callsign == q.station_callsign => c.push(q),
+            Some(c)
+                if c.len() < per_card.max(1)
+                    && c[0].call == q.call
+                    && c[0].station_callsign == q.station_callsign =>
+            {
+                c.push(q)
+            }
             _ => out.push(vec![q]),
         }
     }
@@ -170,38 +254,96 @@ pub fn cards(qsos: &[Qso], per_card: usize) -> Vec<Vec<Qso>> {
 }
 
 pub fn fill(text: &str, card: &[Qso], prof: Option<&Profile>) -> String {
-    let Some(q) = card.first() else { return text.to_string() };
+    let Some(q) = card.first() else {
+        return text.to_string();
+    };
     let p = prof.cloned().unwrap_or_default();
-    let or = |a: &str, b: &str| if a.is_empty() { b.to_string() } else { a.to_string() };
+    let or = |a: &str, b: &str| {
+        if a.is_empty() {
+            b.to_string()
+        } else {
+            a.to_string()
+        }
+    };
     let mycall = or(&q.station_callsign, &p.station_callsign.to_uppercase());
     let dx = crate::dxcc::lookup(&q.call);
     let me = crate::dxcc::lookup(&mycall);
     let all_rcvd = card.iter().all(|q| ex(q, "QSL_RCVD") == "Y");
     let vars: Vec<(&str, String)> = vec![
         ("{MYCALL}", mycall.clone()),
-        ("{OPERATOR}", or(ex(q, "OPERATOR"), &or(&p.operator.to_uppercase(), &mycall))),
-        ("{MYGRID}", or(&q.my_gridsquare, &p.my_gridsquare.to_uppercase())),
+        (
+            "{OPERATOR}",
+            or(ex(q, "OPERATOR"), &or(&p.operator.to_uppercase(), &mycall)),
+        ),
+        (
+            "{MYGRID}",
+            or(&q.my_gridsquare, &p.my_gridsquare.to_uppercase()),
+        ),
         ("{MYCITY}", or(ex(q, "MY_CITY"), &p.my_city)),
-        ("{MYCOUNTRY}", or(ex(q, "MY_COUNTRY"), &or(&p.my_country, &me.map(|e| e.name.clone()).unwrap_or_default()))),
-        ("{MYCQ}", or(ex(q, "MY_CQ_ZONE"), &me.map(|e| e.cq.clone()).unwrap_or_default())),
+        (
+            "{MYCOUNTRY}",
+            or(
+                ex(q, "MY_COUNTRY"),
+                &or(
+                    &p.my_country,
+                    &me.map(|e| e.name.clone()).unwrap_or_default(),
+                ),
+            ),
+        ),
+        (
+            "{MYCQ}",
+            or(
+                ex(q, "MY_CQ_ZONE"),
+                &me.map(|e| e.cq.clone()).unwrap_or_default(),
+            ),
+        ),
         ("{MYRIG}", or(ex(q, "MY_RIG"), &p.my_rig)),
         ("{MYANT}", or(ex(q, "MY_ANTENNA"), &p.my_antenna)),
-        ("{PWR}", { let w = or(&q.tx_pwr, &p.tx_pwr); if w.is_empty() { w } else { format!("{w} W") } }),
-        ("{MYSOTA}", or(ex(q, "MY_SOTA_REF"), &p.my_sota_ref.to_uppercase())),
-        ("{MYPOTA}", or(ex(q, "MY_POTA_REF"), &p.my_pota_ref.to_uppercase())),
+        ("{PWR}", {
+            let w = or(&q.tx_pwr, &p.tx_pwr);
+            if w.is_empty() {
+                w
+            } else {
+                format!("{w} W")
+            }
+        }),
+        (
+            "{MYSOTA}",
+            or(ex(q, "MY_SOTA_REF"), &p.my_sota_ref.to_uppercase()),
+        ),
+        (
+            "{MYPOTA}",
+            or(ex(q, "MY_POTA_REF"), &p.my_pota_ref.to_uppercase()),
+        ),
         ("{CALL}", q.call.clone()),
         ("{NAME}", q.name.clone()),
         ("{QTH}", q.qth.clone()),
         ("{GRID}", q.gridsquare.clone()),
-        ("{COUNTRY}", or(ex(q, "COUNTRY"), &dx.map(|e| e.name.clone()).unwrap_or_default())),
+        (
+            "{COUNTRY}",
+            or(
+                ex(q, "COUNTRY"),
+                &dx.map(|e| e.name.clone()).unwrap_or_default(),
+            ),
+        ),
         ("{DATE}", date(q)),
         ("{TIME}", q.start.get(11..16).unwrap_or("").to_string()),
         ("{BAND}", q.band.clone()),
-        ("{FREQ}", if q.freq > 0.0 { format!("{:.3}", q.freq) } else { String::new() }),
+        (
+            "{FREQ}",
+            if q.freq > 0.0 {
+                format!("{:.3}", q.freq)
+            } else {
+                String::new()
+            },
+        ),
         ("{MODE}", q.mode.clone()),
         ("{RST}", q.rst_sent.clone()),
         ("{COMMENT}", q.comment.clone()),
-        ("{PSE_TNX}", if all_rcvd { "TNX".into() } else { "PSE".into() }),
+        (
+            "{PSE_TNX}",
+            if all_rcvd { "TNX".into() } else { "PSE".into() },
+        ),
     ];
     let mut s = text.to_string();
     for (k, v) in vars {
@@ -273,10 +415,23 @@ fn text_width(f: &FontRef, px: f32, s: &str) -> f32 {
     w
 }
 
-fn draw_line(img: &mut RgbaImage, f: &FontRef, px: f32, x: f32, top: f32, s: &str, c: [u8; 4], bold: bool) {
+fn draw_line(
+    img: &mut RgbaImage,
+    f: &FontRef,
+    px: f32,
+    x: f32,
+    top: f32,
+    s: &str,
+    c: [u8; 4],
+    bold: bool,
+) {
     let sf = f.as_scaled(PxScale::from(px));
     let base = top + sf.ascent();
-    let offsets: &[f32] = if bold { &[0.0, 0.33, 0.66, 1.0] } else { &[0.0] };
+    let offsets: &[f32] = if bold {
+        &[0.0, 0.33, 0.66, 1.0]
+    } else {
+        &[0.0]
+    };
     let emb = (px * 0.035).max(0.6);
     let mut caret = x;
     let mut prev = None;
@@ -289,7 +444,15 @@ fn draw_line(img: &mut RgbaImage, f: &FontRef, px: f32, x: f32, top: f32, s: &st
             let g = id.with_scale_and_position(px, ab_glyph::point(caret + o * emb, base));
             if let Some(out) = f.outline_glyph(g) {
                 let b = out.px_bounds();
-                out.draw(|gx, gy, cov| blend(img, b.min.x as i32 + gx as i32, b.min.y as i32 + gy as i32, c, cov));
+                out.draw(|gx, gy, cov| {
+                    blend(
+                        img,
+                        b.min.x as i32 + gx as i32,
+                        b.min.y as i32 + gy as i32,
+                        c,
+                        cov,
+                    )
+                });
             }
         }
         caret += sf.h_advance(id);
@@ -299,7 +462,10 @@ fn draw_line(img: &mut RgbaImage, f: &FontRef, px: f32, x: f32, top: f32, s: &st
 
 impl Renderer {
     fn source(&mut self, path: &str) -> Option<&image::DynamicImage> {
-        self.images.entry(path.to_string()).or_insert_with(|| image::open(path).ok()).as_ref()
+        self.images
+            .entry(path.to_string())
+            .or_insert_with(|| image::open(path).ok())
+            .as_ref()
     }
 
     /// Image redimensionnée (mise en cache) ; `cover` : remplit en recadrant
@@ -310,9 +476,11 @@ impl Renderer {
         }
         let src = self.source(path)?.clone();
         let out = if cover {
-            src.resize_to_fill(w, h, image::imageops::FilterType::Triangle).to_rgba8()
+            src.resize_to_fill(w, h, image::imageops::FilterType::Triangle)
+                .to_rgba8()
         } else {
-            src.resize_exact(w, h, image::imageops::FilterType::Triangle).to_rgba8()
+            src.resize_exact(w, h, image::imageops::FilterType::Triangle)
+                .to_rgba8()
         };
         if self.scaled.len() > 24 {
             self.scaled.clear();
@@ -322,18 +490,27 @@ impl Renderer {
     }
 
     pub fn aspect(&mut self, path: &str) -> Option<f32> {
-        self.source(path).map(|i| i.height() as f32 / i.width().max(1) as f32)
+        self.source(path)
+            .map(|i| i.height() as f32 / i.width().max(1) as f32)
     }
 
     /// Rend une carte en `w` pixels de large ; renvoie l'image et le cadre de chaque élément
     /// (les éléments du modèle, puis le tableau en dernier).
-    pub fn render(&mut self, t: &Template, card: &[Qso], prof: Option<&Profile>, w: u32) -> (RgbaImage, Vec<Bx>) {
+    pub fn render(
+        &mut self,
+        t: &Template,
+        card: &[Qso],
+        prof: Option<&Profile>,
+        w: u32,
+    ) -> (RgbaImage, Vec<Bx>) {
         let h = (w as f32 * t.height_mm / t.width_mm).round() as u32;
         let (wf, hf) = (w as f32, h as f32);
         let mut img = RgbaImage::new(w, h);
         for y in 0..h {
             let k = y as f32 / (h.max(2) - 1) as f32;
-            let c: Vec<u8> = (0..3).map(|i| (t.bg_top[i] as f32 * (1.0 - k) + t.bg_bottom[i] as f32 * k) as u8).collect();
+            let c: Vec<u8> = (0..3)
+                .map(|i| (t.bg_top[i] as f32 * (1.0 - k) + t.bg_bottom[i] as f32 * k) as u8)
+                .collect();
             for x in 0..w {
                 img.put_pixel(x, y, Rgba([c[0], c[1], c[2], 255]));
             }
@@ -381,7 +558,16 @@ impl Renderer {
                 let top = y + i as f32 * lh;
                 if it.shadow {
                     let d = (px * 0.05).max(1.0);
-                    draw_line(&mut img, &f, px, x0 + d, top + d, line, [0, 0, 0, 150], it.bold);
+                    draw_line(
+                        &mut img,
+                        &f,
+                        px,
+                        x0 + d,
+                        top + d,
+                        line,
+                        [0, 0, 0, 150],
+                        it.bold,
+                    );
                 }
                 draw_line(&mut img, &f, px, x0, top, line, it.color, it.bold);
                 bx = [bx[0].min(x0), y, bx[2].max(x0 + lw), top + lh];
@@ -400,7 +586,15 @@ impl Renderer {
         let bx = [tx, ty, tx + tw, ty + row * (rows + 1) as f32];
         if tb.visible {
             let f = font(false);
-            let cols: [(&str, f32); 7] = [("Date", 0.17), ("UTC", 0.10), ("MHz", 0.14), ("Bande", 0.11), ("Mode", 0.13), ("RST", 0.10), ("QSL", 0.25)];
+            let cols: [(&str, f32); 7] = [
+                ("Date", 0.17),
+                ("UTC", 0.10),
+                ("MHz", 0.14),
+                ("Bande", 0.11),
+                ("Mode", 0.13),
+                ("RST", 0.10),
+                ("QSL", 0.25),
+            ];
             fill_rect(&mut img, bx, tb.fill);
             fill_rect(&mut img, [bx[0], bx[1], bx[2], bx[1] + row], tb.line);
             let lw = (px * 0.06).max(1.0);
@@ -408,28 +602,66 @@ impl Renderer {
             for (ci, (name, cw)) in cols.iter().enumerate() {
                 let w = cw * tw;
                 let txt_w = text_width(&f, px, name);
-                draw_line(&mut img, &f, px, cx + (w - txt_w) / 2.0, ty + (row - px * 1.2) / 2.0, name, tb.header, true);
+                draw_line(
+                    &mut img,
+                    &f,
+                    px,
+                    cx + (w - txt_w) / 2.0,
+                    ty + (row - px * 1.2) / 2.0,
+                    name,
+                    tb.header,
+                    true,
+                );
                 for (ri, q) in card.iter().take(rows).enumerate() {
                     let v = match ci {
                         0 => date(q),
                         1 => q.start.get(11..16).unwrap_or("").to_string(),
-                        2 => if q.freq > 0.0 { format!("{:.3}", q.freq) } else { String::new() },
+                        2 => {
+                            if q.freq > 0.0 {
+                                format!("{:.3}", q.freq)
+                            } else {
+                                String::new()
+                            }
+                        }
                         3 => q.band.clone(),
                         4 => q.mode.clone(),
                         5 => q.rst_sent.clone(),
-                        _ => if ex(q, "QSL_RCVD") == "Y" { "TNX".into() } else { "PSE".into() },
+                        _ => {
+                            if ex(q, "QSL_RCVD") == "Y" {
+                                "TNX".into()
+                            } else {
+                                "PSE".into()
+                            }
+                        }
                     };
                     let vw = text_width(&f, px, &v);
-                    draw_line(&mut img, &f, px, cx + (w - vw) / 2.0, ty + row * (ri + 1) as f32 + (row - px * 1.2) / 2.0, &v, tb.text, false);
+                    draw_line(
+                        &mut img,
+                        &f,
+                        px,
+                        cx + (w - vw) / 2.0,
+                        ty + row * (ri + 1) as f32 + (row - px * 1.2) / 2.0,
+                        &v,
+                        tb.text,
+                        false,
+                    );
                 }
                 if ci > 0 {
-                    fill_rect(&mut img, [cx - lw / 2.0, bx[1] + row, cx + lw / 2.0, bx[3]], tb.line);
+                    fill_rect(
+                        &mut img,
+                        [cx - lw / 2.0, bx[1] + row, cx + lw / 2.0, bx[3]],
+                        tb.line,
+                    );
                 }
                 cx += w;
             }
             for r in 2..=rows {
                 let y = ty + row * r as f32;
-                fill_rect(&mut img, [bx[0], y - lw / 2.0, bx[2], y + lw / 2.0], tb.line);
+                fill_rect(
+                    &mut img,
+                    [bx[0], y - lw / 2.0, bx[2], y + lw / 2.0],
+                    tb.line,
+                );
             }
             // cadre
             fill_rect(&mut img, [bx[0], bx[1], bx[2], bx[1] + lw], tb.line);
@@ -447,22 +679,47 @@ impl Renderer {
 // ---------------------------------------------------------------------------------------------
 
 fn safe(s: &str) -> String {
-    s.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '-' }).collect()
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect()
 }
 
-pub fn export_png(r: &mut Renderer, t: &Template, cards: &[Vec<Qso>], prof: Option<&Profile>, dir: &Path) -> Result<usize, String> {
+pub fn export_png(
+    r: &mut Renderer,
+    t: &Template,
+    cards: &[Vec<Qso>],
+    prof: Option<&Profile>,
+    dir: &Path,
+) -> Result<usize, String> {
     let (w, _) = t.px();
     for (i, c) in cards.iter().enumerate() {
         let (img, _) = r.render(t, c, prof, w);
         let q = &c[0];
-        let name = format!("QSL_{}_{}_{:03}.png", safe(&q.call), q.start.get(0..10).unwrap_or("").replace('-', ""), i + 1);
+        let name = format!(
+            "QSL_{}_{}_{:03}.png",
+            safe(&q.call),
+            q.start.get(0..10).unwrap_or("").replace('-', ""),
+            i + 1
+        );
         img.save(dir.join(name)).map_err(|e| e.to_string())?;
     }
     Ok(cards.len())
 }
 
 /// PDF A4 portrait, 3 cartes par page, centrées, avec un filet gris pour la découpe.
-pub fn export_pdf(r: &mut Renderer, t: &Template, cards: &[Vec<Qso>], prof: Option<&Profile>, path: &Path) -> Result<usize, String> {
+pub fn export_pdf(
+    r: &mut Renderer,
+    t: &Template,
+    cards: &[Vec<Qso>],
+    prof: Option<&Profile>,
+    path: &Path,
+) -> Result<usize, String> {
     let mm = 72.0 / 25.4;
     let (cw, ch) = (t.width_mm * mm, t.height_mm * mm);
     let (pw, ph) = (595.28_f32, 841.89_f32);
@@ -498,8 +755,16 @@ pub fn export_pdf(r: &mut Renderer, t: &Template, cards: &[Vec<Qso>], prof: Opti
             objs.push(o);
             let id = objs.len();
             xobjs.push_str(&format!("/Im{id} {id} 0 R "));
-            content.push_str(&format!("q {cw:.2} 0 0 {ch:.2} {x:.2} {y:.2} cm /Im{id} Do Q\n"));
-            content.push_str(&format!("q 0.6 G 0.3 w {:.2} {:.2} {:.2} {:.2} re S Q\n", x - 0.5, y - 0.5, cw + 1.0, ch + 1.0));
+            content.push_str(&format!(
+                "q {cw:.2} 0 0 {ch:.2} {x:.2} {y:.2} cm /Im{id} Do Q\n"
+            ));
+            content.push_str(&format!(
+                "q 0.6 G 0.3 w {:.2} {:.2} {:.2} {:.2} re S Q\n",
+                x - 0.5,
+                y - 0.5,
+                cw + 1.0,
+                ch + 1.0
+            ));
             y -= ch + 6.0 * mm;
         }
         let mut cs = format!("<< /Length {} >>\nstream\n", content.len()).into_bytes();
@@ -514,7 +779,11 @@ pub fn export_pdf(r: &mut Renderer, t: &Template, cards: &[Vec<Qso>], prof: Opti
     }
     objs[1] = format!(
         "<< /Type /Pages /Kids [{}] /Count {} >>",
-        page_ids.iter().map(|i| format!("{i} 0 R")).collect::<Vec<_>>().join(" "),
+        page_ids
+            .iter()
+            .map(|i| format!("{i} 0 R"))
+            .collect::<Vec<_>>()
+            .join(" "),
         page_ids.len()
     )
     .into_bytes();
@@ -531,7 +800,13 @@ pub fn export_pdf(r: &mut Renderer, t: &Template, cards: &[Vec<Qso>], prof: Opti
     for off in offsets {
         out.extend_from_slice(format!("{off:010} 00000 n \n").as_bytes());
     }
-    out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
+    out.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            objs.len() + 1
+        )
+        .as_bytes(),
+    );
     std::fs::write(path, out).map_err(|e| e.to_string())?;
     Ok(cards.len())
 }
@@ -597,12 +872,24 @@ impl Designer {
     }
 
     fn load_adif(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("ADIF", &["adi", "adif", "ADI"]).pick_file() else { return };
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("ADIF", &["adi", "adif", "ADI"])
+            .pick_file()
+        else {
+            return;
+        };
         match std::fs::read(&path) {
             Ok(b) => {
                 let text = String::from_utf8_lossy(&b);
-                self.qsos = crate::adif::parse(&text).into_iter().filter_map(crate::adif::record_to_qso).collect();
-                self.from_file = Some(path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
+                self.qsos = crate::adif::parse(&text)
+                    .into_iter()
+                    .filter_map(crate::adif::record_to_qso)
+                    .collect();
+                self.from_file = Some(
+                    path.file_name()
+                        .map(|s| s.to_string_lossy().to_string())
+                        .unwrap_or_default(),
+                );
                 self.card_idx = 0;
                 self.tex_key = None;
                 self.msg = format!("{} QSO lus dans le fichier", self.qsos.len());
@@ -619,7 +906,10 @@ impl Designer {
             self.card_idx = cards.len().saturating_sub(1);
         }
         let demo = vec![demo_qso(prof)];
-        let card: &[Qso] = cards.get(self.card_idx).map(|c| c.as_slice()).unwrap_or(&demo);
+        let card: &[Qso] = cards
+            .get(self.card_idx)
+            .map(|c| c.as_slice())
+            .unwrap_or(&demo);
 
         egui::Window::new("Cartes QSL").open(open).default_size([1180.0, 700.0]).resizable(true).show(ctx, |ui| {
             // --- Source
@@ -767,8 +1057,14 @@ impl Designer {
         theme::section(ui, "Modèle");
         ui.horizontal(|ui| {
             if ui.button("Ouvrir…").clicked() {
-                if let Some(p) = rfd::FileDialog::new().add_filter("Modèle QSL", &["json"]).pick_file() {
-                    match std::fs::read_to_string(&p).ok().and_then(|s| serde_json::from_str(&s).ok()) {
+                if let Some(p) = rfd::FileDialog::new()
+                    .add_filter("Modèle QSL", &["json"])
+                    .pick_file()
+                {
+                    match std::fs::read_to_string(&p)
+                        .ok()
+                        .and_then(|s| serde_json::from_str(&s).ok())
+                    {
                         Some(t) => {
                             self.tpl = t;
                             self.sel = None;
@@ -778,7 +1074,11 @@ impl Designer {
                 }
             }
             if ui.button("Enregistrer sous…").clicked() {
-                if let Some(p) = rfd::FileDialog::new().set_file_name("modele-qsl.json").add_filter("Modèle QSL", &["json"]).save_file() {
+                if let Some(p) = rfd::FileDialog::new()
+                    .set_file_name("modele-qsl.json")
+                    .add_filter("Modèle QSL", &["json"])
+                    .save_file()
+                {
                     self.msg = match self.tpl.save_to(&p) {
                         Ok(_) => format!("Modèle enregistré : {}", p.display()),
                         Err(e) => format!("Erreur : {e}"),
@@ -811,7 +1111,11 @@ impl Designer {
             }
             if !self.tpl.bg_image.is_empty() {
                 ui.label(RichText::new(short(&self.tpl.bg_image)).small());
-                if ui.small_button("✕").on_hover_text("Retirer la photo").clicked() {
+                if ui
+                    .small_button("✕")
+                    .on_hover_text("Retirer la photo")
+                    .clicked()
+                {
                     self.tpl.bg_image.clear();
                 }
             }
@@ -828,7 +1132,11 @@ impl Designer {
         for i in 0..=n {
             let label = if i < n {
                 let it = &self.tpl.items[i];
-                if it.kind == "image" { format!("Image : {}", short(&it.image)) } else { format!("Texte : {}", it.text.lines().next().unwrap_or("")) }
+                if it.kind == "image" {
+                    format!("Image : {}", short(&it.image))
+                } else {
+                    format!("Texte : {}", it.text.lines().next().unwrap_or(""))
+                }
             } else {
                 "Tableau des QSO".to_string()
             };
@@ -843,7 +1151,14 @@ impl Designer {
             }
             if ui.button("+ Image / logo…").clicked() {
                 if let Some(p) = pick_image() {
-                    self.tpl.items.push(Item { kind: "image".into(), image: p, x: 0.75, y: 0.3, size: 0.2, ..Default::default() });
+                    self.tpl.items.push(Item {
+                        kind: "image".into(),
+                        image: p,
+                        x: 0.75,
+                        y: 0.3,
+                        size: 0.2,
+                        ..Default::default()
+                    });
                     self.sel = Some(self.tpl.items.len() - 1);
                 }
             }
@@ -869,7 +1184,11 @@ impl Designer {
                         });
                     } else {
                         ui.label("Texte (les champs entre accolades sont remplacés) :");
-                        ui.add(egui::TextEdit::multiline(&mut it.text).desired_rows(2).desired_width(f32::INFINITY));
+                        ui.add(
+                            egui::TextEdit::multiline(&mut it.text)
+                                .desired_rows(2)
+                                .desired_width(f32::INFINITY),
+                        );
                         ui.horizontal(|ui| {
                             ui.label("Taille");
                             ui.add(egui::Slider::new(&mut it.size, 0.02..=0.4));
@@ -889,13 +1208,26 @@ impl Designer {
                     });
                     ui.horizontal(|ui| {
                         ui.label("X");
-                        ui.add(egui::DragValue::new(&mut it.x).speed(0.002).range(-0.2..=1.2).fixed_decimals(3));
+                        ui.add(
+                            egui::DragValue::new(&mut it.x)
+                                .speed(0.002)
+                                .range(-0.2..=1.2)
+                                .fixed_decimals(3),
+                        );
                         ui.label("Y");
-                        ui.add(egui::DragValue::new(&mut it.y).speed(0.002).range(-0.2..=1.2).fixed_decimals(3));
+                        ui.add(
+                            egui::DragValue::new(&mut it.y)
+                                .speed(0.002)
+                                .range(-0.2..=1.2)
+                                .fixed_decimals(3),
+                        );
                         if ui.button("Au premier plan").clicked() {
                             up = true;
                         }
-                        if ui.button(RichText::new("Supprimer").color(theme::RED)).clicked() {
+                        if ui
+                            .button(RichText::new("Supprimer").color(theme::RED))
+                            .clicked()
+                        {
                             delete = true;
                         }
                     });
@@ -909,7 +1241,12 @@ impl Designer {
                     self.sel = Some(self.tpl.items.len() - 1);
                 }
                 ui.add_space(4.0);
-                ui.label(RichText::new(PLACEHOLDERS).small().monospace().color(theme::MUTED));
+                ui.label(
+                    RichText::new(PLACEHOLDERS)
+                        .small()
+                        .monospace()
+                        .color(theme::MUTED),
+                );
             }
             Some(_) => {
                 let t = &mut self.tpl.table;
@@ -936,14 +1273,20 @@ impl Designer {
                 });
             }
             None => {
-                ui.label(RichText::new("Choisissez un élément dans la liste ou sur l'aperçu.").color(theme::MUTED));
+                ui.label(
+                    RichText::new("Choisissez un élément dans la liste ou sur l'aperçu.")
+                        .color(theme::MUTED),
+                );
             }
         }
     }
 }
 
 fn short(p: &str) -> String {
-    Path::new(p).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| p.to_string())
+    Path::new(p)
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| p.to_string())
 }
 
 fn pick_image() -> Option<String> {
@@ -984,7 +1327,10 @@ mod tests {
     #[test]
     fn render_and_export() {
         let mut qs = vec![];
-        for (i, c) in ["F5AAA", "F5AAA", "DL1ABC", "F5AAA", "F5AAA"].iter().enumerate() {
+        for (i, c) in ["F5AAA", "F5AAA", "DL1ABC", "F5AAA", "F5AAA"]
+            .iter()
+            .enumerate()
+        {
             qs.push(Qso {
                 uuid: format!("u{i}"),
                 call: c.to_string(),
@@ -1000,7 +1346,10 @@ mod tests {
         let c = cards(&qs, 3);
         assert_eq!(c.len(), 3); // DL1ABC, F5AAA x3, F5AAA x1
         let t = Template::default();
-        assert_eq!(fill("{MYCALL} → {CALL} {PSE_TNX}", &c[0], None), "F4JCF → DL1ABC PSE");
+        assert_eq!(
+            fill("{MYCALL} → {CALL} {PSE_TNX}", &c[0], None),
+            "F4JCF → DL1ABC PSE"
+        );
         let mut r = Renderer::default();
         let (img, boxes) = r.render(&t, &c[1], None, 700);
         assert_eq!(img.width(), 700);

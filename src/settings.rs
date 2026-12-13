@@ -47,9 +47,12 @@ pub struct Settings {
 
     /// Opération (activation) en cours sur ce PC (uuid), vide : trafic courant
     pub active_op: String,
-    pub show_ops: bool,
+    /// liste latérale des opérations (masquée par défaut, les opérations se choisissent dans le menu Opération)
+    pub show_ops_list: bool,
     /// Clé API personnelle PARC (parc-community.com)
     pub parc_key: String,
+    /// DX cluster (hôte:port)
+    pub dx_cluster: String,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -94,7 +97,11 @@ impl Default for Settings {
             rig_enabled: false,
             rig_backend: "none".into(),
             cat_model: "ic7300".into(),
-            cat_port: if cfg!(windows) { "COM3".into() } else { "/dev/ttyUSB0".into() },
+            cat_port: if cfg!(windows) {
+                "COM3".into()
+            } else {
+                "/dev/ttyUSB0".into()
+            },
             cat_baud: 19200,
             cat_civ: 0x94,
             cat_lines_auto: true,
@@ -103,8 +110,9 @@ impl Default for Settings {
             cat_power_off: false,
             cat_rts: false,
             active_op: String::new(),
-            show_ops: true,
+            show_ops_list: false,
             parc_key: String::new(),
+            dx_cluster: "dxc.ve7cc.net:23".into(),
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],
@@ -128,7 +136,11 @@ pub fn hostname() -> String {
     std::env::var("COMPUTERNAME")
         .or_else(|_| std::env::var("HOSTNAME"))
         .ok()
-        .or_else(|| std::fs::read_to_string("/etc/hostname").ok().map(|s| s.trim().to_string()))
+        .or_else(|| {
+            std::fs::read_to_string("/etc/hostname")
+                .ok()
+                .map(|s| s.trim().to_string())
+        })
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "PC".into())
 }

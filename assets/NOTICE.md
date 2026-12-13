@@ -5,4 +5,3 @@
 - `Inter.ttf` (Rasmus Andersson) et `JetBrainsMono.ttf` (JetBrains) — SIL Open Font License 1.1 (voir `OFL-fonts.txt`).
 
 Régénérer `dxcc.tsv` et `flags.png` : `python3 tools/gen_dxcc.py /tmp/travail` (nécessite rsvg-convert et ImageMagick).
-- `side.jpg` : visuel de JCF Portable (F4JCF, GPL-3.0), réduits.

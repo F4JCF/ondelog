@@ -34,7 +34,9 @@ fn mac(key: &str, data: &str) -> String {
 }
 
 fn verify(key: &str, data: &str, given: &str) -> bool {
-    let Ok(bytes) = hex::decode(given) else { return false };
+    let Ok(bytes) = hex::decode(given) else {
+        return false;
+    };
     let mut m = HmacSha256::new_from_slice(key.as_bytes()).unwrap();
     m.update(data.as_bytes());
     m.verify_slice(&bytes).is_ok()
@@ -63,7 +65,10 @@ impl Conn {
         s.set_read_timeout(Some(Duration::from_secs(60)))?;
         s.set_write_timeout(Some(Duration::from_secs(60)))?;
         s.set_nodelay(true)?;
-        Ok(Conn { reader: BufReader::new(s.try_clone()?), writer: s })
+        Ok(Conn {
+            reader: BufReader::new(s.try_clone()?),
+            writer: s,
+        })
     }
     fn send(&mut self, v: &Value) -> std::io::Result<()> {
         let mut t = serde_json::to_vec(v)?;
@@ -100,7 +105,9 @@ pub fn start(shared: Arc<Shared>) {
                     std::thread::spawn(move || {
                         let peer = stream.peer_addr().ok();
                         if let Err(e) = serve(&sh, stream) {
-                            sh.status(|st| st.sync_msg = format!("Synchro refusée/échouée ({peer:?}) : {e}"));
+                            sh.status(|st| {
+                                st.sync_msg = format!("Synchro refusée/échouée ({peer:?}) : {e}")
+                            });
                         }
                     });
                 }
@@ -130,7 +137,10 @@ fn broadcast_addrs(port: u16) -> Vec<SocketAddr> {
                 } else {
                     let ip = u32::from(a.ip);
                     let mask = u32::from(a.netmask);
-                    v.push(SocketAddr::new(IpAddr::V4(Ipv4Addr::from(ip | !mask)), port));
+                    v.push(SocketAddr::new(
+                        IpAddr::V4(Ipv4Addr::from(ip | !mask)),
+                        port,
+                    ));
                 }
             }
         }
@@ -172,8 +182,11 @@ fn discovery(sh: Arc<Shared>, port: u16) {
             if !active {
                 continue;
             }
-            let Ok(a) = serde_json::from_slice::<Announce>(&buf[..n]) else { continue };
-            if a.app != "ondelog" || a.device == cfg.device_id || a.group != group_id(&cfg.sync_key) {
+            let Ok(a) = serde_json::from_slice::<Announce>(&buf[..n]) else {
+                continue;
+            };
+            if a.app != "ondelog" || a.device == cfg.device_id || a.group != group_id(&cfg.sync_key)
+            {
                 continue;
             }
             let addr = SocketAddr::new(from.ip(), a.port);
@@ -201,14 +214,19 @@ fn scheduler(sh: Arc<Shared>) {
             sh.status.lock().unwrap().peers.clear();
             continue;
         }
-        let force = sh.sync_now.swap(false, Ordering::SeqCst) | sh.local_change.swap(false, Ordering::SeqCst);
+        let force = sh.sync_now.swap(false, Ordering::SeqCst)
+            | sh.local_change.swap(false, Ordering::SeqCst);
         let due: Vec<(String, SocketAddr, String)> = {
             let mut st = sh.status.lock().unwrap();
-            st.peers.retain(|_, p| p.last_seen.elapsed() < Duration::from_secs(30));
+            st.peers
+                .retain(|_, p| p.last_seen.elapsed() < Duration::from_secs(30));
             st.peers
                 .iter()
                 .filter(|(_, p)| {
-                    force || p.last_sync.map_or(true, |t| t.elapsed() > Duration::from_secs(cfg.sync_interval_s.max(10)))
+                    force
+                        || p.last_sync.map_or(true, |t| {
+                            t.elapsed() > Duration::from_secs(cfg.sync_interval_s.max(10))
+                        })
                 })
                 .map(|(id, p)| (id.clone(), p.addr, p.name.clone()))
                 .collect()
@@ -217,7 +235,9 @@ fn scheduler(sh: Arc<Shared>) {
             let res = sync_with(&sh, addr);
             let now = chrono::Local::now().format("%H:%M:%S");
             let msg = match &res {
-                Ok((rx, tx)) => format!("Synchro avec {name} à {now} : {rx} reçu(s), {tx} envoyé(s)"),
+                Ok((rx, tx)) => {
+                    format!("Synchro avec {name} à {now} : {rx} reçu(s), {tx} envoyé(s)")
+                }
                 Err(e) => format!("Synchro avec {name} échouée à {now} : {e}"),
             };
             sh.status(|st| {
@@ -236,12 +256,14 @@ fn open_db(sh: &Shared) -> Result<Db, String> {
 }
 
 fn apply_incoming(sh: &Shared, db: &mut Db, v: &Value) -> Result<usize, String> {
-    let rows: Vec<Qso> = serde_json::from_value(v.get("rows").cloned().unwrap_or(json!([]))).map_err(|e| e.to_string())?;
+    let rows: Vec<Qso> = serde_json::from_value(v.get("rows").cloned().unwrap_or(json!([])))
+        .map_err(|e| e.to_string())?;
     let profiles: Vec<Profile> =
         serde_json::from_value(v.get("profiles").cloned().unwrap_or(json!([]))).unwrap_or_default();
     let n = db.merge_many(&rows).map_err(|e| e.to_string())?;
     let ops: Vec<crate::db::Operation> =
-        serde_json::from_value(v.get("operations").cloned().unwrap_or(json!([]))).unwrap_or_default();
+        serde_json::from_value(v.get("operations").cloned().unwrap_or(json!([])))
+            .unwrap_or_default();
     let p = db.merge_profiles(&profiles) + db.merge_operations(&ops);
     if n > 0 || p > 0 {
         sh.notify_data();
@@ -253,18 +275,22 @@ fn apply_incoming(sh: &Shared, db: &mut Db, v: &Value) -> Result<usize, String> 
 fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
     let cfg = sh.settings();
     let key = cfg.sync_key.clone();
-    let stream = TcpStream::connect_timeout(&addr, Duration::from_secs(4)).map_err(|e| e.to_string())?;
+    let stream =
+        TcpStream::connect_timeout(&addr, Duration::from_secs(4)).map_err(|e| e.to_string())?;
     let mut c = Conn::new(stream).map_err(|e| e.to_string())?;
     let n1 = nonce();
-    c.send(&json!({"t":"hello","device":cfg.device_id,"name":cfg.device_name,"nonce":n1})).map_err(|e| e.to_string())?;
+    c.send(&json!({"t":"hello","device":cfg.device_id,"name":cfg.device_name,"nonce":n1}))
+        .map_err(|e| e.to_string())?;
     let h = c.recv()?;
     let (sdev, sname, n2) = (s(&h, "device"), s(&h, "name"), s(&h, "nonce"));
     if !verify(&key, &format!("S|{n1}|{n2}|{sdev}"), &s(&h, "mac")) {
         return Err("clé de synchro différente sur l'autre PC".into());
     }
-    c.send(&json!({"t":"auth","mac":mac(&key, &format!("C|{n1}|{n2}|{}", cfg.device_id))})).map_err(|e| e.to_string())?;
+    c.send(&json!({"t":"auth","mac":mac(&key, &format!("C|{n1}|{n2}|{}", cfg.device_id))}))
+        .map_err(|e| e.to_string())?;
     let mut db = open_db(sh)?;
-    c.send(&json!({"t":"req","since":db.peer_last_seq(&sdev)})).map_err(|e| e.to_string())?;
+    c.send(&json!({"t":"req","since":db.peer_last_seq(&sdev)}))
+        .map_err(|e| e.to_string())?;
     let r = c.recv()?;
     if s(&r, "t") != "rows" {
         return Err(s(&r, "error"));
@@ -278,7 +304,16 @@ fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
     let received: std::collections::HashSet<(String, i64)> = r
         .get("rows")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().map(|q| (s(q, "uuid"), q.get("updated_at").and_then(|v| v.as_i64()).unwrap_or(0))).collect())
+        .map(|a| {
+            a.iter()
+                .map(|q| {
+                    (
+                        s(q, "uuid"),
+                        q.get("updated_at").and_then(|v| v.as_i64()).unwrap_or(0),
+                    )
+                })
+                .collect()
+        })
         .unwrap_or_default();
     let mine: Vec<Qso> = db
         .changed_since(they_have)
@@ -305,9 +340,11 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
     let h = c.recv()?;
     let (cdev, cname, n1) = (s(&h, "device"), s(&h, "name"), s(&h, "nonce"));
     let n2 = nonce();
-    c.send(&json!({"t":"hello","device":cfg.device_id,"name":cfg.device_name,"nonce":n2,
-        "mac":mac(&key, &format!("S|{n1}|{n2}|{}", cfg.device_id))}))
-        .map_err(|e| e.to_string())?;
+    c.send(
+        &json!({"t":"hello","device":cfg.device_id,"name":cfg.device_name,"nonce":n2,
+        "mac":mac(&key, &format!("S|{n1}|{n2}|{}", cfg.device_id))}),
+    )
+    .map_err(|e| e.to_string())?;
     let a = c.recv()?;
     if !verify(&key, &format!("C|{n1}|{n2}|{cdev}"), &s(&a, "mac")) {
         return Err("authentification refusée".into());
@@ -321,10 +358,19 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let r = c.recv()?;
     let rx = apply_incoming(sh, &mut db, &r)?;
-    db.set_peer(&cdev, &cname, r.get("max_seq").and_then(|x| x.as_i64()).unwrap_or(0));
+    db.set_peer(
+        &cdev,
+        &cname,
+        r.get("max_seq").and_then(|x| x.as_i64()).unwrap_or(0),
+    );
     c.send(&json!({"t":"ok"})).map_err(|e| e.to_string())?;
     let now = chrono::Local::now().format("%H:%M:%S");
-    sh.status(|st| st.sync_msg = format!("Synchro demandée par {cname} à {now} : {rx} reçu(s), {} envoyé(s)", rows.len()));
+    sh.status(|st| {
+        st.sync_msg = format!(
+            "Synchro demandée par {cname} à {now} : {rx} reçu(s), {} envoyé(s)",
+            rows.len()
+        )
+    });
     Ok(())
 }
 
@@ -352,7 +398,13 @@ mod tests {
     }
 
     fn qso(call: &str) -> Qso {
-        Qso { call: call.into(), start: "2026-12-12 20:00:00".into(), band: "20m".into(), mode: "SSB".into(), ..Default::default() }
+        Qso {
+            call: call.into(),
+            start: "2026-12-12 20:00:00".into(),
+            band: "20m".into(),
+            mode: "SSB".into(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -378,7 +430,11 @@ mod tests {
         da.save_local(&mut q1, &ida).unwrap();
         let mut q2 = qso("DL1BBB");
         db.save_local(&mut q2, &idb).unwrap();
-        let mut p = Profile { name: "Portable".into(), station_callsign: "F4JCF/P".into(), ..Default::default() };
+        let mut p = Profile {
+            name: "Portable".into(),
+            station_callsign: "F4JCF/P".into(),
+            ..Default::default()
+        };
         da.save_profile(&mut p);
 
         // 1re synchro : chacun reçoit le QSO de l'autre + le profil

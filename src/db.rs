@@ -45,11 +45,22 @@ pub struct Profile {
     pub my_rig: String,
     pub my_antenna: String,
     pub tx_pwr: String,
+    /// Région IARU (1, 2 ou 3) ; 0 = pas encore choisie (déduite de l'indicatif et du locator)
+    pub region: u8,
     pub updated_at: i64,
     pub deleted: bool,
 }
 
 impl Profile {
+    /// Région IARU effective du profil
+    pub fn iaru_region(&self) -> u8 {
+        if (1..=3).contains(&self.region) {
+            self.region
+        } else {
+            crate::bandplan::guess_region(&self.station_callsign, &self.my_gridsquare)
+        }
+    }
+
     /// Recopie les informations du profil dans un QSO
     pub fn apply(&self, q: &mut Qso) {
         q.station_callsign = self.station_callsign.to_uppercase();
@@ -106,7 +117,8 @@ impl Operation {
             q.my_gridsquare = self.my_gridsquare.to_uppercase();
         }
         if !self.operator.is_empty() {
-            q.extra.insert("OPERATOR".into(), self.operator.to_uppercase());
+            q.extra
+                .insert("OPERATOR".into(), self.operator.to_uppercase());
         }
         for k in crate::refs::MY_KEYS {
             q.extra.remove(*k);
@@ -130,7 +142,8 @@ pub struct Db {
     pub conn: Connection,
 }
 
-const COLS: &str = "uuid, call, start, freq, band, mode, rst_sent, rst_rcvd, name, qth, gridsquare, comment, \
+const COLS: &str =
+    "uuid, call, start, freq, band, mode, rst_sent, rst_rcvd, name, qth, gridsquare, comment, \
      station_callsign, my_gridsquare, tx_pwr, extra, updated_at, updated_by, deleted";
 
 fn row_to_qso(r: &rusqlite::Row) -> rusqlite::Result<Qso> {
@@ -219,14 +232,17 @@ impl Db {
             .flatten()
     }
     pub fn meta_set(&self, k: &str, v: &str) {
-        let _ = self
-            .conn
-            .execute("INSERT INTO meta(k,v) VALUES(?1,?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v", params![k, v]);
+        let _ = self.conn.execute(
+            "INSERT INTO meta(k,v) VALUES(?1,?2) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+            params![k, v],
+        );
     }
 
     /// Numéro de séquence local, incrémenté à chaque modification (sert à la synchro incrémentale)
     fn next_seq(&self) -> rusqlite::Result<i64> {
-        let cur: i64 = self.conn.query_row("SELECT COALESCE(MAX(seq),0) FROM qso", [], |r| r.get(0))?;
+        let cur: i64 = self
+            .conn
+            .query_row("SELECT COALESCE(MAX(seq),0) FROM qso", [], |r| r.get(0))?;
         Ok(cur + 1)
     }
     pub fn max_seq(&self) -> i64 {
@@ -261,7 +277,11 @@ impl Db {
 
     pub fn get(&self, uuid: &str) -> Option<Qso> {
         self.conn
-            .query_row(&format!("SELECT {COLS} FROM qso WHERE uuid=?1"), [uuid], row_to_qso)
+            .query_row(
+                &format!("SELECT {COLS} FROM qso WHERE uuid=?1"),
+                [uuid],
+                row_to_qso,
+            )
             .optional()
             .ok()
             .flatten()
@@ -282,7 +302,9 @@ impl Db {
 
     pub fn merge_many(&mut self, qs: &[Qso]) -> rusqlite::Result<usize> {
         let tx = self.conn.transaction()?;
-        let db = Db { conn: unsafe_borrow(&tx) };
+        let db = Db {
+            conn: unsafe_borrow(&tx),
+        };
         let mut n = 0;
         for q in qs {
             if db.merge(q)? {
@@ -295,10 +317,9 @@ impl Db {
     }
 
     pub fn all_active(&self) -> Vec<Qso> {
-        let mut st = match self
-            .conn
-            .prepare(&format!("SELECT {COLS} FROM qso WHERE deleted=0 ORDER BY start DESC"))
-        {
+        let mut st = match self.conn.prepare(&format!(
+            "SELECT {COLS} FROM qso WHERE deleted=0 ORDER BY start DESC"
+        )) {
             Ok(s) => s,
             Err(_) => return vec![],
         };
@@ -322,7 +343,11 @@ impl Db {
 
     pub fn peer_last_seq(&self, device: &str) -> i64 {
         self.conn
-            .query_row("SELECT last_seq FROM peers WHERE device_id=?1", [device], |r| r.get(0))
+            .query_row(
+                "SELECT last_seq FROM peers WHERE device_id=?1",
+                [device],
+                |r| r.get(0),
+            )
             .unwrap_or(0)
     }
     pub fn set_peer(&self, device: &str, name: &str, last_seq: i64) {
@@ -356,7 +381,11 @@ impl Db {
     fn write_profile(&self, p: &Profile) {
         let _ = self.conn.execute(
             "INSERT OR REPLACE INTO profiles(name,data,updated_at) VALUES(?1,?2,?3)",
-            params![p.name, serde_json::to_string(p).unwrap_or_default(), p.updated_at],
+            params![
+                p.name,
+                serde_json::to_string(p).unwrap_or_default(),
+                p.updated_at
+            ],
         );
     }
 
@@ -403,7 +432,11 @@ impl Db {
     fn write_operation(&self, o: &Operation) {
         let _ = self.conn.execute(
             "INSERT OR REPLACE INTO operations(uuid,data,updated_at) VALUES(?1,?2,?3)",
-            params![o.uuid, serde_json::to_string(o).unwrap_or_default(), o.updated_at],
+            params![
+                o.uuid,
+                serde_json::to_string(o).unwrap_or_default(),
+                o.updated_at
+            ],
         );
     }
 

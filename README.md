@@ -80,11 +80,22 @@ Installer Hamlib (`sudo apt install libhamlib-utils` sous Mint, ou l'archive Win
 
 Une opération regroupe les QSO d'une activation (POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS, WCA).
 Menu Opération › Nouvelle opération : programme, référence(s), indicatif (/P), locator, puissance. Tant qu'elle est active,
-chaque QSO enregistré reçoit les champs ADIF de l'activation ; le panneau de gauche montre le compteur de validation.
+chaque QSO enregistré reçoit les champs ADIF de l'activation ; le bandeau du haut montre le compteur de validation.
+Opération › Choisir l'opération active passe d'une opération à l'autre.
 Le champ « Réf. P2P » de la saisie note la référence de la station contactée.
 
 Données hors ligne : les listes POTA, WWFF, SOTA, GMA, WWBOTA et PARC se téléchargent à la maison et servent sans réseau.
 Pour les programmes sans liste publique, importez un CSV, ou en ligne de commande : `ondelog --import-refs DFCF chateaux.csv`.
+
+## Spots et DX cluster
+
+Affichage › Spots : activateurs POTA, WWFF, SOTA et WWBOTA en cours, et DX cluster telnet (nœud au choix, connexion avec
+l'indicatif du profil, envoi de spots). Un clic sur un spot place le poste sur la fréquence et le mode, et prépare la saisie.
+
+## Région IARU
+
+Chaque profil de station porte sa région IARU (1, 2 ou 3), demandée à la première utilisation et proposée d'après l'indicatif
+et le locator. Elle règle les bandes et leurs limites, le plan de bandes affiché, les fréquences de QSY et l'alerte « hors bande ».
 
 ## Cartes QSL personnalisées
 

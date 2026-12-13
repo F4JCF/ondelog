@@ -27,7 +27,9 @@ fn tag(xml: &str, t: &str) -> String {
     xml.find(&open)
         .and_then(|i| {
             let s = i + open.len();
-            xml[s..].find(&close).map(|j| xml[s..s + j].trim().to_string())
+            xml[s..]
+                .find(&close)
+                .map(|j| xml[s..s + j].trim().to_string())
         })
         .unwrap_or_default()
 }
@@ -59,7 +61,9 @@ pub fn parse(xml: &str) -> Option<Solar> {
         rest = &rest[i + 6..];
         let Some(gt) = rest.find('>') else { break };
         let head = &rest[..gt];
-        let Some(end) = rest[gt..].find("</band>") else { break };
+        let Some(end) = rest[gt..].find("</band>") else {
+            break;
+        };
         let val = rest[gt + 1..gt + end].trim().to_string();
         if let (Some(n), Some(t)) = (attr(head, "name"), attr(head, "time")) {
             s.bands.insert((n, t), val);
@@ -76,12 +80,23 @@ fn cache_path() -> std::path::PathBuf {
 /// Rafraîchit toutes les 30 minutes ; la dernière réponse est gardée sur disque pour un démarrage hors ligne.
 pub fn start(sh: Arc<Shared>) {
     std::thread::spawn(move || {
-        if let Some(s) = std::fs::read_to_string(cache_path()).ok().and_then(|x| parse(&x)) {
+        if let Some(s) = std::fs::read_to_string(cache_path())
+            .ok()
+            .and_then(|x| parse(&x))
+        {
             sh.status(|st| st.solar = Some(s));
         }
-        let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(15)).user_agent(crate::lookup::AGENT).build();
+        let agent = ureq::AgentBuilder::new()
+            .timeout(Duration::from_secs(15))
+            .user_agent(crate::lookup::AGENT)
+            .build();
         loop {
-            match agent.get(URL).call().map_err(|e| e.to_string()).and_then(|r| r.into_string().map_err(|e| e.to_string())) {
+            match agent
+                .get(URL)
+                .call()
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.into_string().map_err(|e| e.to_string()))
+            {
                 Ok(body) => match parse(&body) {
                     Some(s) => {
                         let _ = std::fs::write(cache_path(), &body);
@@ -94,7 +109,11 @@ pub fn start(sh: Arc<Shared>) {
                 },
                 Err(e) => sh.status(|st| st.solar_msg = format!("hamqsl.com inaccessible : {e}")),
             }
-            let wait = if sh.status.lock().unwrap().solar_msg.is_empty() { 30 * 60 } else { 5 * 60 };
+            let wait = if sh.status.lock().unwrap().solar_msg.is_empty() {
+                30 * 60
+            } else {
+                5 * 60
+            };
             std::thread::sleep(Duration::from_secs(wait));
         }
     });
@@ -107,7 +126,11 @@ pub fn grid_to_latlon(g: &str) -> Option<(f64, f64)> {
         return None;
     }
     let a = |c: char, base: char| (c as i32 - base as i32) as f64;
-    if !('A'..='R').contains(&g[0]) || !('A'..='R').contains(&g[1]) || !g[2].is_ascii_digit() || !g[3].is_ascii_digit() {
+    if !('A'..='R').contains(&g[0])
+        || !('A'..='R').contains(&g[1])
+        || !g[2].is_ascii_digit()
+        || !g[3].is_ascii_digit()
+    {
         return None;
     }
     let mut lon = a(g[0], 'A') * 20.0 - 180.0 + a(g[2], '0') * 2.0;
@@ -128,13 +151,21 @@ pub fn sun_elevation(lat: f64, lon: f64, t: chrono::DateTime<chrono::Utc>) -> f6
     let doy = t.ordinal() as f64;
     let hours = t.hour() as f64 + t.minute() as f64 / 60.0;
     let g = 2.0 * std::f64::consts::PI / 365.0 * (doy - 1.0 + (hours - 12.0) / 24.0);
-    let decl = 0.006918 - 0.399912 * g.cos() + 0.070257 * g.sin() - 0.006758 * (2.0 * g).cos() + 0.000907 * (2.0 * g).sin()
-        - 0.002697 * (3.0 * g).cos() + 0.00148 * (3.0 * g).sin();
-    let eqt = 229.18 * (0.000075 + 0.001868 * g.cos() - 0.032077 * g.sin() - 0.014615 * (2.0 * g).cos() - 0.040849 * (2.0 * g).sin());
+    let decl = 0.006918 - 0.399912 * g.cos() + 0.070257 * g.sin() - 0.006758 * (2.0 * g).cos()
+        + 0.000907 * (2.0 * g).sin()
+        - 0.002697 * (3.0 * g).cos()
+        + 0.00148 * (3.0 * g).sin();
+    let eqt = 229.18
+        * (0.000075 + 0.001868 * g.cos()
+            - 0.032077 * g.sin()
+            - 0.014615 * (2.0 * g).cos()
+            - 0.040849 * (2.0 * g).sin());
     let tst = hours * 60.0 + eqt + 4.0 * lon;
     let ha = (tst / 4.0 - 180.0).to_radians();
     let la = lat.to_radians();
-    (la.sin() * decl.sin() + la.cos() * decl.cos() * ha.cos()).asin().to_degrees()
+    (la.sin() * decl.sin() + la.cos() * decl.cos() * ha.cos())
+        .asin()
+        .to_degrees()
 }
 
 /// Jour au locator donné ; sans locator, de 7 h à 19 h heure locale.
@@ -159,14 +190,39 @@ mod tests {
 <calculatedconditions><band name="80m-40m" time="day">Fair</band><band name="30m-20m" time="day">Good</band>
 <band name="80m-40m" time="night">Good</band></calculatedconditions></solardata></solar>"#;
         let s = parse(xml).unwrap();
-        assert_eq!((s.sfi.as_str(), s.a.as_str(), s.k.as_str(), s.sn.as_str()), ("106", "8", "1", "53"));
-        assert_eq!(s.bands[&("80m-40m".to_string(), "night".to_string())], "Good");
+        assert_eq!(
+            (s.sfi.as_str(), s.a.as_str(), s.k.as_str(), s.sn.as_str()),
+            ("106", "8", "1", "53")
+        );
+        assert_eq!(
+            s.bands[&("80m-40m".to_string(), "night".to_string())],
+            "Good"
+        );
         assert_eq!(s.bands.len(), 3);
         let (la, lo) = grid_to_latlon("JN33mo").unwrap();
-        assert!((la - 43.6).abs() < 0.1 && (lo - 7.04).abs() < 0.1, "{la} {lo}");
+        assert!(
+            (la - 43.6).abs() < 0.1 && (lo - 7.04).abs() < 0.1,
+            "{la} {lo}"
+        );
         use chrono::TimeZone;
         // Nice, midi UTC en décembre : jour ; 22 h UTC : nuit
-        assert!(sun_elevation(la, lo, chrono::Utc.with_ymd_and_hms(2026, 12, 12, 12, 0, 0).unwrap()) > 15.0);
-        assert!(sun_elevation(la, lo, chrono::Utc.with_ymd_and_hms(2026, 12, 12, 22, 0, 0).unwrap()) < -20.0);
+        assert!(
+            sun_elevation(
+                la,
+                lo,
+                chrono::Utc
+                    .with_ymd_and_hms(2026, 12, 12, 12, 0, 0)
+                    .unwrap()
+            ) > 15.0
+        );
+        assert!(
+            sun_elevation(
+                la,
+                lo,
+                chrono::Utc
+                    .with_ymd_and_hms(2026, 12, 12, 22, 0, 0)
+                    .unwrap()
+            ) < -20.0
+        );
     }
 }

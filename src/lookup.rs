@@ -20,7 +20,9 @@ pub struct Info {
 
 impl Info {
     pub fn full_name(&self) -> String {
-        format!("{} {}", self.first_name.trim(), self.last_name.trim()).trim().to_string()
+        format!("{} {}", self.first_name.trim(), self.last_name.trim())
+            .trim()
+            .to_string()
     }
 }
 
@@ -91,7 +93,9 @@ pub fn parse_hamqth(xml: &str, call: &str) -> Result<Info, String> {
             call: call.into(),
             first_name: first,
             last_name: last,
-            qth: tag(xml, "qth").or_else(|| tag(xml, "adr_city")).unwrap_or_default(),
+            qth: tag(xml, "qth")
+                .or_else(|| tag(xml, "adr_city"))
+                .unwrap_or_default(),
             grid: tag(xml, "grid").unwrap_or_default().to_uppercase(),
             country: tag(xml, "country").unwrap_or_default(),
             dxcc: tag(xml, "adif").unwrap_or_default(),
@@ -116,7 +120,9 @@ pub fn parse_qrzcq(xml: &str, call: &str) -> Result<Info, String> {
             call: call.into(),
             first_name: first,
             last_name: last,
-            qth: tag(xml, "qth").or_else(|| tag(xml, "city")).unwrap_or_default(),
+            qth: tag(xml, "qth")
+                .or_else(|| tag(xml, "city"))
+                .unwrap_or_default(),
             grid: tag(xml, "locator").unwrap_or_default().to_uppercase(),
             country: tag(xml, "country").unwrap_or_default(),
             dxcc: tag(xml, "dxcc").unwrap_or_default(),
@@ -149,7 +155,13 @@ fn is_session_error(e: &str) -> bool {
     l.contains("session") || l.contains("timeout") || l.contains("expired")
 }
 
-fn one(agent: &ureq::Agent, s: &mut Sessions, cfg: &Settings, provider: &str, call: &str) -> Result<Info, String> {
+fn one(
+    agent: &ureq::Agent,
+    s: &mut Sessions,
+    cfg: &Settings,
+    provider: &str,
+    call: &str,
+) -> Result<Info, String> {
     let c = enc(call);
     for attempt in 0..2 {
         let res = match provider {
@@ -159,9 +171,17 @@ fn one(agent: &ureq::Agent, s: &mut Sessions, cfg: &Settings, provider: &str, ca
                 }
                 if s.qrz.is_none() {
                     let x = get(agent, &format!("https://xmldata.qrz.com/xml/current/?username={};password={};agent={AGENT}", enc(&cfg.qrz_user), enc(&cfg.qrz_password)))?;
-                    s.qrz = Some(tag(&x, "Key").ok_or_else(|| tag(&x, "Error").unwrap_or_else(|| "connexion refusée".into()))?);
+                    s.qrz = Some(tag(&x, "Key").ok_or_else(|| {
+                        tag(&x, "Error").unwrap_or_else(|| "connexion refusée".into())
+                    })?);
                 }
-                let x = get(agent, &format!("https://xmldata.qrz.com/xml/current/?s={};callsign={c}", s.qrz.as_ref().unwrap()))?;
+                let x = get(
+                    agent,
+                    &format!(
+                        "https://xmldata.qrz.com/xml/current/?s={};callsign={c}",
+                        s.qrz.as_ref().unwrap()
+                    ),
+                )?;
                 if tag(&x, "Key").is_none() {
                     s.qrz = None;
                 }
@@ -172,10 +192,25 @@ fn one(agent: &ureq::Agent, s: &mut Sessions, cfg: &Settings, provider: &str, ca
                     return Err("non configuré".into());
                 }
                 if s.hamqth.is_none() {
-                    let x = get(agent, &format!("https://www.hamqth.com/xml.php?u={}&p={}", enc(&cfg.hamqth_user), enc(&cfg.hamqth_password)))?;
-                    s.hamqth = Some(tag(&x, "session_id").ok_or_else(|| tag(&x, "error").unwrap_or_else(|| "connexion refusée".into()))?);
+                    let x = get(
+                        agent,
+                        &format!(
+                            "https://www.hamqth.com/xml.php?u={}&p={}",
+                            enc(&cfg.hamqth_user),
+                            enc(&cfg.hamqth_password)
+                        ),
+                    )?;
+                    s.hamqth = Some(tag(&x, "session_id").ok_or_else(|| {
+                        tag(&x, "error").unwrap_or_else(|| "connexion refusée".into())
+                    })?);
                 }
-                let x = get(agent, &format!("https://www.hamqth.com/xml.php?id={}&callsign={c}&prg=OndeLog", s.hamqth.as_ref().unwrap()))?;
+                let x = get(
+                    agent,
+                    &format!(
+                        "https://www.hamqth.com/xml.php?id={}&callsign={c}&prg=OndeLog",
+                        s.hamqth.as_ref().unwrap()
+                    ),
+                )?;
                 parse_hamqth(&x, call)
             }
             "qrzcq" => {
@@ -183,10 +218,25 @@ fn one(agent: &ureq::Agent, s: &mut Sessions, cfg: &Settings, provider: &str, ca
                     return Err("non configuré".into());
                 }
                 if s.qrzcq.is_none() {
-                    let x = get(agent, &format!("https://ssl.qrzcq.com/xml?username={}&password={}&agent={AGENT}", enc(&cfg.qrzcq_user), enc(&cfg.qrzcq_password)))?;
-                    s.qrzcq = Some(tag(&x, "Key").ok_or_else(|| tag(&x, "Error").unwrap_or_else(|| "connexion refusée".into()))?);
+                    let x = get(
+                        agent,
+                        &format!(
+                            "https://ssl.qrzcq.com/xml?username={}&password={}&agent={AGENT}",
+                            enc(&cfg.qrzcq_user),
+                            enc(&cfg.qrzcq_password)
+                        ),
+                    )?;
+                    s.qrzcq = Some(tag(&x, "Key").ok_or_else(|| {
+                        tag(&x, "Error").unwrap_or_else(|| "connexion refusée".into())
+                    })?);
                 }
-                let x = get(agent, &format!("https://ssl.qrzcq.com/xml?s={}&callsign={c}&agent={AGENT}", s.qrzcq.as_ref().unwrap()))?;
+                let x = get(
+                    agent,
+                    &format!(
+                        "https://ssl.qrzcq.com/xml?s={}&callsign={c}&agent={AGENT}",
+                        s.qrzcq.as_ref().unwrap()
+                    ),
+                )?;
                 parse_qrzcq(&x, call)
             }
             _ => return Err("inconnu".into()),
@@ -217,7 +267,10 @@ impl Lookup {
         let results: Arc<Mutex<HashMap<String, Result<Info, String>>>> = Default::default();
         let res = results.clone();
         std::thread::spawn(move || {
-            let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(8)).user_agent(AGENT).build();
+            let agent = ureq::AgentBuilder::new()
+                .timeout(Duration::from_secs(8))
+                .user_agent(AGENT)
+                .build();
             let mut sessions = Sessions::default();
             while let Ok(mut call) = rx.recv() {
                 // ne garder que la dernière demande en attente (frappe rapide)
@@ -240,7 +293,13 @@ impl Lookup {
                         Err(e) => errors.push(format!("{p} : {e}")),
                     }
                 }
-                let r = found.ok_or_else(|| if errors.is_empty() { "aucun service configuré".to_string() } else { errors.join(" ; ") });
+                let r = found.ok_or_else(|| {
+                    if errors.is_empty() {
+                        "aucun service configuré".to_string()
+                    } else {
+                        errors.join(" ; ")
+                    }
+                });
                 res.lock().unwrap().insert(call, r);
                 sh.ctx.request_repaint();
             }
@@ -267,15 +326,22 @@ mod tests {
         assert_eq!(i.full_name(), "Jean DUPONT");
         assert_eq!(i.qth, "Lyon");
         assert_eq!(i.grid, "JN25DS");
-        let err = r#"<QRZDatabase><Session><Error>Not found: XX1XX</Error></Session></QRZDatabase>"#;
+        let err =
+            r#"<QRZDatabase><Session><Error>Not found: XX1XX</Error></Session></QRZDatabase>"#;
         assert_eq!(parse_qrz(err, "XX1XX").unwrap_err(), "Not found: XX1XX");
 
         let hq = r#"<?xml version="1.0"?><HamQTH version="2.8" xmlns="https://www.hamqth.com"><search><callsign>ok2cqr</callsign><nick>Petr</nick><qth>Neratovice</qth><country>Czech Republic</country><adif>503</adif><grid>jo70gg</grid><adr_name>Petr Hlozek</adr_name></search></HamQTH>"#;
         let i = parse_hamqth(hq, "OK2CQR").unwrap();
-        assert_eq!((i.first_name.as_str(), i.last_name.as_str(), i.grid.as_str()), ("Petr", "Hlozek", "JO70GG"));
+        assert_eq!(
+            (i.first_name.as_str(), i.last_name.as_str(), i.grid.as_str()),
+            ("Petr", "Hlozek", "JO70GG")
+        );
 
         let cq = r#"<?xml version="1.0" encoding="utf-8" ?><QRZCQDatabase version="1.00" xmlns="http://qrzcq.com"><Callsign><call>DL1ABC</call><name>Hans Muller</name><qth>Berlin</qth><locator>JO62QM</locator><country>Germany</country><dxcc>230</dxcc></Callsign><Session><Key>k</Key></Session></QRZCQDatabase>"#;
         let i = parse_qrzcq(cq, "DL1ABC").unwrap();
-        assert_eq!((i.first_name.as_str(), i.last_name.as_str(), i.qth.as_str()), ("Hans", "Muller", "Berlin"));
+        assert_eq!(
+            (i.first_name.as_str(), i.last_name.as_str(), i.qth.as_str()),
+            ("Hans", "Muller", "Berlin")
+        );
     }
 }

@@ -63,7 +63,13 @@ pub struct Model {
 
 macro_rules! m {
     ($id:expr, $n:expr, $p:ident, $b:expr, $c:expr) => {
-        Model { id: $id, name: $n, proto: Proto::$p, baud: $b, civ: $c }
+        Model {
+            id: $id,
+            name: $n,
+            proto: Proto::$p,
+            baud: $b,
+            civ: $c,
+        }
     };
 }
 
@@ -80,14 +86,32 @@ pub const MODELS: &[Model] = &[
     m!("ic746", "Icom IC-746 / 746PRO", Icom, 9600, 0x66),
     m!("ic706", "Icom IC-706MkIIG", Icom, 9600, 0x58),
     m!("ic718", "Icom IC-718", Icom, 9600, 0x5E),
-    m!("xiegu", "Xiegu G90 / X6100 / X5105 (CI-V)", Icom, 19200, 0x70),
-    m!("icom", "Autre Icom (adresse CI-V à régler)", Icom, 19200, 0x94),
+    m!(
+        "xiegu",
+        "Xiegu G90 / X6100 / X5105 (CI-V)",
+        Icom,
+        19200,
+        0x70
+    ),
+    m!(
+        "icom",
+        "Autre Icom (adresse CI-V à régler)",
+        Icom,
+        19200,
+        0x94
+    ),
     m!("ftdx101", "Yaesu FTDX101D / MP", YaesuNew, 38400, 0),
     m!("ftdx10", "Yaesu FTDX10", YaesuNew, 38400, 0),
     m!("ft710", "Yaesu FT-710", YaesuNew, 38400, 0),
     m!("ft991", "Yaesu FT-991 / 991A", YaesuNew, 38400, 0),
     m!("ft891", "Yaesu FT-891", YaesuNew, 38400, 0),
-    m!("ftdx3000", "Yaesu FTDX3000 / 1200 / 5000", YaesuNew, 38400, 0),
+    m!(
+        "ftdx3000",
+        "Yaesu FTDX3000 / 1200 / 5000",
+        YaesuNew,
+        38400,
+        0
+    ),
     m!("ft950", "Yaesu FT-950 / FT-2000", YaesuNew, 38400, 0),
     m!("ft817", "Yaesu FT-817 / 818", YaesuOld, 9600, 0),
     m!("ft857", "Yaesu FT-857 / 897", YaesuOld, 9600, 0),
@@ -174,7 +198,13 @@ pub fn smeter_db(v: f32, s9: f32, max: f32) -> f32 {
 
 /// ROS sur échelle Icom 0..=255 : 0 = 1.0, 48 = 1.5, 80 = 2.0, 120 = 3.0
 pub fn icom_swr(v: f32) -> f32 {
-    let pts = [(0.0, 1.0), (48.0, 1.5), (80.0, 2.0), (120.0, 3.0), (255.0, 6.0)];
+    let pts = [
+        (0.0, 1.0),
+        (48.0, 1.5),
+        (80.0, 2.0),
+        (120.0, 3.0),
+        (255.0, 6.0),
+    ];
     for w in pts.windows(2) {
         let ((x0, y0), (x1, y1)) = (w[0], w[1]);
         if v <= x1 {
@@ -261,14 +291,30 @@ struct Serial {
 impl Serial {
     fn open(sh: &Shared) -> Result<Serial, String> {
         let cfg = sh.settings();
-        Self::open_with(&cfg.cat_port, cfg.cat_baud, model(&cfg.cat_model).proto, cfg.cat_civ, cat_lines(&cfg))
+        Self::open_with(
+            &cfg.cat_port,
+            cfg.cat_baud,
+            model(&cfg.cat_model).proto,
+            cfg.cat_civ,
+            cat_lines(&cfg),
+        )
     }
 
-    fn open_with(port_name: &str, baud: u32, proto: Proto, civ: u8, (rts, dtr): (bool, bool)) -> Result<Serial, String> {
+    fn open_with(
+        port_name: &str,
+        baud: u32,
+        proto: Proto,
+        civ: u8,
+        (rts, dtr): (bool, bool),
+    ) -> Result<Serial, String> {
         let mut port = serialport::new(port_name.trim(), baud)
             .timeout(Duration::from_millis(300))
             .data_bits(serialport::DataBits::Eight)
-            .stop_bits(if proto == Proto::YaesuOld { serialport::StopBits::Two } else { serialport::StopBits::One })
+            .stop_bits(if proto == Proto::YaesuOld {
+                serialport::StopBits::Two
+            } else {
+                serialport::StopBits::One
+            })
             .parity(serialport::Parity::None)
             .flow_control(serialport::FlowControl::None)
             .open()
@@ -302,12 +348,20 @@ impl Serial {
             Proto::Icom => {
                 if on {
                     // préambule de FE (assez long pour réveiller le poste selon la vitesse)
-                    let n = match baud { b if b >= 115200 => 150, b if b >= 57600 => 75, b if b >= 38400 => 50, b if b >= 19200 => 25, b if b >= 9600 => 13, _ => 7 };
+                    let n = match baud {
+                        b if b >= 115200 => 150,
+                        b if b >= 57600 => 75,
+                        b if b >= 38400 => 50,
+                        b if b >= 19200 => 25,
+                        b if b >= 9600 => 13,
+                        _ => 7,
+                    };
                     let mut f = vec![0xFE; n];
                     f.extend_from_slice(&[0xFE, 0xFE, self.civ, 0xE0, 0x18, 0x01, 0xFD]);
                     self.port.write_all(&f)?;
                 } else {
-                    self.port.write_all(&[0xFE, 0xFE, self.civ, 0xE0, 0x18, 0x00, 0xFD])?;
+                    self.port
+                        .write_all(&[0xFE, 0xFE, self.civ, 0xE0, 0x18, 0x00, 0xFD])?;
                 }
             }
             Proto::YaesuOld => {
@@ -329,7 +383,12 @@ impl Serial {
             Proto::Icom => icom_freq(&self.civ(&[0x03])?) / 1e6,
             Proto::YaesuOld => {
                 let d = self.bin(0x03, 5)?;
-                (bcd(d[0]) as u64 * 1_000_000 + bcd(d[1]) as u64 * 10_000 + bcd(d[2]) as u64 * 100 + bcd(d[3]) as u64) as f64 * 10.0 / 1e6
+                (bcd(d[0]) as u64 * 1_000_000
+                    + bcd(d[1]) as u64 * 10_000
+                    + bcd(d[2]) as u64 * 100
+                    + bcd(d[3]) as u64) as f64
+                    * 10.0
+                    / 1e6
             }
             _ => digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6,
         })
@@ -358,11 +417,20 @@ impl Serial {
                                 if f[4] == 0xFA {
                                     return Err(std::io::Error::other("NG"));
                                 }
-                                if f[4] == 0xFB && matches!(cmd[0], 0x05 | 0x06 | 0x1A) && cmd.len() > 1 {
+                                if f[4] == 0xFB
+                                    && matches!(cmd[0], 0x05 | 0x06 | 0x1A)
+                                    && cmd.len() > 1
+                                {
                                     return Ok(vec![]);
                                 }
                                 if f[4] == cmd[0] {
-                                    let skip = 5 + if cmd.len() > 1 && matches!(cmd[0], 0x15 | 0x1A | 0x1C) { cmd.len() - 1 } else { 0 };
+                                    let skip = 5 + if cmd.len() > 1
+                                        && matches!(cmd[0], 0x15 | 0x1A | 0x1C)
+                                    {
+                                        cmd.len() - 1
+                                    } else {
+                                        0
+                                    };
                                     return Ok(f[skip.min(f.len() - 1)..f.len() - 1].to_vec());
                                 }
                             }
@@ -375,7 +443,10 @@ impl Serial {
                 Err(e) => return Err(e),
             }
         }
-        Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "pas de réponse du poste"))
+        Err(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "pas de réponse du poste",
+        ))
     }
 
     // ---- Kenwood / Yaesu texte
@@ -406,7 +477,10 @@ impl Serial {
                 Err(e) => return Err(e),
             }
         }
-        Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "pas de réponse du poste"))
+        Err(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "pas de réponse du poste",
+        ))
     }
 
     // ---- Yaesu binaire 5 octets
@@ -451,7 +525,9 @@ impl Serial {
                 let _ = self.civ(&[0x1A, 0x06, data as u8, if data { 0x01 } else { 0x00 }]);
                 Ok(())
             }
-            (Proto::Kenwood | Proto::Elecraft, RigCmd::Freq(f)) => self.send(&format!("FA{:011};", (f * 1e6).round() as u64)),
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::Freq(f)) => {
+                self.send(&format!("FA{:011};", (f * 1e6).round() as u64))
+            }
             (Proto::Kenwood | Proto::Elecraft, RigCmd::Mode(m)) => {
                 let (base, data) = split_mode(m);
                 let code = match base {
@@ -476,7 +552,9 @@ impl Serial {
                     self.send(&format!("MD{code};"))
                 }
             }
-            (Proto::YaesuNew, RigCmd::Freq(f)) => self.send(&format!("FA{:09};", (f * 1e6).round() as u64)),
+            (Proto::YaesuNew, RigCmd::Freq(f)) => {
+                self.send(&format!("FA{:09};", (f * 1e6).round() as u64))
+            }
             (Proto::YaesuNew, RigCmd::Mode(m)) => {
                 let code = match m.as_str() {
                     "LSB" => '1',
@@ -496,7 +574,13 @@ impl Serial {
             }
             (Proto::YaesuOld, RigCmd::Freq(f)) => {
                 let v = (f * 1e5).round() as u64; // pas de 10 Hz
-                let b = [to_bcd(v / 1_000_000), to_bcd(v / 10_000), to_bcd(v / 100), to_bcd(v), 0x01];
+                let b = [
+                    to_bcd(v / 1_000_000),
+                    to_bcd(v / 10_000),
+                    to_bcd(v / 100),
+                    to_bcd(v),
+                    0x01,
+                ];
                 let _ = self.port.clear(serialport::ClearBuffer::Input);
                 self.port.write_all(&b)?;
                 let mut ack = [0u8; 1];
@@ -531,13 +615,26 @@ impl Serial {
                 st.freq = icom_freq(&self.civ(&[0x03])?) / 1e6;
                 if tick % 4 == 0 {
                     let m = self.civ(&[0x04])?;
-                    let data = self.civ(&[0x1A, 0x06]).map(|d| d.first().copied().unwrap_or(0) != 0).unwrap_or(false);
+                    let data = self
+                        .civ(&[0x1A, 0x06])
+                        .map(|d| d.first().copied().unwrap_or(0) != 0)
+                        .unwrap_or(false);
                     st.mode = icom_mode(m.first().copied().unwrap_or(1), data);
                 }
-                st.tx = self.civ(&[0x1C, 0x00]).map(|d| d.first().copied().unwrap_or(0) == 1).unwrap_or(false);
-                st.smeter = self.civ(&[0x15, 0x02]).ok().and_then(|d| icom_level(&d)).map(|v| smeter_db(v as f32, 120.0, 241.0));
+                st.tx = self
+                    .civ(&[0x1C, 0x00])
+                    .map(|d| d.first().copied().unwrap_or(0) == 1)
+                    .unwrap_or(false);
+                st.smeter = self
+                    .civ(&[0x15, 0x02])
+                    .ok()
+                    .and_then(|d| icom_level(&d))
+                    .map(|v| smeter_db(v as f32, 120.0, 241.0));
                 st.swr = if st.tx {
-                    self.civ(&[0x15, 0x12]).ok().and_then(|d| icom_level(&d)).map(|v| icom_swr(v as f32))
+                    self.civ(&[0x15, 0x12])
+                        .ok()
+                        .and_then(|d| icom_level(&d))
+                        .map(|v| icom_swr(v as f32))
                 } else {
                     Some(1.0)
                 };
@@ -557,11 +654,25 @@ impl Serial {
                     }
                     st.mode = mode;
                 }
-                st.tx = self.ask("IF;").map(|s| s.chars().nth(28) == Some('1')).unwrap_or(false);
-                let (cmd, max) = if self.proto == Proto::Kenwood { ("SM0;", 30.0) } else { ("SM;", 21.0) };
-                st.smeter = self.ask(cmd).ok().and_then(|s| digits(&s[2..])).map(|v| smeter_db(v as f32, max / 2.0, max));
+                st.tx = self
+                    .ask("IF;")
+                    .map(|s| s.chars().nth(28) == Some('1'))
+                    .unwrap_or(false);
+                let (cmd, max) = if self.proto == Proto::Kenwood {
+                    ("SM0;", 30.0)
+                } else {
+                    ("SM;", 21.0)
+                };
+                st.smeter = self
+                    .ask(cmd)
+                    .ok()
+                    .and_then(|s| digits(&s[2..]))
+                    .map(|v| smeter_db(v as f32, max / 2.0, max));
                 st.swr = if st.tx {
-                    self.ask("RM;").ok().and_then(|s| s.strip_prefix("RM1").and_then(digits)).map(|v| 1.0 + v as f32 / 10.0)
+                    self.ask("RM;")
+                        .ok()
+                        .and_then(|s| s.strip_prefix("RM1").and_then(digits))
+                        .map(|v| 1.0 + v as f32 / 10.0)
                 } else {
                     Some(1.0)
                 };
@@ -573,16 +684,26 @@ impl Serial {
                     st.mode = yaesu_mode(md.chars().nth(3).unwrap_or('2')).to_string();
                 }
                 st.tx = self.ask("TX;").map(|s| !s.ends_with('0')).unwrap_or(false);
-                st.smeter = self.ask("SM0;").ok().and_then(|s| digits(&s[3..])).map(|v| smeter_db(v as f32, 128.0, 255.0));
+                st.smeter = self
+                    .ask("SM0;")
+                    .ok()
+                    .and_then(|s| digits(&s[3..]))
+                    .map(|v| smeter_db(v as f32, 128.0, 255.0));
                 st.swr = if st.tx {
-                    self.ask("RM6;").ok().and_then(|s| digits(&s[3..])).map(|v| icom_swr(v as f32 * 0.94))
+                    self.ask("RM6;")
+                        .ok()
+                        .and_then(|s| digits(&s[3..]))
+                        .map(|v| icom_swr(v as f32 * 0.94))
                 } else {
                     Some(1.0)
                 };
             }
             Proto::YaesuOld => {
                 let d = self.bin(0x03, 5)?;
-                let f = bcd(d[0]) as u64 * 1_000_000 + bcd(d[1]) as u64 * 10_000 + bcd(d[2]) as u64 * 100 + bcd(d[3]) as u64;
+                let f = bcd(d[0]) as u64 * 1_000_000
+                    + bcd(d[1]) as u64 * 10_000
+                    + bcd(d[2]) as u64 * 100
+                    + bcd(d[3]) as u64;
                 st.freq = f as f64 * 10.0 / 1e6;
                 st.mode = match d[4] {
                     0x00 => "LSB",
@@ -602,7 +723,11 @@ impl Serial {
                 if !st.tx {
                     if let Ok(r) = self.bin(0xE7, 1) {
                         let s = (r[0] & 0x0F) as f32; // 0..15 : S0..S9 puis +10..+60
-                        st.smeter = Some(if s <= 9.0 { -54.0 + s * 6.0 } else { (s - 9.0) * 10.0 });
+                        st.smeter = Some(if s <= 9.0 {
+                            -54.0 + s * 6.0
+                        } else {
+                            (s - 9.0) * 10.0
+                        });
                     }
                 }
                 st.swr = None;
@@ -618,7 +743,8 @@ pub fn power_off(sh: &Shared) {
     if cfg.rig_backend != "cat" || !cfg.cat_power_off {
         return;
     }
-    sh.cat_pause.store(true, std::sync::atomic::Ordering::SeqCst);
+    sh.cat_pause
+        .store(true, std::sync::atomic::Ordering::SeqCst);
     std::thread::sleep(Duration::from_millis(400)); // le temps que la boucle de lecture libère le port
     for _ in 0..5 {
         match Serial::open(sh) {
@@ -633,12 +759,24 @@ pub fn power_off(sh: &Shared) {
 }
 
 pub fn cat_lines(cfg: &crate::settings::Settings) -> (bool, bool) {
-    lines(model(&cfg.cat_model).proto, cfg.cat_lines_auto, cfg.cat_rts, cfg.cat_dtr)
+    lines(
+        model(&cfg.cat_model).proto,
+        cfg.cat_lines_auto,
+        cfg.cat_rts,
+        cfg.cat_dtr,
+    )
 }
 
 /// Recherche le poste : essaie chaque port (ou seulement `only`) à chaque vitesse courante.
 /// Retourne (port, vitesse, fréquence en MHz).
-pub fn probe(model_id: &str, civ: u8, auto_lines: bool, rts: bool, dtr: bool, only: Option<String>) -> Result<(String, u32, f64), String> {
+pub fn probe(
+    model_id: &str,
+    civ: u8,
+    auto_lines: bool,
+    rts: bool,
+    dtr: bool,
+    only: Option<String>,
+) -> Result<(String, u32, f64), String> {
     let m = model(model_id);
     // le port déjà choisi d'abord, puis tous les ports détectés
     let mut ports: Vec<String> = only.into_iter().filter(|p| !p.trim().is_empty()).collect();
@@ -674,7 +812,11 @@ pub fn probe(model_id: &str, civ: u8, auto_lines: bool, rts: bool, dtr: bool, on
             }
         }
     }
-    let mut msg = format!("aucune réponse du {} (ports essayés : {})", m.name, ports.join(", "));
+    let mut msg = format!(
+        "aucune réponse du {} (ports essayés : {})",
+        m.name,
+        ports.join(", ")
+    );
     if !errors.is_empty() {
         msg.push_str(&format!(". Erreurs : {}", errors.join(" ; ")));
     }
@@ -696,9 +838,13 @@ impl Rigctld {
             .map_err(|e| e.to_string())?
             .next()
             .ok_or("adresse invalide")?;
-        let s = TcpStream::connect_timeout(&a, Duration::from_secs(2)).map_err(|e| e.to_string())?;
+        let s =
+            TcpStream::connect_timeout(&a, Duration::from_secs(2)).map_err(|e| e.to_string())?;
         let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
-        Ok(Rigctld { w: s.try_clone().map_err(|e| e.to_string())?, r: BufReader::new(s) })
+        Ok(Rigctld {
+            w: s.try_clone().map_err(|e| e.to_string())?,
+            r: BufReader::new(s),
+        })
     }
     fn q(&mut self, cmd: &str, lines: usize) -> std::io::Result<Vec<String>> {
         self.w.write_all(format!("{cmd}\n").as_bytes())?;
@@ -712,7 +858,9 @@ impl Rigctld {
     }
     fn exec(&mut self, c: &RigCmd) -> std::io::Result<()> {
         match c {
-            RigCmd::Freq(f) => self.q(&format!("F {}", (f * 1e6).round() as u64), 1).map(|_| ()),
+            RigCmd::Freq(f) => self
+                .q(&format!("F {}", (f * 1e6).round() as u64), 1)
+                .map(|_| ()),
             RigCmd::Mode(m) => self.q(&format!("M {m} 0"), 1).map(|_| ()),
         }
     }
@@ -737,7 +885,16 @@ pub fn start(sh: Arc<Shared>) {
         }
         let cfg = sh.settings();
         let backend = cfg.rig_backend.clone();
-        let sig = (cfg.rig_backend.clone(), cfg.cat_port.clone(), cfg.cat_baud, cfg.cat_model.clone(), cfg.cat_civ, cat_lines(&cfg), cfg.rig_host.clone(), cfg.rig_port);
+        let sig = (
+            cfg.rig_backend.clone(),
+            cfg.cat_port.clone(),
+            cfg.cat_baud,
+            cfg.cat_model.clone(),
+            cfg.cat_civ,
+            cat_lines(&cfg),
+            cfg.rig_host.clone(),
+            cfg.rig_port,
+        );
         if backend == "none" {
             sh.status.lock().unwrap().rig = None;
             std::thread::sleep(Duration::from_millis(500));
@@ -747,7 +904,11 @@ pub fn start(sh: Arc<Shared>) {
             S(Serial),
             R(Rigctld),
         }
-        let opened = if backend == "cat" { Serial::open(&sh).map(B::S) } else { Rigctld::open(&sh).map(B::R) };
+        let opened = if backend == "cat" {
+            Serial::open(&sh).map(B::S)
+        } else {
+            Rigctld::open(&sh).map(B::R)
+        };
         let mut dev = match opened {
             Ok(d) => d,
             Err(e) => {
@@ -772,13 +933,25 @@ pub fn start(sh: Arc<Shared>) {
             }
         }
         sh.status(|st| st.rig_msg = "Poste connecté".into());
-        let mut state = RigState { mode: "USB".into(), ..Default::default() };
+        let mut state = RigState {
+            mode: "USB".into(),
+            ..Default::default()
+        };
         let mut tick = 0u64;
         let mut fails = 0;
         loop {
             let c = sh.settings();
             if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst)
-                || (c.rig_backend.clone(), c.cat_port.clone(), c.cat_baud, c.cat_model.clone(), c.cat_civ, cat_lines(&c), c.rig_host.clone(), c.rig_port) != sig
+                || (
+                    c.rig_backend.clone(),
+                    c.cat_port.clone(),
+                    c.cat_baud,
+                    c.cat_model.clone(),
+                    c.cat_civ,
+                    cat_lines(&c),
+                    c.rig_host.clone(),
+                    c.rig_port,
+                ) != sig
             {
                 break; // réglages modifiés : on rouvre
             }
@@ -821,7 +994,13 @@ pub fn start(sh: Arc<Shared>) {
         }
         drop(dev); // libère le port tout de suite
         sh.status(|st| st.rig = None);
-        std::thread::sleep(Duration::from_millis(if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst) { 100 } else { 1000 }));
+        std::thread::sleep(Duration::from_millis(
+            if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst) {
+                100
+            } else {
+                1000
+            },
+        ));
     });
 }
 

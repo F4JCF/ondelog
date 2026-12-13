@@ -14,33 +14,107 @@ impl App {
                 ui.close_menu();
                 self.new_operation(None);
             }
-            if ui.add_enabled(cur.is_some(), egui::Button::new("Dupliquer l'opération en cours…")).clicked() {
+            ui.menu_button("Choisir l'opération active", |ui| {
+                let active = cur.as_ref().map(|o| o.uuid.clone()).unwrap_or_default();
+                if ui
+                    .radio(
+                        active.is_empty(),
+                        format!("Trafic courant (sans opération) · {} QSO", self.qsos.len()),
+                    )
+                    .clicked()
+                {
+                    ui.close_menu();
+                    self.set_active_op("");
+                }
+                let ops = self.ops.clone();
+                if !ops.is_empty() {
+                    ui.separator();
+                }
+                for o in &ops {
+                    let n = self.op_count(&o.uuid);
+                    let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0) as usize;
+                    let title = if o.title.is_empty() {
+                        o.refs.clone()
+                    } else {
+                        o.title.clone()
+                    };
+                    let mut label = format!("{} · {title} · {n} QSO", fr_date(&o.date));
+                    if thr > 0 {
+                        label.push_str(&format!(" ({n}/{thr})"));
+                    }
+                    if ui.radio(o.uuid == active, label).clicked() {
+                        ui.close_menu();
+                        self.set_active_op(&o.uuid);
+                    }
+                }
+            });
+            if ui
+                .add_enabled(
+                    cur.is_some(),
+                    egui::Button::new("Dupliquer l'opération en cours…"),
+                )
+                .clicked()
+            {
                 ui.close_menu();
                 self.new_operation(cur.clone());
             }
-            if ui.add_enabled(cur.is_some(), egui::Button::new("Modifier l'opération en cours…")).clicked() {
+            if ui
+                .add_enabled(
+                    cur.is_some(),
+                    egui::Button::new("Modifier l'opération en cours…"),
+                )
+                .clicked()
+            {
                 ui.close_menu();
                 self.op_win = cur.clone();
             }
-            if ui.add_enabled(cur.is_some(), egui::Button::new("Supprimer l'opération en cours…")).clicked() {
+            if ui
+                .add_enabled(
+                    cur.is_some(),
+                    egui::Button::new("Supprimer l'opération en cours…"),
+                )
+                .clicked()
+            {
                 ui.close_menu();
                 self.confirm_delete_op = cur.as_ref().map(|o| o.uuid.clone());
             }
             ui.separator();
-            if ui.add_enabled(cur.is_some(), egui::Button::new("Exporter l'opération (ADIF)…")).clicked() {
+            if ui
+                .add_enabled(
+                    cur.is_some(),
+                    egui::Button::new("Exporter l'opération (ADIF)…"),
+                )
+                .clicked()
+            {
                 ui.close_menu();
                 if let Some(o) = &cur {
-                    let list: Vec<_> = self.qsos.iter().filter(|q| ex(q, "APP_ONDELOG_OP") == o.uuid).cloned().collect();
-                    let name = format!("{}-{}.adi", o.refs.replace([',', '/', ' '], "_"), o.date.replace('-', ""));
+                    let list: Vec<_> = self
+                        .qsos
+                        .iter()
+                        .filter(|q| ex(q, "APP_ONDELOG_OP") == o.uuid)
+                        .cloned()
+                        .collect();
+                    let name = format!(
+                        "{}-{}.adi",
+                        o.refs.replace([',', '/', ' '], "_"),
+                        o.date.replace('-', "")
+                    );
                     self.export_adif(list, &name);
                 }
             }
-            if cur.is_some() && ui.button("Revenir au trafic courant (sans opération)").clicked() {
+            if cur.is_some()
+                && ui
+                    .button("Revenir au trafic courant (sans opération)")
+                    .clicked()
+            {
                 ui.close_menu();
                 self.set_active_op("");
             }
             ui.separator();
-            if ui.button("Données hors ligne (POTA, SOTA, WWFF…)…").clicked() {
+            if ui
+                .button("Données hors ligne (POTA, SOTA, WWFF…)…")
+                .clicked()
+            {
                 ui.close_menu();
                 self.offline_win = true;
             }
@@ -68,85 +142,140 @@ impl App {
         let active = self.shared.settings().active_op;
         let mut choose: Option<String> = None;
         let mut edit: Option<Operation> = None;
-        egui::SidePanel::left("ops").resizable(true).default_width(250.0).min_width(190.0).show(ctx, |ui| {
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("👥 Opérations").strong().size(16.0));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button("+").on_hover_text("Nouvelle opération").clicked() {
-                        self.new_operation(None);
-                    }
-                });
-            });
-            ui.separator();
-            let side_h = 200.0_f32.min(ui.available_height() * 0.35);
-            egui::ScrollArea::vertical().max_height(ui.available_height() - side_h).show(ui, |ui| {
-                let item = |ui: &mut egui::Ui, sel: bool, title: &str, sub: &str, badge: Option<(String, Color32)>| -> egui::Response {
-                    let w = ui.available_width();
-                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 46.0), egui::Sense::click());
-                    let p = ui.painter();
-                    if sel {
-                        p.rect(rect, 6.0, Color32::from_rgb(26, 115, 207), egui::Stroke::new(1.0_f32, Color32::from_rgb(79, 182, 255)), egui::StrokeKind::Inside);
-                    } else if resp.hovered() {
-                        p.rect_filled(rect, 6.0, Color32::from_rgb(15, 52, 98));
-                    }
-                    p.text(rect.left_center() + egui::vec2(8.0, 0.0), egui::Align2::LEFT_CENTER, "📅", egui::FontId::proportional(20.0), Color32::from_rgb(120, 190, 255));
-                    let x = rect.left() + 36.0;
-                    let clip = rect.shrink2(egui::vec2(2.0, 0.0));
-                    let pc = ui.painter_at(clip);
-                    pc.text(egui::pos2(x, rect.top() + 6.0), egui::Align2::LEFT_TOP, title, egui::FontId::proportional(14.0), Color32::WHITE);
-                    pc.text(egui::pos2(x, rect.bottom() - 6.0), egui::Align2::LEFT_BOTTOM, sub, egui::FontId::proportional(11.0), Color32::from_rgb(207, 228, 251));
-                    if let Some((b, c)) = badge {
-                        pc.text(rect.right_bottom() - egui::vec2(8.0, 6.0), egui::Align2::RIGHT_BOTTOM, b, egui::FontId::proportional(11.0), c);
-                    }
-                    resp
-                };
-                let n_all = self.qsos.len();
-                if item(ui, active.is_empty(), "Trafic courant", &format!("sans opération · {n_all} QSO au carnet"), None).clicked() {
-                    choose = Some(String::new());
-                }
-                for o in &self.ops {
-                    let n = self.op_count(&o.uuid);
-                    let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0) as usize;
-                    let badge = (thr > 0).then(|| (format!("{n}/{thr}"), if n >= thr { theme::GREEN } else { theme::AMBER }));
-                    let date = fr_date(&o.date);
-                    let sub = format!("{date} · {n} QSO · {}", if o.refs.is_empty() { &o.program } else { &o.refs });
-                    let title = if o.title.is_empty() { o.refs.clone() } else { o.title.clone() };
-                    let r = item(ui, o.uuid == active, &title, &sub, badge);
-                    if r.clicked() {
-                        choose = Some(o.uuid.clone());
-                    }
-                    if r.double_clicked() {
-                        edit = Some(o.clone());
-                    }
-                    r.context_menu(|ui| {
-                        if ui.button("Modifier…").clicked() {
-                            edit = Some(o.clone());
-                            ui.close_menu();
-                        }
-                        if ui.button("Supprimer…").clicked() {
-                            self.confirm_delete_op = Some(o.uuid.clone());
-                            ui.close_menu();
+        egui::SidePanel::left("ops")
+            .resizable(true)
+            .default_width(250.0)
+            .min_width(190.0)
+            .show(ctx, |ui| {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("👥 Opérations").strong().size(16.0));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .small_button("+")
+                            .on_hover_text("Nouvelle opération")
+                            .clicked()
+                        {
+                            self.new_operation(None);
                         }
                     });
-                }
+                });
+                ui.separator();
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        let item = |ui: &mut egui::Ui,
+                                    sel: bool,
+                                    title: &str,
+                                    sub: &str,
+                                    badge: Option<(String, Color32)>|
+                         -> egui::Response {
+                            let w = ui.available_width();
+                            let (rect, resp) =
+                                ui.allocate_exact_size(egui::vec2(w, 46.0), egui::Sense::click());
+                            let p = ui.painter();
+                            if sel {
+                                p.rect(
+                                    rect,
+                                    6.0,
+                                    Color32::from_rgb(26, 115, 207),
+                                    egui::Stroke::new(1.0_f32, Color32::from_rgb(79, 182, 255)),
+                                    egui::StrokeKind::Inside,
+                                );
+                            } else if resp.hovered() {
+                                p.rect_filled(rect, 6.0, Color32::from_rgb(15, 52, 98));
+                            }
+                            p.text(
+                                rect.left_center() + egui::vec2(8.0, 0.0),
+                                egui::Align2::LEFT_CENTER,
+                                "📅",
+                                egui::FontId::proportional(20.0),
+                                Color32::from_rgb(120, 190, 255),
+                            );
+                            let x = rect.left() + 36.0;
+                            let clip = rect.shrink2(egui::vec2(2.0, 0.0));
+                            let pc = ui.painter_at(clip);
+                            pc.text(
+                                egui::pos2(x, rect.top() + 6.0),
+                                egui::Align2::LEFT_TOP,
+                                title,
+                                egui::FontId::proportional(14.0),
+                                Color32::WHITE,
+                            );
+                            pc.text(
+                                egui::pos2(x, rect.bottom() - 6.0),
+                                egui::Align2::LEFT_BOTTOM,
+                                sub,
+                                egui::FontId::proportional(11.0),
+                                Color32::from_rgb(207, 228, 251),
+                            );
+                            if let Some((b, c)) = badge {
+                                pc.text(
+                                    rect.right_bottom() - egui::vec2(8.0, 6.0),
+                                    egui::Align2::RIGHT_BOTTOM,
+                                    b,
+                                    egui::FontId::proportional(11.0),
+                                    c,
+                                );
+                            }
+                            resp
+                        };
+                        let n_all = self.qsos.len();
+                        if item(
+                            ui,
+                            active.is_empty(),
+                            "Trafic courant",
+                            &format!("sans opération · {n_all} QSO au carnet"),
+                            None,
+                        )
+                        .clicked()
+                        {
+                            choose = Some(String::new());
+                        }
+                        for o in &self.ops {
+                            let n = self.op_count(&o.uuid);
+                            let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0)
+                                as usize;
+                            let badge = (thr > 0).then(|| {
+                                (
+                                    format!("{n}/{thr}"),
+                                    if n >= thr { theme::GREEN } else { theme::AMBER },
+                                )
+                            });
+                            let date = fr_date(&o.date);
+                            let sub = format!(
+                                "{date} · {n} QSO · {}",
+                                if o.refs.is_empty() {
+                                    &o.program
+                                } else {
+                                    &o.refs
+                                }
+                            );
+                            let title = if o.title.is_empty() {
+                                o.refs.clone()
+                            } else {
+                                o.title.clone()
+                            };
+                            let r = item(ui, o.uuid == active, &title, &sub, badge);
+                            if r.clicked() {
+                                choose = Some(o.uuid.clone());
+                            }
+                            if r.double_clicked() {
+                                edit = Some(o.clone());
+                            }
+                            r.context_menu(|ui| {
+                                if ui.button("Modifier…").clicked() {
+                                    edit = Some(o.clone());
+                                    ui.close_menu();
+                                }
+                                if ui.button("Supprimer…").clicked() {
+                                    self.confirm_delete_op = Some(o.uuid.clone());
+                                    ui.close_menu();
+                                }
+                            });
+                        }
+                    });
             });
-            // visuel en bas du panneau
-            let size = self.side.size_vec2();
-            let w = ui.available_width();
-            let h = (ui.available_height() - 4.0).max(0.0);
-            if h > 40.0 {
-                let (rect, _) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::hover());
-                // recadré en haut : garde le pylône et les montagnes
-                let show_h = (w * size.y / size.x).max(1.0);
-                let (v1, rect) = if h >= show_h {
-                    (1.0, egui::Rect::from_min_size(rect.min, egui::vec2(w, show_h)))
-                } else {
-                    (h / show_h, rect)
-                };
-                ui.painter().image(self.side.id(), rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, v1)), Color32::WHITE);
-            }
-        });
         if let Some(id) = choose {
             self.set_active_op(&id);
         }
@@ -157,59 +286,124 @@ impl App {
 
     /// Bandeau de l'opération en cours
     pub(crate) fn op_header(&mut self, ctx: &egui::Context) {
-        let Some(o) = self.active_op().cloned() else { return };
+        let Some(o) = self.active_op().cloned() else {
+            return;
+        };
         let n = self.op_count(&o.uuid);
         let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0) as usize;
         let rig = self.shared.status.lock().unwrap().rig.clone();
-        let frame = egui::Frame::default().fill(theme::BG).inner_margin(egui::Margin { left: 8, right: 8, top: 6, bottom: 0 });
-        egui::TopBottomPanel::top("ophead").frame(frame).show(ctx, |ui| {
-            egui::Frame::default()
-                .fill(Color32::from_rgb(12, 42, 82))
-                .stroke(egui::Stroke::new(1.0_f32, theme::BORDER))
-                .corner_radius(8)
-                .inner_margin(egui::Margin::symmetric(10, 6))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("📅").size(26.0).color(Color32::from_rgb(120, 190, 255)));
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing.y = 0.0;
-                            let title = if o.title.is_empty() { o.refs.clone() } else { o.title.clone() };
-                            ui.label(RichText::new(format!("{title} — {}", o.station_callsign.to_uppercase())).size(19.0).strong().color(Color32::WHITE));
-                            ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 4.0;
-                                ui.label(RichText::new(format!("{n} QSO ·")).small());
-                                let refs_txt = format!("{} {}", o.program, o.refs);
-                                ui.label(RichText::new(refs_txt).small().strong().color(theme::ORANGE));
-                                if thr > 0 {
-                                    let c = if n >= thr { theme::GREEN } else { theme::AMBER };
-                                    ui.label(RichText::new(format!("{n}/{thr}")).small().strong().color(c));
-                                    if n >= thr {
-                                        ui.label(RichText::new("activation validée").small().color(theme::GREEN));
+        let frame = egui::Frame::default()
+            .fill(theme::BG)
+            .inner_margin(egui::Margin {
+                left: 8,
+                right: 8,
+                top: 6,
+                bottom: 0,
+            });
+        egui::TopBottomPanel::top("ophead")
+            .frame(frame)
+            .show(ctx, |ui| {
+                egui::Frame::default()
+                    .fill(Color32::from_rgb(12, 42, 82))
+                    .stroke(egui::Stroke::new(1.0_f32, theme::BORDER))
+                    .corner_radius(8)
+                    .inner_margin(egui::Margin::symmetric(10, 6))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new("📅")
+                                    .size(26.0)
+                                    .color(Color32::from_rgb(120, 190, 255)),
+                            );
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 0.0;
+                                let title = if o.title.is_empty() {
+                                    o.refs.clone()
+                                } else {
+                                    o.title.clone()
+                                };
+                                ui.label(
+                                    RichText::new(format!(
+                                        "{title} — {}",
+                                        o.station_callsign.to_uppercase()
+                                    ))
+                                    .size(19.0)
+                                    .strong()
+                                    .color(Color32::WHITE),
+                                );
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 4.0;
+                                    ui.label(RichText::new(format!("{n} QSO ·")).small());
+                                    let refs_txt = format!("{} {}", o.program, o.refs);
+                                    ui.label(
+                                        RichText::new(refs_txt)
+                                            .small()
+                                            .strong()
+                                            .color(theme::ORANGE),
+                                    );
+                                    if thr > 0 {
+                                        let c = if n >= thr { theme::GREEN } else { theme::AMBER };
+                                        ui.label(
+                                            RichText::new(format!("{n}/{thr}"))
+                                                .small()
+                                                .strong()
+                                                .color(c),
+                                        );
+                                        if n >= thr {
+                                            ui.label(
+                                                RichText::new("activation validée")
+                                                    .small()
+                                                    .color(theme::GREEN),
+                                            );
+                                        }
                                     }
-                                }
+                                });
                             });
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let (dot, txt) = match &rig {
-                                Some(_) => (theme::GREEN, "CAT actif"),
-                                None => (theme::MUTED, "CAT inactif"),
-                            };
-                            ui.label(RichText::new(txt).small());
-                            ui.label(RichText::new("●").color(dot));
-                            ui.separator();
-                            ui.label(RichText::new(chrono::Utc::now().format("%H:%M:%S UTC").to_string()).size(16.0).strong());
-                            ui.label(RichText::new("🕑").size(16.0).color(Color32::from_rgb(120, 190, 255)));
-                            ui.separator();
-                            let pwr = if self.form.q.tx_pwr.is_empty() { String::new() } else { format!(" {} W", self.form.q.tx_pwr) };
-                            let fm = match &rig {
-                                Some(r) => format!("{:.3} MHz · {}{pwr}", r.freq, crate::bands::hamlib_mode(&r.mode)),
-                                None => format!("{} MHz · {}{pwr}", self.form.freq, self.form.q.mode),
-                            };
-                            ui.label(RichText::new(fm).size(16.0).strong());
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    let (dot, txt) = match &rig {
+                                        Some(_) => (theme::GREEN, "CAT actif"),
+                                        None => (theme::MUTED, "CAT inactif"),
+                                    };
+                                    ui.label(RichText::new(txt).small());
+                                    ui.label(RichText::new("●").color(dot));
+                                    ui.separator();
+                                    ui.label(
+                                        RichText::new(
+                                            chrono::Utc::now().format("%H:%M:%S UTC").to_string(),
+                                        )
+                                        .size(16.0)
+                                        .strong(),
+                                    );
+                                    ui.label(
+                                        RichText::new("🕑")
+                                            .size(16.0)
+                                            .color(Color32::from_rgb(120, 190, 255)),
+                                    );
+                                    ui.separator();
+                                    let pwr = if self.form.q.tx_pwr.is_empty() {
+                                        String::new()
+                                    } else {
+                                        format!(" {} W", self.form.q.tx_pwr)
+                                    };
+                                    let fm = match &rig {
+                                        Some(r) => format!(
+                                            "{:.3} MHz · {}{pwr}",
+                                            r.freq,
+                                            crate::bands::hamlib_mode(&r.mode)
+                                        ),
+                                        None => format!(
+                                            "{} MHz · {}{pwr}",
+                                            self.form.freq, self.form.q.mode
+                                        ),
+                                    };
+                                    ui.label(RichText::new(fm).size(16.0).strong());
+                                },
+                            );
                         });
                     });
-                });
-        });
+            });
     }
 
     pub(crate) fn ops_windows(&mut self, ctx: &egui::Context) {
@@ -217,137 +411,235 @@ impl App {
         if let Some(mut o) = self.op_win.take() {
             let mut open = true;
             let mut save = false;
-            let title = if o.uuid.is_empty() { "Nouvelle opération" } else { "Modifier l'opération" };
-            egui::Window::new(title).open(&mut open).collapsible(false).resizable(false).default_width(520.0).show(ctx, |ui| {
-                egui::Grid::new("opgrid").num_columns(2).spacing([10.0, 8.0]).show(ui, |ui| {
-                    ui.label("Programme");
-                    egui::ComboBox::from_id_salt("opprog")
-                        .selected_text(refs::program(&o.program).map(|p| p.label).unwrap_or("Aucun (sortie libre)"))
-                        .width(340.0)
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut o.program, String::new(), "Aucun (sortie libre)");
-                            for p in refs::PROGRAMS {
-                                ui.selectable_value(&mut o.program, p.key.to_string(), p.label);
-                            }
-                        });
-                    ui.end_row();
-                    let ex_txt = refs::program(&o.program).map(|p| p.example).unwrap_or("");
-                    ui.label(refs::program(&o.program).map(|p| p.kind).unwrap_or("Référence(s)"));
-                    let before = o.refs.clone();
-                    ui.add(egui::TextEdit::singleline(&mut o.refs).hint_text(format!("ex. {ex_txt} ; plusieurs : séparées par des virgules")).desired_width(340.0));
-                    ui.end_row();
-                    // suggestions depuis la base hors ligne
-                    let last = o.refs.rsplit(',').next().unwrap_or("").trim().to_string();
-                    if let Some(db) = &self.refdb {
-                        if !o.program.is_empty() && last.len() >= 2 {
-                            let exact = db.find(&o.program, &last);
-                            match exact {
-                                Some(r) => {
-                                    ui.label("");
-                                    ui.label(RichText::new(r.label()).color(theme::GREEN));
-                                    ui.end_row();
-                                    if before != o.refs || o.my_gridsquare.is_empty() {
-                                        if !r.grid.is_empty() && o.my_gridsquare.is_empty() {
-                                            o.my_gridsquare = r.grid.clone();
+            let title = if o.uuid.is_empty() {
+                "Nouvelle opération"
+            } else {
+                "Modifier l'opération"
+            };
+            egui::Window::new(title)
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .default_width(520.0)
+                .show(ctx, |ui| {
+                    egui::Grid::new("opgrid")
+                        .num_columns(2)
+                        .spacing([10.0, 8.0])
+                        .show(ui, |ui| {
+                            ui.label("Programme");
+                            egui::ComboBox::from_id_salt("opprog")
+                                .selected_text(
+                                    refs::program(&o.program)
+                                        .map(|p| p.label)
+                                        .unwrap_or("Aucun (sortie libre)"),
+                                )
+                                .width(340.0)
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(
+                                        &mut o.program,
+                                        String::new(),
+                                        "Aucun (sortie libre)",
+                                    );
+                                    for p in refs::PROGRAMS {
+                                        ui.selectable_value(
+                                            &mut o.program,
+                                            p.key.to_string(),
+                                            p.label,
+                                        );
+                                    }
+                                });
+                            ui.end_row();
+                            let ex_txt = refs::program(&o.program).map(|p| p.example).unwrap_or("");
+                            ui.label(
+                                refs::program(&o.program)
+                                    .map(|p| p.kind)
+                                    .unwrap_or("Référence(s)"),
+                            );
+                            let before = o.refs.clone();
+                            ui.add(
+                                egui::TextEdit::singleline(&mut o.refs)
+                                    .hint_text(format!(
+                                        "ex. {ex_txt} ; plusieurs : séparées par des virgules"
+                                    ))
+                                    .desired_width(340.0),
+                            );
+                            ui.end_row();
+                            // suggestions depuis la base hors ligne
+                            let last = o.refs.rsplit(',').next().unwrap_or("").trim().to_string();
+                            if let Some(db) = &self.refdb {
+                                if !o.program.is_empty() && last.len() >= 2 {
+                                    let exact = db.find(&o.program, &last);
+                                    match exact {
+                                        Some(r) => {
+                                            ui.label("");
+                                            ui.label(RichText::new(r.label()).color(theme::GREEN));
+                                            ui.end_row();
+                                            if before != o.refs || o.my_gridsquare.is_empty() {
+                                                if !r.grid.is_empty() && o.my_gridsquare.is_empty()
+                                                {
+                                                    o.my_gridsquare = r.grid.clone();
+                                                }
+                                            }
+                                        }
+                                        None => {
+                                            let hits = db.search(&o.program, &last, 8);
+                                            if !hits.is_empty() {
+                                                ui.label("");
+                                                ui.vertical(|ui| {
+                                                    for h in hits {
+                                                        if ui
+                                                            .selectable_label(false, h.label())
+                                                            .clicked()
+                                                        {
+                                                            let mut parts: Vec<String> = o
+                                                                .refs
+                                                                .split(',')
+                                                                .map(|s| s.trim().to_string())
+                                                                .collect();
+                                                            parts.pop();
+                                                            parts.push(h.reference.clone());
+                                                            o.refs = parts.join(", ");
+                                                            if !h.grid.is_empty() {
+                                                                o.my_gridsquare = h.grid.clone();
+                                                            }
+                                                            if o.title.is_empty() {
+                                                                o.title = format!(
+                                                                    "{} {} {}",
+                                                                    o.program, h.reference, h.name
+                                                                );
+                                                            }
+                                                        }
+                                                    }
+                                                });
+                                                ui.end_row();
+                                            }
                                         }
                                     }
                                 }
-                                None => {
-                                    let hits = db.search(&o.program, &last, 8);
-                                    if !hits.is_empty() {
-                                        ui.label("");
-                                        ui.vertical(|ui| {
-                                            for h in hits {
-                                                if ui.selectable_label(false, h.label()).clicked() {
-                                                    let mut parts: Vec<String> = o.refs.split(',').map(|s| s.trim().to_string()).collect();
-                                                    parts.pop();
-                                                    parts.push(h.reference.clone());
-                                                    o.refs = parts.join(", ");
-                                                    if !h.grid.is_empty() {
-                                                        o.my_gridsquare = h.grid.clone();
-                                                    }
-                                                    if o.title.is_empty() {
-                                                        o.title = format!("{} {} {}", o.program, h.reference, h.name);
-                                                    }
-                                                }
-                                            }
-                                        });
-                                        ui.end_row();
-                                    }
-                                }
                             }
+                            ui.label("Titre");
+                            ui.horizontal(|ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut o.title)
+                                        .hint_text("ex. POTA FR-2477 Parc du Paradou")
+                                        .desired_width(250.0),
+                                );
+                                if ui.button("Automatique").clicked() {
+                                    let first =
+                                        o.refs.split(',').next().unwrap_or("").trim().to_string();
+                                    let name = self
+                                        .refdb
+                                        .as_ref()
+                                        .and_then(|d| d.find(&o.program, &first))
+                                        .map(|r| r.name)
+                                        .unwrap_or_default();
+                                    o.title = format!("{} {} {}", o.program, o.refs, name)
+                                        .trim()
+                                        .to_string();
+                                }
+                            });
+                            ui.end_row();
+                            ui.label("Indicatif utilisé");
+                            ui.horizontal(|ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut o.station_callsign)
+                                        .hint_text("F4XXX/P")
+                                        .desired_width(140.0),
+                                );
+                                let c = o.station_callsign.trim().to_uppercase();
+                                if !c.is_empty()
+                                    && !c.ends_with("/P")
+                                    && ui.button("ajouter /P").clicked()
+                                {
+                                    o.station_callsign = format!("{c}/P");
+                                }
+                            });
+                            ui.end_row();
+                            ui.label("Opérateur");
+                            ui.add(
+                                egui::TextEdit::singleline(&mut o.operator).desired_width(140.0),
+                            );
+                            ui.end_row();
+                            ui.label("Locator");
+                            ui.add(
+                                egui::TextEdit::singleline(&mut o.my_gridsquare)
+                                    .desired_width(100.0),
+                            );
+                            ui.end_row();
+                            ui.label("Puissance (W)");
+                            ui.add(egui::TextEdit::singleline(&mut o.tx_pwr).desired_width(60.0));
+                            ui.end_row();
+                            ui.label("Date");
+                            ui.add(egui::TextEdit::singleline(&mut o.date).desired_width(100.0));
+                            ui.end_row();
+                            ui.label("Notes");
+                            ui.add(
+                                egui::TextEdit::multiline(&mut o.notes)
+                                    .desired_rows(2)
+                                    .desired_width(340.0),
+                            );
+                            ui.end_row();
+                        });
+                    if let Some(p) = refs::program(&o.program) {
+                        let mut t = String::new();
+                        if p.threshold > 0 {
+                            t = format!("Validation : {} QSO. ", p.threshold);
+                        }
+                        t.push_str(p.note);
+                        if !t.is_empty() {
+                            ui.label(RichText::new(t).small().color(theme::MUTED));
                         }
                     }
-                    ui.label("Titre");
+                    ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut o.title).hint_text("ex. POTA FR-2477 Parc du Paradou").desired_width(250.0));
-                        if ui.button("Automatique").clicked() {
-                            let first = o.refs.split(',').next().unwrap_or("").trim().to_string();
-                            let name = self.refdb.as_ref().and_then(|d| d.find(&o.program, &first)).map(|r| r.name).unwrap_or_default();
-                            o.title = format!("{} {} {}", o.program, o.refs, name).trim().to_string();
+                        if ui.add(theme::primary("Enregistrer et activer")).clicked() {
+                            save = true;
                         }
+                        ui.label(
+                            RichText::new("Les nouveaux QSO seront rattachés à cette opération.")
+                                .small()
+                                .color(theme::MUTED),
+                        );
                     });
-                    ui.end_row();
-                    ui.label("Indicatif utilisé");
-                    ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut o.station_callsign).hint_text("F4XXX/P").desired_width(140.0));
-                        let c = o.station_callsign.trim().to_uppercase();
-                        if !c.is_empty() && !c.ends_with("/P") && ui.button("ajouter /P").clicked() {
-                            o.station_callsign = format!("{c}/P");
-                        }
-                    });
-                    ui.end_row();
-                    ui.label("Opérateur");
-                    ui.add(egui::TextEdit::singleline(&mut o.operator).desired_width(140.0));
-                    ui.end_row();
-                    ui.label("Locator");
-                    ui.add(egui::TextEdit::singleline(&mut o.my_gridsquare).desired_width(100.0));
-                    ui.end_row();
-                    ui.label("Puissance (W)");
-                    ui.add(egui::TextEdit::singleline(&mut o.tx_pwr).desired_width(60.0));
-                    ui.end_row();
-                    ui.label("Date");
-                    ui.add(egui::TextEdit::singleline(&mut o.date).desired_width(100.0));
-                    ui.end_row();
-                    ui.label("Notes");
-                    ui.add(egui::TextEdit::multiline(&mut o.notes).desired_rows(2).desired_width(340.0));
-                    ui.end_row();
                 });
-                if let Some(p) = refs::program(&o.program) {
-                    let mut t = String::new();
-                    if p.threshold > 0 {
-                        t = format!("Validation : {} QSO. ", p.threshold);
-                    }
-                    t.push_str(p.note);
-                    if !t.is_empty() {
-                        ui.label(RichText::new(t).small().color(theme::MUTED));
-                    }
-                }
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    if ui.add(theme::primary("Enregistrer et activer")).clicked() {
-                        save = true;
-                    }
-                    ui.label(RichText::new("Les nouveaux QSO seront rattachés à cette opération.").small().color(theme::MUTED));
-                });
-            });
             if save {
-                o.refs = o.refs.split(',').map(|r| r.trim().to_uppercase()).filter(|r| !r.is_empty()).collect::<Vec<_>>().join(", ");
+                o.refs = o
+                    .refs
+                    .split(',')
+                    .map(|r| r.trim().to_uppercase())
+                    .filter(|r| !r.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 if let Some(db) = &self.refdb {
-                    o.refs = o.refs.split(", ").map(|r| db.expand(&o.program, r, "").0).collect::<Vec<_>>().join(", ");
+                    o.refs = o
+                        .refs
+                        .split(", ")
+                        .map(|r| db.expand(&o.program, r, "").0)
+                        .collect::<Vec<_>>()
+                        .join(", ");
                 }
                 o.station_callsign = o.station_callsign.trim().to_uppercase();
                 o.my_gridsquare = o.my_gridsquare.trim().to_string();
                 if o.title.trim().is_empty() {
                     o.title = format!("{} {}", o.program, o.refs).trim().to_string();
                 }
-                let changed_refs = self.ops.iter().find(|x| x.uuid == o.uuid).map(|x| x.refs != o.refs || x.program != o.program).unwrap_or(false);
+                let changed_refs = self
+                    .ops
+                    .iter()
+                    .find(|x| x.uuid == o.uuid)
+                    .map(|x| x.refs != o.refs || x.program != o.program)
+                    .unwrap_or(false);
                 self.db.save_operation(&mut o);
                 // références modifiées : on corrige les QSO déjà rattachés
                 if changed_refs {
                     let o2 = o.clone();
                     let dev = self.device_id();
-                    let list: Vec<_> = self.qsos.iter().filter(|q| ex(q, "APP_ONDELOG_OP") == o2.uuid).cloned().collect();
+                    let list: Vec<_> = self
+                        .qsos
+                        .iter()
+                        .filter(|q| ex(q, "APP_ONDELOG_OP") == o2.uuid)
+                        .cloned()
+                        .collect();
                     for mut q in list {
                         o2.apply(&mut q);
                         let _ = self.db.save_local(&mut q, &dev);
@@ -364,28 +656,44 @@ impl App {
         // --- suppression d'une opération
         if let Some(id) = self.confirm_delete_op.clone() {
             let n = self.op_count(&id);
-            let title = self.ops.iter().find(|o| o.uuid == id).map(|o| o.title.clone()).unwrap_or_default();
+            let title = self
+                .ops
+                .iter()
+                .find(|o| o.uuid == id)
+                .map(|o| o.title.clone())
+                .unwrap_or_default();
             let mut close = false;
-            egui::Window::new("Supprimer l'opération").collapsible(false).resizable(false).show(ctx, |ui| {
-                ui.label(format!("Supprimer l'opération « {title} » ?"));
-                ui.label(RichText::new(format!("Ses {n} QSO restent dans le carnet, avec leurs références.")).color(theme::MUTED));
-                ui.horizontal(|ui| {
-                    if ui.button(RichText::new("Supprimer").color(theme::RED)).clicked() {
-                        if let Some(mut o) = self.ops.iter().find(|o| o.uuid == id).cloned() {
-                            o.deleted = true;
-                            self.db.save_operation(&mut o);
+            egui::Window::new("Supprimer l'opération")
+                .collapsible(false)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    ui.label(format!("Supprimer l'opération « {title} » ?"));
+                    ui.label(
+                        RichText::new(format!(
+                            "Ses {n} QSO restent dans le carnet, avec leurs références."
+                        ))
+                        .color(theme::MUTED),
+                    );
+                    ui.horizontal(|ui| {
+                        if ui
+                            .button(RichText::new("Supprimer").color(theme::RED))
+                            .clicked()
+                        {
+                            if let Some(mut o) = self.ops.iter().find(|o| o.uuid == id).cloned() {
+                                o.deleted = true;
+                                self.db.save_operation(&mut o);
+                            }
+                            if self.shared.settings().active_op == id {
+                                self.set_active_op("");
+                            }
+                            self.local_changed();
+                            close = true;
                         }
-                        if self.shared.settings().active_op == id {
-                            self.set_active_op("");
+                        if ui.button("Annuler").clicked() {
+                            close = true;
                         }
-                        self.local_changed();
-                        close = true;
-                    }
-                    if ui.button("Annuler").clicked() {
-                        close = true;
-                    }
+                    });
                 });
-            });
             if close {
                 self.confirm_delete_op = None;
             }
@@ -483,17 +791,36 @@ impl App {
 }
 
 /// Ligne « Réf. P2P » du formulaire de saisie : programme + référence, avec suggestions
-pub(crate) fn p2p_row(ui: &mut egui::Ui, prog: &mut String, reference: &mut String, db: Option<&refs::RefDb>) {
-    ui.label("Réf. P2P").on_hover_text("Référence de la station contactée (parc, sommet, château…) : contact point à point");
+pub(crate) fn p2p_row(
+    ui: &mut egui::Ui,
+    prog: &mut String,
+    reference: &mut String,
+    db: Option<&refs::RefDb>,
+) {
+    ui.label("Réf. P2P").on_hover_text(
+        "Référence de la station contactée (parc, sommet, château…) : contact point à point",
+    );
     ui.horizontal(|ui| {
-        egui::ComboBox::from_id_salt("p2pprog").selected_text(if prog.is_empty() { "—" } else { prog.as_str() }).width(78.0).show_ui(ui, |ui| {
-            ui.selectable_value(prog, String::new(), "—");
-            for p in refs::PROGRAMS {
-                ui.selectable_value(prog, p.key.to_string(), p.key);
-            }
-        });
+        egui::ComboBox::from_id_salt("p2pprog")
+            .selected_text(if prog.is_empty() {
+                "—"
+            } else {
+                prog.as_str()
+            })
+            .width(78.0)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(prog, String::new(), "—");
+                for p in refs::PROGRAMS {
+                    ui.selectable_value(prog, p.key.to_string(), p.key);
+                }
+            });
         let ex_txt = refs::program(prog).map(|p| p.example).unwrap_or("");
-        ui.add_enabled(!prog.is_empty(), egui::TextEdit::singleline(reference).hint_text(ex_txt).desired_width(f32::INFINITY));
+        ui.add_enabled(
+            !prog.is_empty(),
+            egui::TextEdit::singleline(reference)
+                .hint_text(ex_txt)
+                .desired_width(f32::INFINITY),
+        );
     });
     ui.end_row();
     if let (Some(db), false) = (db, prog.is_empty() || reference.trim().len() < 2) {
@@ -509,10 +836,17 @@ pub(crate) fn p2p_row(ui: &mut egui::Ui, prog: &mut String, reference: &mut Stri
                 ui.label("");
                 ui.vertical(|ui| {
                     if hits.is_empty() {
-                        ui.label(RichText::new(format!("→ {full}")).small().color(theme::MUTED));
+                        ui.label(
+                            RichText::new(format!("→ {full}"))
+                                .small()
+                                .color(theme::MUTED),
+                        );
                     }
                     for h in hits {
-                        if ui.selectable_label(false, RichText::new(h.label()).small()).clicked() {
+                        if ui
+                            .selectable_label(false, RichText::new(h.label()).small())
+                            .clicked()
+                        {
                             *reference = h.reference.clone();
                         }
                     }
