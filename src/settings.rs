@@ -70,6 +70,9 @@ pub struct Settings {
     pub kbd_mode: String,
     pub kbd_freq: f32,
     pub kbd_macros: Vec<(String, String)>,
+    /// SSTV : mode d'émission et texte incrusté
+    pub sstv_mode: String,
+    pub sstv_text: String,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -147,6 +150,8 @@ impl Default for Settings {
             kbd_mode: "psk31".into(),
             kbd_freq: 1000.0,
             kbd_macros: Vec::new(),
+            sstv_mode: "Robot 36".into(),
+            sstv_text: "{CALL} DE {MYCALL}".into(),
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

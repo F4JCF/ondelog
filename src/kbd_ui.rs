@@ -233,7 +233,7 @@ pub struct KbdUi {
 }
 
 impl App {
-    fn kbd_expand(&self, text: &str) -> String {
+    pub(crate) fn kbd_expand(&self, text: &str) -> String {
         let c = self.cw_ctx();
         let prof = self.active_profile().cloned().unwrap_or_default();
         let op = self.active_op().cloned();

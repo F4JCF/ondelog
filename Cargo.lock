@@ -1890,6 +1890,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "libm"
+version = "0.2.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+
+[[package]]
 name = "libredox"
 version = "0.1.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2536,7 +2542,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "ondelog"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "ab_glyph",
  "base64",
@@ -2559,6 +2565,8 @@ dependencies = [
  "serde_json",
  "serialport",
  "sha2",
+ "slowrx",
+ "sstv",
  "ureq",
  "uuid",
  "winresource",
@@ -3350,6 +3358,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "slowrx"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "adb2b89bcc519d2602fdbec7645d9c8ffc81c7303d7e7f1a78909c5c64e9e28f"
+dependencies = [
+ "rustfft",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3434,6 +3452,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eda41003dc44290527a59b13432d4a0379379fa074b70174882adfbdfd917844"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "sstv"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44268b9fe27023e58f42245a600dce6d4a32b77d438dd9e5ddf92bd8d220fa2e"
+dependencies = [
+ "libm",
 ]
 
 [[package]]

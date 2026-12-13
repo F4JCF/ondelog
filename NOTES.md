@@ -1,17 +1,15 @@
-## OndeLog 0.12.0
+## OndeLog 0.13.0
 
 **Nouveautés**
 
-- **RTTY et PSK31** (Trafic › RTTY et PSK31), le trafic « clavier à clavier » :
-  - réception en continu du PSK31 (avec AFC) et du RTTY 45 bauds, décalage 170 Hz (avec inversion) ;
-  - petite chute d'eau d'accord : un clic sur un signal pour l'écouter ; fréquence réelle affichée ;
-  - squelch et barre de qualité, pour ne pas afficher de lettres au hasard sur le bruit ;
-  - indicatifs repérés dans le texte reçu : un clic les place dans la saisie ;
-  - macros F1 à F5 (CQ, réponse, report, retour, 73), modifiables par clic droit, avec {MYCALL} {CALL} {NAME} {RST} {MYGRID} {MYQTH}… ;
-  - émission par la carte son du poste avec PTT par le CAT, texte émis affiché en rouge ;
-  - notation au carnet en RTTY ou en PSK (sous-mode PSK31).
+- **SSTV** (Trafic › SSTV), les images à balayage lent :
+  - réception avec reconnaissance automatique du mode (Robot 36 et 72, Martin 1 et 2, Scottie 1, 2 et DX, PD 120 et 180) ;
+  - décodeur slowrx : l'image est redressée à la fin de la réception et sort bien même avec un signal faible ;
+  - mode imposé au choix, pour recevoir une image dont l'en-tête s'est perdu dans un évanouissement ;
+  - chaque image reçue est enregistrée en PNG (dossier sstv des données d'OndeLog) ;
+  - émission d'une image au choix, ou de la dernière reçue, avec un texte incrusté ({CALL} DE {MYCALL}…), dans 10 modes ;
+  - boutons de bande vers les fréquences SSTV habituelles (14,230 MHz…).
 
 **Modifications**
 
-- L'émission audio (PTT et carte son) est commune au FT8, au FT4, au RTTY et au PSK31.
-- Mode d'emploi : nouveau chapitre « RTTY et PSK31 ».
+- Mode d'emploi : nouveau chapitre « SSTV (images) ».

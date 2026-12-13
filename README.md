@@ -116,6 +116,12 @@ Trafic › RTTY et PSK31 : réception en continu (PSK31 avec AFC, RTTY 45 bauds 
 petite chute d'eau, squelch, indicatifs repérés dans le texte, macros F1 à F5 modifiables, émission par la carte son du
 poste avec PTT par le CAT, notation au carnet (RTTY ou PSK / PSK31). Modems repris de CAT Pilot.
 
+## SSTV
+
+Trafic › SSTV : réception des images (mode reconnu par l'en-tête VIS : Robot 36/72, Martin 1/2, Scottie 1/2/DX, PD 120/180),
+redressées et enregistrées en PNG ; émission d'une image choisie ou de la dernière reçue, avec texte incrusté
+({CALL} {MYCALL} {RST}…). Réception : slowrx (MIT) ; émission : sstv (MIT).
+
 ## Région IARU
 
 Chaque profil de station porte sa région IARU (1, 2 ou 3), demandée à la première utilisation et proposée d'après l'indicatif

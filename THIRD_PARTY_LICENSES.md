@@ -9,6 +9,7 @@ Il intègre les composants suivants, chacun sous sa propre licence.
 - Drapeaux : lipis/flag-icons (MIT).
 - Polices Inter (Rasmus Andersson) et JetBrains Mono (JetBrains) : SIL Open Font License 1.1.
 - Icône « Call Book » : © F4JCF.
+- SSTV : réception par slowrx (portage Rust de slowrx d'Oona Räisänen, MIT), émission par sstv (MIT) ; voir plus bas.
 
 ## Bibliothèques C (dossier native/)
 
@@ -63,10 +64,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Bibliothèques Rust
 
-- MIT License : 256 composant(s)
+- MIT License : 263 composant(s)
 - ISC License : 24 composant(s)
 - Unicode License v3 : 19 composant(s)
-- Apache License 2.0 : 15 composant(s)
+- Apache License 2.0 : 16 composant(s)
 - Boost Software License 1.0 : 2 composant(s)
 - Community Data License Agreement Permissive 2.0 : 2 composant(s)
 - Mozilla Public License 2.0 : 2 composant(s)
@@ -1402,7 +1403,7 @@ Apache License
 ------------------------------------------------------------------------
 ### Apache License 2.0
 
-Utilisée par : ab_glyph 0.2.33, ab_glyph_rasterizer 0.1.10, owned_ttf_parser 0.25.3
+Utilisée par : ab_glyph 0.2.33, ab_glyph_rasterizer 0.1.10, owned_ttf_parser 0.25.3, ryu 1.0.23
 
 ```
 Apache License
@@ -1635,7 +1636,7 @@ insights.
 ------------------------------------------------------------------------
 ### GNU General Public License v3.0 or later
 
-Utilisée par : ondelog 0.2.0
+Utilisée par : ondelog 0.12.0
 
 ```
                     GNU GENERAL PUBLIC LICENSE
@@ -5993,7 +5994,65 @@ SOFTWARE.
 ------------------------------------------------------------------------
 ### MIT License
 
-Utilisée par : chrono 0.4.46, dasp_sample 0.11.0, dpi 0.1.2, ecolor 0.31.1, eframe 0.31.1, egui-winit 0.31.1, egui 0.31.1, egui_extras 0.31.1, egui_glow 0.31.1, emath 0.31.1, epaint 0.31.1, profiling 1.0.18, windows-core 0.54.0, windows-core 0.62.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-result 0.1.2, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.48.0, windows-sys 0.52.0, windows-sys 0.59.0, windows-sys 0.61.2, windows-targets 0.48.5, windows-targets 0.52.6, windows 0.54.0, windows_x86_64_gnu 0.48.5, windows_x86_64_gnu 0.52.6, windows_x86_64_msvc 0.48.5, windows_x86_64_msvc 0.52.6
+Utilisée par : slowrx 0.9.0
+
+```
+MIT License
+
+Copyright (c) 2026 Jason Herald
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+------------------------------------------------------------------------
+### MIT License
+
+Utilisée par : sstv 0.3.1
+
+```
+MIT License
+
+Copyright (c) 2026 Tobias Klockau
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+------------------------------------------------------------------------
+### MIT License
+
+Utilisée par : chrono 0.4.46, dasp_sample 0.11.0, dpi 0.1.2, ecolor 0.31.1, eframe 0.31.1, egui-winit 0.31.1, egui 0.31.1, egui_extras 0.31.1, egui_glow 0.31.1, emath 0.31.1, epaint 0.31.1, libm 0.2.16, profiling 1.0.18, windows-core 0.54.0, windows-core 0.62.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.101.0, windows-link 0.2.1, windows-result 0.1.2, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.101.0, windows-sys 0.48.0, windows-sys 0.52.0, windows-sys 0.59.0, windows-sys 0.61.2, windows-targets 0.48.5, windows-targets 0.52.6, windows 0.54.0, windows_x86_64_gnu 0.48.5, windows_x86_64_gnu 0.52.6, windows_x86_64_msvc 0.48.5, windows_x86_64_msvc 0.52.6
 
 ```
 MIT License
@@ -6042,6 +6101,35 @@ Utilisée par : simd-adler32 0.3.10
 MIT License
 
 Copyright (c) [2021] [Marvin Countryman]
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+------------------------------------------------------------------------
+### MIT License
+
+Utilisée par : zune-core 0.5.4, zune-jpeg 0.5.15
+
+```
+MIT License
+
+Copyright (c) zune-image developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -6364,7 +6452,7 @@ THE SOFTWARE.
 ------------------------------------------------------------------------
 ### MIT License
 
-Utilisée par : byteorder-lite 0.1.0, memchr 2.8.4
+Utilisée par : byteorder-lite 0.1.0, csv-core 0.1.13, csv 1.4.0, memchr 2.8.4
 
 ```
 The MIT License (MIT)

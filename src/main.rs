@@ -18,6 +18,7 @@ mod mem;
 mod mem_ui;
 mod kbd_ui;
 mod modem;
+mod sstv_ui;
 mod txaudio;
 mod ops_ui;
 mod qsl;
@@ -311,6 +312,7 @@ struct App {
     dig_engine: Option<dig::Engine>,
     dig_outs: Vec<String>,
     kbd: kbd_ui::KbdUi,
+    sstv: sstv_ui::SstvUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -429,6 +431,7 @@ impl App {
             dig_engine: None,
             dig_outs: Vec::new(),
             kbd: Default::default(),
+            sstv: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -936,6 +939,11 @@ impl App {
                         ui.close_menu();
                         self.kbd.open = true;
                         self.kbd.outs = txaudio::output_devices();
+                    }
+                    if ui.button("🖼 SSTV (images)…").clicked() {
+                        ui.close_menu();
+                        self.sstv.open = true;
+                        self.sstv.outs = txaudio::output_devices();
                     }
                     if ui.button("📶 Modes numériques (FT8, FT4)…").clicked() {
                         ui.close_menu();
@@ -3148,6 +3156,7 @@ impl eframe::App for App {
         self.mem_window(ctx);
         self.dig_window(ctx);
         self.kbd_window(ctx);
+        self.sstv_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

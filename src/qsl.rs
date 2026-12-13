@@ -396,11 +396,11 @@ fn fill_rect(img: &mut RgbaImage, b: Bx, c: [u8; 4]) {
     }
 }
 
-fn font(mono: bool) -> FontRef<'static> {
+pub(crate) fn font(mono: bool) -> FontRef<'static> {
     FontRef::try_from_slice(if mono { MONO } else { INTER }).expect("police")
 }
 
-fn text_width(f: &FontRef, px: f32, s: &str) -> f32 {
+pub(crate) fn text_width(f: &FontRef, px: f32, s: &str) -> f32 {
     let sf = f.as_scaled(PxScale::from(px));
     let mut w = 0.0;
     let mut prev = None;
@@ -415,7 +415,7 @@ fn text_width(f: &FontRef, px: f32, s: &str) -> f32 {
     w
 }
 
-fn draw_line(
+pub(crate) fn draw_line(
     img: &mut RgbaImage,
     f: &FontRef,
     px: f32,
