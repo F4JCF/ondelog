@@ -52,6 +52,25 @@ pub fn input_devices() -> Vec<String> {
 }
 
 pub fn start(sh: Arc<Shared>, wf: Arc<Mutex<Waterfall>>) {
+    // essai sans carte son : ONDELOG_AUDIOFILE = fichier brut s16 48 kHz mono, rejoué en boucle en temps réel
+    if let Some(pcm) = std::env::var("ONDELOG_AUDIOFILE").ok().and_then(|p| std::fs::read(p).ok()) {
+        let pcm: Vec<f32> = pcm.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
+        std::thread::spawn(move || {
+            let t0 = std::time::Instant::now();
+            let mut pos = 0usize;
+            loop {
+                let due = (t0.elapsed().as_secs_f64() * 48000.0) as usize;
+                while pos + 1024 <= due {
+                    let blk: Vec<f32> = (pos..pos + 1024).map(|i| pcm[i % pcm.len()]).collect();
+                    publish(blk, 48000);
+                    pos += 1024;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        });
+        wf.lock().unwrap().msg = "Audio : fichier d'essai".into();
+        return;
+    }
     std::thread::spawn(move || loop {
         let cfg = sh.settings();
         if !cfg.wf_enabled {

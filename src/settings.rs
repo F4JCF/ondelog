@@ -66,6 +66,10 @@ pub struct Settings {
     pub dig_out: String,
     pub dig_level: f32,
     pub dig_tx_hz: f32,
+    /// RTTY / PSK31 : mode ("psk31" ou "rtty"), fréquence audio, macros (nom, texte)
+    pub kbd_mode: String,
+    pub kbd_freq: f32,
+    pub kbd_macros: Vec<(String, String)>,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -140,6 +144,9 @@ impl Default for Settings {
             dig_out: String::new(),
             dig_level: 0.3,
             dig_tx_hz: 1500.0,
+            kbd_mode: "psk31".into(),
+            kbd_freq: 1000.0,
+            kbd_macros: Vec::new(),
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

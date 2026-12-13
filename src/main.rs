@@ -16,6 +16,9 @@ mod ft8;
 mod lookup;
 mod mem;
 mod mem_ui;
+mod kbd_ui;
+mod modem;
+mod txaudio;
 mod ops_ui;
 mod qsl;
 mod refs;
@@ -307,6 +310,7 @@ struct App {
     dig: dig_ui::DigUi,
     dig_engine: Option<dig::Engine>,
     dig_outs: Vec<String>,
+    kbd: kbd_ui::KbdUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -424,6 +428,7 @@ impl App {
             dig: Default::default(),
             dig_engine: None,
             dig_outs: Vec::new(),
+            kbd: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -926,6 +931,11 @@ impl App {
                     if ui.button("💾 Mémoires du poste et scan…").clicked() {
                         ui.close_menu();
                         self.mem.open = true;
+                    }
+                    if ui.button("⌨ RTTY et PSK31…").clicked() {
+                        ui.close_menu();
+                        self.kbd.open = true;
+                        self.kbd.outs = txaudio::output_devices();
                     }
                     if ui.button("📶 Modes numériques (FT8, FT4)…").clicked() {
                         ui.close_menu();
@@ -3137,6 +3147,7 @@ impl eframe::App for App {
         self.cw_window(ctx);
         self.mem_window(ctx);
         self.dig_window(ctx);
+        self.kbd_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

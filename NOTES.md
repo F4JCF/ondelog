@@ -1,17 +1,17 @@
-## OndeLog 0.11.0
+## OndeLog 0.12.0
 
 **Nouveautés**
 
-- **Modes numériques FT8 et FT4** (Trafic › Modes numériques) :
-  - décodage de chaque créneau directement dans OndeLog, sans WSJT-X (décodeur libre ft8_lib) ;
-  - tableau des stations : heure, rapport en dB, DT, fréquence audio, message, pays avec drapeau, distance ; CQ en vert, messages qui vous sont adressés en rouge ;
-  - réponse à une station par double-clic, appel CQ, choix du 1er ou du 2e créneau et de la fréquence audio d'émission ;
-  - séquence automatique comme WSJT-X (report, R-report, RR73, 73), relance du CQ au choix, notation automatique du QSO au carnet ;
-  - émission par la carte son du poste (sortie et niveau réglables), PTT par le CAT ;
-  - sécurité : la séquence automatique ne déclenche jamais l'émission d'elle-même, et l'émission s'arrête après 6 envois sans réponse.
-- Bouton « Aller » : place le poste sur la fréquence FT8/FT4 de la bande, en USB données.
+- **RTTY et PSK31** (Trafic › RTTY et PSK31), le trafic « clavier à clavier » :
+  - réception en continu du PSK31 (avec AFC) et du RTTY 45 bauds, décalage 170 Hz (avec inversion) ;
+  - petite chute d'eau d'accord : un clic sur un signal pour l'écouter ; fréquence réelle affichée ;
+  - squelch et barre de qualité, pour ne pas afficher de lettres au hasard sur le bruit ;
+  - indicatifs repérés dans le texte reçu : un clic les place dans la saisie ;
+  - macros F1 à F5 (CQ, réponse, report, retour, 73), modifiables par clic droit, avec {MYCALL} {CALL} {NAME} {RST} {MYGRID} {MYQTH}… ;
+  - émission par la carte son du poste avec PTT par le CAT, texte émis affiché en rouge ;
+  - notation au carnet en RTTY ou en PSK (sous-mode PSK31).
 
 **Modifications**
 
-- Mode d'emploi : nouveau chapitre « Modes numériques FT8 et FT4 » et deux lignes de dépannage.
-- Licences : ft8_lib (MIT) et KISS FFT (BSD) ajoutées.
+- L'émission audio (PTT et carte son) est commune au FT8, au FT4, au RTTY et au PSK31.
+- Mode d'emploi : nouveau chapitre « RTTY et PSK31 ».

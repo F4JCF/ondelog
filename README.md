@@ -110,6 +110,12 @@ séquence automatique comme WSJT-X, notation au carnet, émission par la carte s
 codeur : ft8_lib (Kārlis Goba, MIT), compilée avec OndeLog. La séquence automatique n'émet jamais si l'émission n'a pas été
 activée par l'opérateur.
 
+## RTTY et PSK31
+
+Trafic › RTTY et PSK31 : réception en continu (PSK31 avec AFC, RTTY 45 bauds 170 Hz, inversion), accord par clic sur une
+petite chute d'eau, squelch, indicatifs repérés dans le texte, macros F1 à F5 modifiables, émission par la carte son du
+poste avec PTT par le CAT, notation au carnet (RTTY ou PSK / PSK31). Modems repris de CAT Pilot.
+
 ## Région IARU
 
 Chaque profil de station porte sa région IARU (1, 2 ou 3), demandée à la première utilisation et proposée d'après l'indicatif

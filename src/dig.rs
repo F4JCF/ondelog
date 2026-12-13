@@ -2,7 +2,6 @@
 //! de chaque créneau), émission (PTT par le CAT et audio vers la carte son du poste) et séquence de QSO.
 use crate::ft8::{self, Decode};
 use crate::shared::Shared;
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -275,7 +274,7 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
 }
 
 pub fn output_devices() -> Vec<String> {
-    cpal::default_host().output_devices().map(|it| it.filter_map(|d| d.name().ok()).collect()).unwrap_or_default()
+    crate::txaudio::output_devices()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -284,98 +283,25 @@ fn transmit(sh: &Arc<Shared>, st: &Arc<Mutex<State>>, stop: &AtomicBool, msg: &s
         st.lock().unwrap().msg = format!("Message impossible à coder : {msg}");
         return;
     };
-    let host = cpal::default_host();
-    let device = if dev.is_empty() {
-        host.default_output_device()
-    } else {
-        host.output_devices().ok().and_then(|mut it| it.find(|d| d.name().map(|n| n == dev).unwrap_or(false)))
+    let rate = match crate::txaudio::output_rate(dev) {
+        Ok(r) => r,
+        Err(e) => {
+            st.lock().unwrap().msg = e;
+            return;
+        }
     };
-    let Some(device) = device else {
-        st.lock().unwrap().msg = "Sortie audio introuvable".into();
-        return;
-    };
-    let Ok(conf) = device.default_output_config() else {
-        st.lock().unwrap().msg = "Sortie audio : configuration impossible".into();
-        return;
-    };
-    let rate = conf.sample_rate().0;
-    let ch = conf.channels() as usize;
     let wave = ft8::synth(&tones, f0, ft4, rate);
-    // départ à 0,5 s dans le créneau (FT8) / 0,5 s (FT4), comme WSJT-X
-    // le PTT part au début du créneau ; le son à 0,45 s (la carte son ajoute ~50 ms) pour un DT proche de 0 chez les autres
-    let start_at = slot_start + 0.45;
-    sh.rig_cmd(crate::cat::RigCmd::Ptt(true));
     {
         let mut g = st.lock().unwrap();
         g.transmitting = true;
         g.tx_seq += 1;
         g.log.push(Log::Tx(msg.to_string()));
     }
-    sh.ctx.request_repaint();
-    while now_secs() < start_at && !stop.load(Ordering::SeqCst) {
-        std::thread::sleep(Duration::from_millis(5));
+    // le PTT part au début du créneau ; le son à 0,45 s (la carte son ajoute ~50 ms) pour un DT proche de 0 chez les autres
+    if let Err(e) = crate::txaudio::play(sh, wave, dev, level, stop, Some(slot_start + 0.45)) {
+        st.lock().unwrap().msg = e;
     }
-    let pos = Arc::new(Mutex::new(0usize));
-    let wave = Arc::new(wave);
-    let (w2, p2) = (wave.clone(), pos.clone());
-    let lvl = level.clamp(0.0, 1.0);
-    let err = |e: cpal::StreamError| eprintln!("audio sortie : {e}");
-    let stream = match conf.sample_format() {
-        cpal::SampleFormat::F32 => device.build_output_stream(
-            &conf.clone().into(),
-            move |d: &mut [f32], _: &_| {
-                let mut p = p2.lock().unwrap();
-                for fr in d.chunks_mut(ch) {
-                    let v = w2.get(*p).copied().unwrap_or(0.0) * lvl;
-                    *p += 1;
-                    for s in fr.iter_mut() {
-                        *s = v;
-                    }
-                }
-            },
-            err,
-            None,
-        ),
-        cpal::SampleFormat::I16 => device.build_output_stream(
-            &conf.clone().into(),
-            move |d: &mut [i16], _: &_| {
-                let mut p = p2.lock().unwrap();
-                for fr in d.chunks_mut(ch) {
-                    let v = (w2.get(*p).copied().unwrap_or(0.0) * lvl * 32767.0) as i16;
-                    *p += 1;
-                    for s in fr.iter_mut() {
-                        *s = v;
-                    }
-                }
-            },
-            err,
-            None,
-        ),
-        _ => {
-            st.lock().unwrap().msg = "Format de sortie audio non géré".into();
-            sh.rig_cmd(crate::cat::RigCmd::Ptt(false));
-            st.lock().unwrap().transmitting = false;
-            return;
-        }
-    };
-    match stream {
-        Ok(s) => {
-            let _ = s.play();
-            // garde-fou : jamais plus que la durée du message + 1,5 s (le PTT ne doit pas rester collé)
-            let t0 = now_secs();
-            let dur = wave.len() as f64 / rate as f64;
-            let deadline = t0 + dur + 1.5;
-            // la carte son remplit son tampon d'avance : on garde le PTT jusqu'à la fin réelle du message
-            while !stop.load(Ordering::SeqCst) && now_secs() < deadline && (*pos.lock().unwrap() < wave.len() || now_secs() < t0 + dur + 0.1) {
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            drop(s);
-        }
-        Err(e) => st.lock().unwrap().msg = format!("Sortie audio : {e}"),
-    }
-    sh.rig_cmd(crate::cat::RigCmd::Ptt(false));
     st.lock().unwrap().transmitting = false;
-    sh.ctx.request_repaint();
 }
 
 // --- messages et séquence de QSO --------------------------------------------------------------

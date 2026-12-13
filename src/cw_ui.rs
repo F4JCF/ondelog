@@ -36,7 +36,7 @@ impl App {
         }
     }
 
-    fn cw_ctx(&self) -> cw::MacroCtx {
+    pub(crate) fn cw_ctx(&self) -> cw::MacroCtx {
         let prof = self.active_profile().cloned().unwrap_or_default();
         let op = self.active_op().cloned();
         let mycall = op
