@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
     /// Identifiant unique de cette installation (généré au premier lancement)
@@ -80,6 +80,12 @@ pub struct Settings {
     pub wsjtx_on: bool,
     pub wsjtx_addr: String,
     pub wsjtx_port: u16,
+    /// messages vocaux : noms des 6 cases, micro du PC, niveau d'émission, appel auto
+    pub voice_names: Vec<String>,
+    pub voice_mic: String,
+    pub voice_level: f32,
+    pub voice_cq_wait: u32,
+    pub voice_cq_max: u32,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -164,6 +170,11 @@ impl Default for Settings {
             wsjtx_on: false,
             wsjtx_addr: "127.0.0.1".into(),
             wsjtx_port: 2237,
+            voice_names: vec![],
+            voice_mic: String::new(),
+            voice_level: 0.5,
+            voice_cq_wait: 6,
+            voice_cq_max: 10,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

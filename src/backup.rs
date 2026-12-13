@@ -41,12 +41,15 @@ pub fn current_ssid() -> Option<String> {
         }
         None
     } else {
+        // nmcli traduit « yes » (« oui » en français) : on le force en anglais
         if let Ok(out) = Command::new("nmcli")
+            .env("LC_ALL", "C")
+            .env("LANG", "C")
             .args(["-t", "-f", "active,ssid", "dev", "wifi"])
             .output()
         {
             for l in String::from_utf8_lossy(&out.stdout).lines() {
-                if let Some(s) = l.strip_prefix("yes:") {
+                if let Some(s) = l.strip_prefix("yes:").or_else(|| l.strip_prefix("oui:")) {
                     if !s.is_empty() {
                         return Some(s.replace("\\:", ":"));
                     }
@@ -184,21 +187,42 @@ impl Dav {
     }
 }
 
-pub fn at_home(cfg: &Settings) -> Result<bool, String> {
+/// Adresse du serveur visiblement incomplète (ex. IP à 3 nombres) : message à afficher
+pub fn url_problem(url: &str) -> Option<String> {
+    let u = url.trim();
+    if u.is_empty() {
+        return None;
+    }
+    let rest = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://"));
+    let Some(rest) = rest else {
+        return Some("L'adresse doit commencer par http:// ou https://".into());
+    };
+    let host = rest.split(['/', ':']).next().unwrap_or("");
+    if !host.is_empty() && host.chars().all(|c| c.is_ascii_digit() || c == '.') {
+        let parts: Vec<&str> = host.split('.').collect();
+        if parts.len() != 4 || parts.iter().any(|p| p.is_empty() || p.parse::<u16>().map(|v| v > 255).unwrap_or(true)) {
+            return Some(format!("Adresse IP incomplète : « {host} » doit avoir 4 nombres, par exemple 192.168.1.16"));
+        }
+    }
+    None
+}
+
+/// Au domicile ? (oui/non, explication) ; Err si le serveur ne répond pas
+pub fn at_home(cfg: &Settings) -> Result<(bool, String), String> {
     let ssids: Vec<String> = cfg
         .home_ssids
         .split(',')
-        .map(|s| s.trim().to_string())
+        .map(|s| s.trim().to_lowercase())
         .filter(|s| !s.is_empty())
         .collect();
     if !ssids.is_empty() {
         if let Some(cur) = current_ssid() {
-            if !ssids.iter().any(|s| *s == cur) {
-                return Ok(false);
+            if !ssids.iter().any(|s| *s == cur.trim().to_lowercase()) {
+                return Ok((false, format!("Wi-Fi actuel « {cur} » absent de la liste du domicile ({})", cfg.home_ssids.trim())));
             }
         }
     }
-    Dav::new(cfg).check().map(|_| true)
+    Dav::new(cfg).check().map(|_| (true, String::new()))
 }
 
 pub fn do_backup(sh: &Shared, cfg: &Settings) -> Result<String, String> {
@@ -271,7 +295,12 @@ pub fn start(sh: Arc<Shared>) {
             }
             last_check = Instant::now();
             let home = match at_home(&cfg) {
-                Ok(h) => h,
+                Ok((h, why)) => {
+                    if !h {
+                        sh.status(|st| st.backup_msg = why);
+                    }
+                    h
+                }
                 Err(e) => {
                     sh.status(|st| {
                         st.at_home = Some(false);
@@ -283,9 +312,6 @@ pub fn start(sh: Arc<Shared>) {
             };
             sh.status(|st| st.at_home = Some(home));
             if !home && !forced {
-                if was_home {
-                    sh.status(|st| st.backup_msg = "Hors domicile : sauvegarde en attente".into());
-                }
                 was_home = false;
                 continue;
             }
@@ -354,7 +380,11 @@ mod tests {
             ..Default::default()
         };
         db.save_local(&mut q, "x").unwrap();
-        assert!(at_home(&cfg).unwrap());
+        assert!(at_home(&cfg).unwrap().0);
+        assert!(url_problem("http://192.168.16:8080").is_some());
+        assert!(url_problem("http://192.168.1.16:8080/").is_none());
+        assert!(url_problem("https://cloud.exemple.fr").is_none());
+        assert!(url_problem("cloud.exemple.fr").is_some());
         for _ in 0..4 {
             do_backup(&sh, &cfg).unwrap();
             std::thread::sleep(Duration::from_millis(1100));

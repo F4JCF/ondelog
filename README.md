@@ -98,6 +98,11 @@ Trafic › CW au clavier : émission par le keyer du poste (CAT) ou par la ligne
 ({MYCALL} {CALL} {RST} {NAME} {OP} {NR}, prosignes <BT> <SK>…), CQ automatique. Le décodeur CW lit l'audio du poste
 (entrée du waterfall) ; double-clic sur un indicatif décodé pour le placer dans la saisie.
 
+## Messages vocaux
+
+Trafic › Messages vocaux : six messages enregistrés au micro du PC (ou importés en WAV), réécoutés sur le PC, émis sur le poste
+avec le PTT par le CAT, appel CQ automatique (émission, écoute, réémission). Boutons pour les mémoires vocales des Yaesu et Icom.
+
 ## Mémoires du poste et scan
 
 Trafic › Mémoires du poste et scan : canaux sur le PC (double-clic pour rappeler), lecture et écriture des mémoires du poste

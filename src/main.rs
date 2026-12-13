@@ -33,6 +33,7 @@ mod spots_ui;
 mod sync;
 mod theme;
 mod updater;
+mod voice_ui;
 mod wsjtx;
 
 use db::{Db, Profile, Qso};
@@ -328,6 +329,7 @@ struct App {
     sstv: sstv_ui::SstvUi,
     carte: carte_ui::Carte,
     wsjtx: Arc<Mutex<wsjtx::State>>,
+    voice: voice_ui::VoiceUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -451,6 +453,7 @@ impl App {
             sstv: Default::default(),
             carte: Default::default(),
             wsjtx,
+            voice: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -1003,6 +1006,12 @@ impl App {
                         ui.close_menu();
                         self.cw_win = true;
                         self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
+                    }
+                    if ui.button("🔊 Messages vocaux…").clicked() {
+                        ui.close_menu();
+                        self.voice.open = true;
+                        self.voice.outs = txaudio::output_devices();
+                        self.voice.ins = audio::input_devices();
                     }
                     if ui.button("💾 Mémoires du poste et scan…").clicked() {
                         ui.close_menu();
@@ -2597,7 +2606,12 @@ impl App {
                         ui.checkbox(&mut s.nc_enabled, "Sauvegarder automatiquement quand je suis au domicile");
                         egui::Grid::new("g2").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                             ui.label("Adresse du serveur");
-                            ui.add(egui::TextEdit::singleline(&mut s.nc_url).hint_text("https://cloud.mondomaine.fr"));
+                            ui.vertical(|ui| {
+                                ui.add(egui::TextEdit::singleline(&mut s.nc_url).hint_text("https://cloud.mondomaine.fr"));
+                                if let Some(w) = backup::url_problem(&s.nc_url) {
+                                    ui.label(RichText::new(w).small().color(theme::AMBER));
+                                }
+                            });
                             ui.end_row();
                             ui.label("Utilisateur");
                             ui.text_edit_singleline(&mut s.nc_user);
@@ -3288,6 +3302,7 @@ impl eframe::App for App {
         self.sstv_window(ctx);
         self.carte_window(ctx);
         self.wsjtx_poll();
+        self.voice_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

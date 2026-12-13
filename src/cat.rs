@@ -40,6 +40,8 @@ pub enum RigCmd {
     MemRead { group: u32 },
     /// rappel d'un canal mémoire : le poste passe en mode mémoire sur ce canal (nom affiché)
     MemSelect { model: String, group: u32, ch: u32 },
+    /// émission d'une mémoire vocale enregistrée dans le poste (0 : arrêt)
+    VoiceMem(u8),
     /// écriture de canaux mémoire ; template : un canal lu qui sert de modèle (Icom)
     MemWrite {
         group: u32,
@@ -745,6 +747,8 @@ impl Serial {
                 std::thread::sleep(Duration::from_millis(80));
                 self.send("KY5;")
             }
+            (Proto::YaesuNew, RigCmd::VoiceMem(n)) => self.send(&format!("PB0{};", n.min(&5))),
+            (Proto::Icom, RigCmd::VoiceMem(n)) => self.civ(&[0x28, 0x00, *n.min(&8)]).map(|_| ()),
             (Proto::YaesuNew, RigCmd::MemSelect { ch, .. }) => self.send(&format!("MC{ch:03};")),
             (Proto::Icom, RigCmd::MemSelect { model, group, ch }) => {
                 if model == "ic705" || model == "ic905" {
@@ -765,6 +769,7 @@ impl Serial {
                 | RigCmd::CwMem(_)
                 | RigCmd::MemRead { .. }
                 | RigCmd::MemSelect { .. }
+                | RigCmd::VoiceMem(_)
                 | RigCmd::MemWrite { .. },
             ) => Ok(()),
             (Proto::YaesuOld, RigCmd::Freq(f)) => {
@@ -1066,6 +1071,7 @@ impl Rigctld {
                 self.q("V MEM", 1)?;
                 self.q(&format!("E {ch}"), 1).map(|_| ())
             }
+            RigCmd::VoiceMem(n) => self.q(&format!("\\send_voice_mem {n}"), 1).map(|_| ()).or(Ok(())),
             RigCmd::CwMem(_) | RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => Ok(()),
         }
     }
@@ -1123,7 +1129,14 @@ pub fn start(sh: Arc<Shared>) {
             Err(e) => {
                 sh.status(|st| {
                     st.rig = None;
-                    st.rig_msg = format!("Poste non connecté : {e}");
+                    let t = e.to_string();
+                    st.rig_msg = if t.contains("No such file") || t.contains("introuvable") || t.contains("cannot find") || t.contains("os error 2") {
+                        "Poste non branché (port série absent)".into()
+                    } else if t.contains("ermission") || t.contains("os error 13") {
+                        "Poste : accès au port refusé (Linux : groupe dialout)".into()
+                    } else {
+                        format!("Poste non connecté : {t}")
+                    };
                 });
                 std::thread::sleep(Duration::from_secs(3));
                 continue;

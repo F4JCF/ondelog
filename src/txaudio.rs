@@ -33,10 +33,17 @@ pub fn output_rate(dev: &str) -> Result<u32, String> {
 /// PTT, attente éventuelle de `start_at`, lecture de `wave` (échantillonné à output_rate), fin du PTT.
 /// `stop` interrompt tout de suite. Le PTT ne reste jamais plus longtemps que le signal + 1,5 s.
 pub fn play(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &AtomicBool, start_at: Option<f64>) -> Result<(), String> {
+    play_ex(sh, wave, dev, level, stop, start_at, true)
+}
+
+/// Comme `play`, avec ou sans PTT (sans : simple écoute sur les haut-parleurs du PC)
+pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &AtomicBool, start_at: Option<f64>, ptt: bool) -> Result<(), String> {
     let (device, conf) = device(dev)?;
     let rate = conf.sample_rate().0;
     let ch = conf.channels() as usize;
-    sh.rig_cmd(crate::cat::RigCmd::Ptt(true));
+    if ptt {
+        sh.rig_cmd(crate::cat::RigCmd::Ptt(true));
+    }
     sh.ctx.request_repaint();
     if let Some(t) = start_at {
         while now_secs() < t && !stop.load(Ordering::SeqCst) {
@@ -79,7 +86,9 @@ pub fn play(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &Atom
             None,
         ),
         _ => {
-            sh.rig_cmd(crate::cat::RigCmd::Ptt(false));
+            if ptt {
+                sh.rig_cmd(crate::cat::RigCmd::Ptt(false));
+            }
             return Err("Format de sortie audio non géré".into());
         }
     };
@@ -98,7 +107,9 @@ pub fn play(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &Atom
         }
         Err(e) => Err(format!("Sortie audio : {e}")),
     };
-    sh.rig_cmd(crate::cat::RigCmd::Ptt(false));
+    if ptt {
+        sh.rig_cmd(crate::cat::RigCmd::Ptt(false));
+    }
     sh.ctx.request_repaint();
     res
 }
