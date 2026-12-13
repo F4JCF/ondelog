@@ -1133,8 +1133,12 @@ impl App {
                         "Synchro : définir une clé (Paramètres)",
                     );
                 } else if peers.is_empty() {
-                    ui.label("Synchro : aucun autre PC détecté")
-                        .on_hover_text(&sync_msg);
+                    let hint = if cfg!(target_os = "linux") {
+                        format!("{sync_msg}\n\nUn autre PC voit celui-ci mais pas l'inverse ? Le pare-feu bloque l'arrivée :\nsudo ufw allow {}", cfg.sync_port)
+                    } else {
+                        format!("{sync_msg}\n\nVérifiez la même clé sur les deux PC, et que le pare-feu autorise OndeLog sur les réseaux privés.")
+                    };
+                    ui.label("Synchro : aucun autre PC détecté").on_hover_text(hint);
                 } else {
                     ui.colored_label(
                         Color32::from_rgb(60, 180, 75),
