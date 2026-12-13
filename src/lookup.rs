@@ -19,7 +19,11 @@ pub struct Info {
     /// adresse de la photo de la station (QRZ.com, HamQTH) et l'image téléchargée
     pub image: String,
     pub photo: Option<Arc<Vec<u8>>>,
+    /// service qui a fourni la photo, s'il diffère de la source
+    pub photo_source: &'static str,
 }
+
+const PROVIDERS: [(&str, &str); 3] = [("qrz", "QRZ.com"), ("hamqth", "HamQTH"), ("qrzcq", "QRZCQ")];
 
 impl Info {
     pub fn full_name(&self) -> String {
@@ -77,6 +81,7 @@ pub fn parse_qrz(xml: &str, call: &str) -> Result<Info, String> {
             source: "QRZ.com",
             image: tag(xml, "image").unwrap_or_default(),
             photo: None,
+            photo_source: "",
         });
     }
     Err(tag(xml, "Error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -107,6 +112,7 @@ pub fn parse_hamqth(xml: &str, call: &str) -> Result<Info, String> {
             source: "HamQTH",
             image: tag(xml, "picture").unwrap_or_default(),
             photo: None,
+            photo_source: "",
         });
     }
     Err(tag(xml, "error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -136,6 +142,7 @@ pub fn parse_qrzcq(xml: &str, call: &str) -> Result<Info, String> {
             source: "QRZCQ",
             image: tag(xml, "image").or_else(|| tag(xml, "picture")).unwrap_or_default(),
             photo: None,
+            photo_source: "",
         });
     }
     Err(tag(xml, "Error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -300,18 +307,38 @@ impl Lookup {
                 }
                 let cfg = sh.settings();
                 let mut errors = vec![];
-                let mut found = None;
+                let mut found: Option<Info> = None;
                 for p in &cfg.lookup_order {
                     match one(&agent, &mut sessions, &cfg, p, &call) {
-                        Ok(mut i) => {
-                            if cfg.lookup_photo && i.image.starts_with("http") {
-                                i.photo = photo(&agent, &i.image).map(Arc::new);
-                            }
+                        Ok(i) => {
                             found = Some(i);
                             break;
                         }
                         Err(e) if e == "non configuré" => {}
                         Err(e) => errors.push(format!("{p} : {e}")),
+                    }
+                }
+                // photo : le premier service qui en fournit une (QRZ.com sans abonnement XML n'en donne pas)
+                if let Some(i) = found.as_mut().filter(|_| cfg.lookup_photo) {
+                    if i.image.starts_with("http") {
+                        i.photo = photo(&agent, &i.image).map(Arc::new);
+                    }
+                    for p in &cfg.lookup_order {
+                        if i.photo.is_some() {
+                            break;
+                        }
+                        if PROVIDERS.iter().any(|(k, n)| k == p && *n == i.source) {
+                            continue;
+                        }
+                        if let Ok(o) = one(&agent, &mut sessions, &cfg, p, &call) {
+                            if o.image.starts_with("http") {
+                                i.photo = photo(&agent, &o.image).map(Arc::new);
+                                if i.photo.is_some() {
+                                    i.image = o.image.clone();
+                                    i.photo_source = o.source;
+                                }
+                            }
+                        }
                     }
                 }
                 let r = found.ok_or_else(|| {

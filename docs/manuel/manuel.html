@@ -152,7 +152,7 @@
   <li><b>RST</b> : valeurs par défaut selon le mode (59, 599 ou -10).</li>
   <li><b>Activation</b> (sous le locator) : référence de la station contactée lorsqu'elle est elle-même en activation (parc, sommet, château…). Si la station est <b>spotée</b> en ce moment sur POTA, WWFF, SOTA ou WWBOTA, la ligne se remplit toute seule pendant la frappe de l'indicatif, avec la mention orange « En activation d'après les spots… » (il faut internet ; les spots sont relus toutes les 3 minutes au plus). Sinon, choisissez le programme, puis tapez la référence. La saisie abrégée est acceptée : <code>fr2477</code> devient FR-2477, <code>eu5</code> devient EU-005, <code>06001</code> devient 06-001. Les suggestions viennent des données hors ligne.</li>
   <li><b>QSL</b> : le volet replié en bas donne les états d'envoi et de réception de chaque QSL.</li>
-  <li><b>Photo de la station</b> : sous les boutons Enregistrer et Effacer, un cadre montre la photo de l'opérateur trouvée par la recherche d'indicatif (QRZ.com avec abonnement XML, ou HamQTH). Se désactive dans <i>Paramètres › Recherche</i>.</li>
+  <li><b>Photo de la station</b> : sous les boutons Enregistrer et Effacer, un cadre montre la photo de l'opérateur trouvée par la recherche d'indicatif (QRZ.com avec abonnement XML, sinon HamQTH ou QRZCQ). Se désactive dans <i>Paramètres › Recherche</i>.</li>
 </ul>
 <p><kbd>Entrée</kbd> enregistre le QSO, <kbd>Échap</kbd> vide la saisie. La fréquence, la bande, le mode et la puissance sont gardés pour le QSO suivant.</p>
 
@@ -416,7 +416,13 @@
   <li><b>Export PDF</b> : une page A4 porte 3 cartes de 140 × 90 mm, avec un filet de découpe. Le PDF s'ouvre aussitôt, prêt à imprimer.</li>
   <li><b>Export PNG</b> : une image par carte, en 300 dpi, pour l'imprimeur ou l'envoi par courriel.</li>
   <li>L'option <i>Marquer « QSL papier envoyée »</i> renseigne l'envoi dans le carnet après l'export.</li>
-  <li>Le modèle est conservé d'une fois sur l'autre. <i>Enregistrer sous</i> et <i>Ouvrir</i> permettent d'en garder plusieurs.</li>
+  <li>Le modèle est conservé d'une fois sur l'autre. <i>Enregistrer sous</i> et <i>Ouvrir</i> l'échangent sous forme de fichier, <i>Modèle d'origine</i> revient à la carte fournie.</li>
+</ul>
+<h3>Mes modèles et carte par défaut</h3>
+<ul>
+  <li>Tapez un nom (par exemple « QSL POTA » ou « QSL station fixe ») puis <b>Enregistrer le modèle</b> : il rejoint la liste <b>Mes modèles</b>. Le premier modèle enregistré devient la carte par défaut.</li>
+  <li>Choisissez un modèle dans la liste pour le recharger, puis <b>★ Par défaut</b> pour en faire la <b>carte par défaut</b> (marquée ★). <i>Supprimer</i> retire le modèle de la liste.</li>
+  <li>La carte par défaut s'ouvre d'office dans l'éditeur, et le menu <i>QSL › Cartes QSL avec le modèle par défaut (PDF)</i> imprime directement les cartes de la sélection ou de la vue, sans passer par l'éditeur.</li>
 </ul>
 
 <h2 id="statistiques" class="pb">24. Statistiques, classements et diplômes</h2>
@@ -470,7 +476,7 @@
 <h2 id="recherche">28. Recherche d'indicatif</h2>
 <figure class="small"><img src="img/reglages_recherche.jpg" alt=""><figcaption>Paramètres › Recherche</figcaption></figure>
 <p>OndeLog interroge <b>QRZ.com</b>, <b>HamQTH.com</b> et <b>QRZCQ.com</b> dans l'ordre choisi : le premier qui répond remplit le nom, le QTH et le locator. QRZ.com demande un abonnement XML pour les données complètes. HamQTH est gratuit. Laissez vide un service que vous n'utilisez pas.</p>
-<p>La case <b>Afficher la photo de la station</b> montre la photo de l'opérateur sous la saisie, quand le service en fournit une (QRZ.com avec abonnement XML, HamQTH).</p>
+<p>La case <b>Afficher la photo de la station</b> montre la photo de l'opérateur sous la saisie. Si le premier service qui répond n'en fournit pas (QRZ.com sans abonnement XML, par exemple), OndeLog la demande aux autres services configurés, dans l'ordre : HamQTH, QRZCQ… Renseignez donc aussi vos identifiants HamQTH (gratuit) pour avoir les photos.</p>
 
 <h2 id="waterfall">29. Waterfall</h2>
 <p><i>Paramètres › Waterfall</i> : cochez <i>Afficher le waterfall</i> et choisissez l'entrée audio du poste, par exemple « USB Audio CODEC ». La largeur affichée se règle de 1 à 6 kHz. En USB, les graduations indiquent la fréquence réelle.</p>

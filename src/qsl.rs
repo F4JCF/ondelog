@@ -214,6 +214,51 @@ impl Template {
     pub fn save_to(&self, p: &Path) -> std::io::Result<()> {
         std::fs::write(p, serde_json::to_string_pretty(self).unwrap())
     }
+    /// Mes modèles enregistrés : data_dir/qsl_modeles/<nom>.json
+    pub fn models_dir() -> PathBuf {
+        crate::settings::data_dir().join("qsl_modeles")
+    }
+    pub fn models() -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(Self::models_dir())
+            .map(|d| {
+                d.filter_map(|e| e.ok())
+                    .filter_map(|e| {
+                        let p = e.path();
+                        (p.extension().map(|x| x == "json").unwrap_or(false))
+                            .then(|| p.file_stem().map(|s| s.to_string_lossy().to_string()))
+                            .flatten()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        v.sort();
+        v
+    }
+    pub fn load_model(name: &str) -> Option<Template> {
+        std::fs::read_to_string(Self::models_dir().join(format!("{name}.json")))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+    }
+    pub fn save_model(&self, name: &str) -> std::io::Result<()> {
+        std::fs::create_dir_all(Self::models_dir())?;
+        self.save_to(&Self::models_dir().join(format!("{name}.json")))
+    }
+    /// Nom du modèle par défaut
+    pub fn default_name() -> Option<String> {
+        std::fs::read_to_string(Self::models_dir().join("defaut.txt"))
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty() && Self::models_dir().join(format!("{s}.json")).exists())
+    }
+    pub fn set_default(name: &str) -> std::io::Result<()> {
+        std::fs::create_dir_all(Self::models_dir())?;
+        std::fs::write(Self::models_dir().join("defaut.txt"), name)
+    }
+    /// La carte par défaut, sinon le dernier modèle travaillé
+    pub fn default_template() -> Template {
+        Self::default_name().and_then(|n| Self::load_model(&n)).unwrap_or_else(Self::load)
+    }
+
     /// taille en pixels à 300 dpi
     pub fn px(&self) -> (u32, u32) {
         (
@@ -831,6 +876,8 @@ pub struct Designer {
     boxes: Vec<Bx>,
     preview_w: u32,
     pub msg: String,
+    /// nom du modèle chargé / à enregistrer
+    model_name: String,
 }
 
 /// Ce que l'éditeur demande au reste de l'application
@@ -844,8 +891,10 @@ pub enum Action {
 
 impl Designer {
     pub fn new(qsos: Vec<Qso>) -> Designer {
-        let tpl = Template::load();
+        let def = Template::default_name();
+        let tpl = Template::default_template();
         Designer {
+            model_name: def.unwrap_or_default(),
             saved: tpl.clone(),
             tpl,
             qsos,
@@ -1085,9 +1134,71 @@ impl Designer {
                     };
                 }
             }
-            if ui.button("Modèle par défaut").clicked() {
+            if ui.button("Modèle d'origine").clicked() {
                 self.tpl = Template::default();
                 self.sel = Some(0);
+            }
+        });
+        // mes modèles et la carte par défaut
+        let models = Template::models();
+        let def = Template::default_name().unwrap_or_default();
+        ui.horizontal(|ui| {
+            ui.label("Mes modèles");
+            egui::ComboBox::from_id_salt("qsl_models")
+                .selected_text(if self.model_name.is_empty() { "—".to_string() } else { self.model_name.clone() })
+                .width(150.0)
+                .show_ui(ui, |ui| {
+                    for m in &models {
+                        let label = if *m == def { format!("★ {m}") } else { m.clone() };
+                        if ui.selectable_label(*m == self.model_name, label).clicked() {
+                            if let Some(t) = Template::load_model(m) {
+                                self.tpl = t;
+                                self.sel = None;
+                                self.model_name = m.clone();
+                            }
+                        }
+                    }
+                });
+            let name_ok = !self.model_name.trim().is_empty();
+            let is_def = name_ok && self.model_name.trim() == def;
+            if ui
+                .add_enabled(name_ok && models.contains(&self.model_name) && !is_def, egui::Button::new("★ Par défaut"))
+                .on_hover_text("Cette carte s'ouvre d'office et sert à QSL › Cartes QSL avec le modèle par défaut")
+                .clicked()
+            {
+                self.msg = match Template::set_default(self.model_name.trim()) {
+                    Ok(_) => format!("« {} » est la carte QSL par défaut", self.model_name.trim()),
+                    Err(e) => format!("Erreur : {e}"),
+                };
+            }
+            if is_def {
+                ui.label(RichText::new("★ carte par défaut").small().color(theme::ORANGE));
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.model_name).hint_text("nom du modèle, ex. QSL POTA").desired_width(150.0));
+            let name = self
+                .model_name
+                .trim()
+                .chars()
+                .filter(|c| !"/\\:*?\"<>|".contains(*c))
+                .collect::<String>();
+            if ui.add_enabled(!name.is_empty(), egui::Button::new("Enregistrer le modèle")).clicked() {
+                self.msg = match self.tpl.save_model(&name) {
+                    Ok(_) => {
+                        if def.is_empty() {
+                            let _ = Template::set_default(&name);
+                        }
+                        self.model_name = name.clone();
+                        format!("Modèle « {name} » enregistré")
+                    }
+                    Err(e) => format!("Erreur : {e}"),
+                };
+            }
+            if ui.add_enabled(models.contains(&self.model_name), egui::Button::new("Supprimer")).clicked() {
+                let _ = std::fs::remove_file(Template::models_dir().join(format!("{}.json", self.model_name)));
+                self.msg = format!("Modèle « {} » supprimé", self.model_name);
+                self.model_name.clear();
             }
         });
         ui.horizontal(|ui| {

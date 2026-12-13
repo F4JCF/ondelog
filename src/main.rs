@@ -715,6 +715,28 @@ impl App {
     }
 
     /// QSO concernés par une action groupée : la sélection, sinon la vue filtrée
+    /// Cartes QSL de la sélection (ou de la vue) avec la carte par défaut, en PDF
+    fn quick_qsl(&mut self) {
+        let tpl = qsl::Template::default_template();
+        let list = self.targets();
+        let cards = qsl::cards(&list, tpl.qsos_per_card.max(1));
+        if cards.is_empty() {
+            return self.toast("Aucun QSO");
+        }
+        let Some(p) = rfd::FileDialog::new().set_file_name("cartes-qsl.pdf").add_filter("PDF", &["pdf"]).save_file() else {
+            return;
+        };
+        let prof = self.active_profile().cloned();
+        let mut r = qsl::Renderer::default();
+        match qsl::export_pdf(&mut r, &tpl, &cards, prof.as_ref(), &p) {
+            Ok(n) => {
+                self.toast(format!("{n} cartes QSL enregistrées dans {}", p.display()));
+                qsl::open_file(&p);
+            }
+            Err(e) => self.toast(format!("Erreur : {e}")),
+        }
+    }
+
     fn targets(&self) -> Vec<Qso> {
         if self.selected.is_empty() {
             self.view.iter().map(|&i| self.qsos[i].clone()).collect()
@@ -1016,6 +1038,18 @@ impl App {
                     if ui.button(RichText::new("Créer des cartes QSL personnalisées…").strong()).clicked() {
                         ui.close_menu();
                         self.qsl_win = Some(qsl::Designer::new(self.targets()));
+                    }
+                    let def = qsl::Template::default_name();
+                    if ui
+                        .add_enabled(n > 0, egui::Button::new(match &def {
+                            Some(d) => format!("Cartes QSL avec le modèle par défaut « {d} » (PDF)…"),
+                            None => "Cartes QSL avec le modèle par défaut (PDF)…".to_string(),
+                        }))
+                        .on_hover_text("PDF à imprimer tout de suite, sans ouvrir l'éditeur. La carte par défaut se choisit dans l'éditeur (★ Par défaut).")
+                        .clicked()
+                    {
+                        ui.close_menu();
+                        self.quick_qsl();
                     }
                     ui.separator();
                     for (label, sf, sd, rf, rd) in QSL_KINDS {
