@@ -285,7 +285,8 @@ pub fn cmd_to_json(c: &RigCmd) -> Option<Value> {
         RigCmd::TxFreq(f) => json!({"op": "tx_freq", "v": (f * 1e6).round() as u64}),
         RigCmd::TxMode(m) => json!({"op": "tx_mode", "v": m}),
         RigCmd::Tone(t) => json!({"op": "tone", "v": t}),
-        RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => return None,
+        RigCmd::TxSet(p, v) => json!({"op": "set_tx", "k": p.key(), "v": v}),
+        RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } | RigCmd::TxGet => return None,
     })
 }
 
@@ -311,6 +312,7 @@ pub fn json_to_cmd(m: &Value) -> Option<RigCmd> {
         "tx_freq" => RigCmd::TxFreq(hz()? / 1e6),
         "tx_mode" => RigCmd::TxMode(s()?),
         "tone" => RigCmd::Tone(v.and_then(|x| x.as_f64())),
+        "set_tx" => RigCmd::TxSet(crate::cat::TxParam::from_key(m.get("k")?.as_str()?)?, v?.as_i64()? as i32),
         _ => return None,
     })
 }
@@ -777,6 +779,7 @@ mod tests {
             RigCmd::TxMode("LSB".into()),
             RigCmd::Tone(Some(67.0)),
             RigCmd::Tone(None),
+            RigCmd::TxSet(crate::cat::TxParam::Mic, 55),
             RigCmd::MemSelect { model: "ft991".into(), group: 0, ch: 12 },
         ];
         for c in cmds {

@@ -56,6 +56,116 @@ pub enum RigCmd {
     TxMode(String),
     /// tonalité CTCSS à l'émission (Hz), None : arrêt
     Tone(Option<f64>),
+    /// lecture des réglages d'émission (résultat dans Status.tx_audio)
+    TxGet,
+    /// réglage d'émission : niveaux 0-100 (puissance en W sauf Icom et rigctld : en %), marche/arrêt 0/1
+    TxSet(TxParam, i32),
+}
+
+/// Réglages d'émission du poste
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
+pub enum TxParam {
+    Power,
+    Mic,
+    Proc,
+    ProcLvl,
+    MicEq,
+    Mon,
+    MonLvl,
+    Vox,
+    VoxGain,
+}
+
+impl TxParam {
+    pub const ALL: [TxParam; 9] = [TxParam::Power, TxParam::Mic, TxParam::Proc, TxParam::ProcLvl, TxParam::MicEq, TxParam::Mon, TxParam::MonLvl, TxParam::Vox, TxParam::VoxGain];
+    pub fn is_switch(self) -> bool {
+        matches!(self, TxParam::Proc | TxParam::MicEq | TxParam::Mon | TxParam::Vox)
+    }
+    pub fn key(self) -> &'static str {
+        match self {
+            TxParam::Power => "power",
+            TxParam::Mic => "mic",
+            TxParam::Proc => "proc",
+            TxParam::ProcLvl => "proc_lvl",
+            TxParam::MicEq => "mic_eq",
+            TxParam::Mon => "mon",
+            TxParam::MonLvl => "mon_lvl",
+            TxParam::Vox => "vox",
+            TxParam::VoxGain => "vox_gain",
+        }
+    }
+    pub fn from_key(k: &str) -> Option<TxParam> {
+        TxParam::ALL.iter().copied().find(|p| p.key() == k)
+    }
+    /// Yaesu récents (FT-991A…) : (lecture, écriture avec {})
+    fn yaesu(self) -> (&'static str, &'static str) {
+        match self {
+            TxParam::Power => ("PC;", "PC{:03};"),
+            TxParam::Mic => ("MG;", "MG{:03};"),
+            TxParam::Proc => ("PR0;", "PR0{};"),
+            TxParam::MicEq => ("PR1;", "PR1{};"),
+            TxParam::ProcLvl => ("PL;", "PL{:03};"),
+            TxParam::Mon => ("ML0;", "ML0{:03};"),
+            TxParam::MonLvl => ("ML1;", "ML1{:03};"),
+            TxParam::Vox => ("VX;", "VX{};"),
+            TxParam::VoxGain => ("VG;", "VG{:03};"),
+        }
+    }
+    /// Kenwood / Elecraft : réglages communs
+    fn kenwood(self, elecraft: bool) -> Option<(&'static str, &'static str)> {
+        match self {
+            TxParam::Power => Some(("PC;", "PC{:03};")),
+            TxParam::Mic => Some(("MG;", "MG{:03};")),
+            TxParam::Proc if !elecraft => Some(("PR;", "PR{};")),
+            TxParam::Vox if !elecraft => Some(("VX;", "VX{};")),
+            _ => None,
+        }
+    }
+    /// Icom : (commande 14 = niveau 0-255 ou 16 = fonction, sous-commande)
+    fn icom(self) -> Option<(u8, u8)> {
+        match self {
+            TxParam::Power => Some((0x14, 0x0A)),
+            TxParam::Mic => Some((0x14, 0x0B)),
+            TxParam::ProcLvl => Some((0x14, 0x0E)),
+            TxParam::MonLvl => Some((0x14, 0x15)),
+            TxParam::VoxGain => Some((0x14, 0x16)),
+            TxParam::Proc => Some((0x16, 0x44)),
+            TxParam::Mon => Some((0x16, 0x45)),
+            TxParam::Vox => Some((0x16, 0x46)),
+            TxParam::MicEq => None,
+        }
+    }
+    /// rigctld : (niveau ou fonction Hamlib, est une fonction)
+    fn hamlib(self) -> Option<(&'static str, bool)> {
+        match self {
+            TxParam::Power => Some(("RFPOWER", false)),
+            TxParam::Mic => Some(("MICGAIN", false)),
+            TxParam::ProcLvl => Some(("COMP", false)),
+            TxParam::MonLvl => Some(("MONITOR_GAIN", false)),
+            TxParam::VoxGain => Some(("VOXGAIN", false)),
+            TxParam::Proc => Some(("COMP", true)),
+            TxParam::Mon => Some(("MON", true)),
+            TxParam::Vox => Some(("VOX", true)),
+            TxParam::MicEq => None,
+        }
+    }
+}
+
+fn fmt_n(f: &str, v: i32) -> String {
+    if f.contains("{:03}") {
+        f.replace("{:03}", &format!("{:03}", v.clamp(0, 999)))
+    } else {
+        f.replace("{}", &v.clamp(0, 9).to_string())
+    }
+}
+
+/// Valeur numérique à la fin d'une réponse texte : « MG050 » après « MG » -> 50
+fn tail_num(reply: &str, prefix: &str) -> Option<i32> {
+    reply.strip_prefix(prefix)?.trim().parse().ok()
+}
+
+fn bcd_val(b: &[u8]) -> i32 {
+    b.iter().fold(0, |a, x| a * 100 + ((x >> 4) * 10 + (x & 15)) as i32)
 }
 
 fn to_bcd(v: u64) -> u8 {
@@ -446,10 +556,8 @@ impl Serial {
                                 if f[4] == 0xFA {
                                     return Err(std::io::Error::other("NG"));
                                 }
-                                if f[4] == 0xFB
-                                    && matches!(cmd[0], 0x05 | 0x06 | 0x1A)
-                                    && cmd.len() > 1
-                                {
+                                // FB : ordre accepté (une lecture ne répond jamais FB)
+                                if f[4] == 0xFB {
                                     return Ok(vec![]);
                                 }
                                 if f[4] == cmd[0] {
@@ -526,6 +634,35 @@ impl Serial {
         self.port.flush()?;
         std::thread::sleep(Duration::from_millis(30));
         Ok(())
+    }
+
+    /// Lecture des réglages d'émission ; ceux que le poste refuse sont absents
+    fn tx_get(&mut self) -> std::collections::BTreeMap<TxParam, i32> {
+        let mut m = std::collections::BTreeMap::new();
+        for p in TxParam::ALL {
+            let q = match self.proto {
+                Proto::YaesuNew => Some(p.yaesu().0),
+                Proto::Kenwood | Proto::Elecraft => p.kenwood(self.proto == Proto::Elecraft).map(|x| x.0),
+                _ => None,
+            };
+            let v = if let Some(q) = q {
+                self.ask(q).ok().and_then(|r| tail_num(&r, &q[..q.len() - 1]))
+            } else if let (Proto::Icom, Some((c, sub))) = (self.proto, p.icom()) {
+                match self.civ(&[c, sub]) {
+                    Ok(d) if d.len() >= 2 && d[0] == sub => {
+                        let raw = bcd_val(&d[1..]);
+                        Some(if c == 0x14 { (raw * 100 + 127) / 255 } else { raw })
+                    }
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            if let Some(v) = v {
+                m.insert(p, v);
+            }
+        }
+        m
     }
 
     /// Lit les mémoires du poste ; progress reçoit l'avancement
@@ -721,7 +858,11 @@ impl Serial {
             }
             (Proto::Icom, RigCmd::Cw(t)) => {
                 let t = crate::cw::for_cat(t, CwDialect::Icom);
-                for chunk in t.as_bytes().chunks(30) {
+                for (i, chunk) in t.as_bytes().chunks(30).enumerate() {
+                    if i > 0 {
+                        // laisse le keyer du poste vider son tampon (le FB arrive tout de suite)
+                        std::thread::sleep(Duration::from_millis(400));
+                    }
                     let mut cmd = vec![0x17];
                     cmd.extend_from_slice(chunk);
                     self.civ(&cmd)?;
@@ -770,6 +911,24 @@ impl Serial {
             }
             (Proto::YaesuNew, RigCmd::CwMem(n)) => self.send(&format!("KY{};", n.clamp(&1, &5))),
             (Proto::YaesuNew, RigCmd::CwStop) => self.send("TX0;"),
+            // --- réglages d'émission ---
+            (Proto::YaesuNew, RigCmd::TxSet(p, v)) => {
+                let v = if *p == TxParam::Power { (*v).clamp(5, 100) } else { *v };
+                self.send(&fmt_n(p.yaesu().1, v))
+            }
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::TxSet(p, v)) => match p.kenwood(self.proto == Proto::Elecraft) {
+                Some((_, f)) => self.send(&fmt_n(f, *v)),
+                None => Ok(()),
+            },
+            (Proto::Icom, RigCmd::TxSet(p, v)) => match p.icom() {
+                Some((0x14, sub)) => {
+                    let raw = ((*v).clamp(0, 100) as u64 * 255 + 50) / 100;
+                    self.civ(&[0x14, sub, to_bcd(raw / 100), to_bcd(raw)]).map(|_| ())
+                }
+                Some((c, sub)) => self.civ(&[c, sub, (*v != 0) as u8]).map(|_| ()),
+                None => Ok(()),
+            },
+            (_, RigCmd::TxSet(..) | RigCmd::TxGet) => Ok(()),
             // --- satellites : split, VFO B, tonalité ---
             (Proto::Icom, RigCmd::Split(on)) => self.civ(&[0x0F, *on as u8]).map(|_| ()),
             (Proto::Icom, RigCmd::TxFreq(f)) => {
@@ -1127,6 +1286,18 @@ impl Rigctld {
             r: BufReader::new(s),
         })
     }
+    fn tx_get(&mut self) -> std::collections::BTreeMap<TxParam, i32> {
+        let mut m = std::collections::BTreeMap::new();
+        for p in TxParam::ALL {
+            let Some((n, func)) = p.hamlib() else { continue };
+            let r = self.q(&format!("{} {n}", if func { "u" } else { "l" }), 1).ok();
+            let v = r.and_then(|l| l[0].parse::<f64>().ok()).map(|x| if func { x as i32 } else { (x * 100.0).round() as i32 });
+            if let Some(v) = v {
+                m.insert(p, v);
+            }
+        }
+        m
+    }
     fn q(&mut self, cmd: &str, lines: usize) -> std::io::Result<Vec<String>> {
         self.w.write_all(format!("{cmd}\n").as_bytes())?;
         let mut out = vec![];
@@ -1153,6 +1324,12 @@ impl Rigctld {
                 self.q(&format!("E {ch}"), 1).map(|_| ())
             }
             RigCmd::VoiceMem(n) => self.q(&format!("\\send_voice_mem {n}"), 1).map(|_| ()).or(Ok(())),
+            RigCmd::TxSet(p, v) => match p.hamlib() {
+                Some((n, true)) => self.q(&format!("U {n} {}", (*v != 0) as u8), 1).map(|_| ()),
+                Some((n, false)) => self.q(&format!("L {n} {:.2}", (*v).clamp(0, 100) as f64 / 100.0), 1).map(|_| ()),
+                None => Ok(()),
+            },
+            RigCmd::TxGet => Ok(()),
             RigCmd::Split(on) => self.q(&format!("S {} VFOB", *on as u8), 1).map(|_| ()),
             RigCmd::TxFreq(f) => self.q(&format!("I {}", (f * 1e6).round() as u64), 1).map(|_| ()),
             RigCmd::TxMode(m) => self.q(&format!("X {m} 0"), 1).map(|_| ()),
@@ -1286,6 +1463,24 @@ pub fn start(sh: Arc<Shared>) {
             }
             let cmds: Vec<RigCmd> = std::mem::take(&mut *sh.rig_cmds.lock().unwrap());
             for c in &cmds {
+                if let RigCmd::TxGet = c {
+                    let r = match &mut dev {
+                        B::S(s) => Ok(s.tx_get()),
+                        B::R(r) => Ok(r.tx_get()),
+                        B::N(_) => Err("réglages d'émission : à faire sur le PC de la station".to_string()),
+                    };
+                    sh.status(|st| match r {
+                        Ok(m) => {
+                            st.tx_msg = if m.is_empty() { "Aucun réglage d'émission accessible par le CAT sur ce poste".into() } else { String::new() };
+                            st.tx_audio = Some(m);
+                        }
+                        Err(e) => {
+                            st.tx_msg = e;
+                            st.tx_audio = Some(Default::default());
+                        }
+                    });
+                    continue;
+                }
                 if let RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } = c {
                     let prog = |m: String| sh.status(|st| st.mem_msg = m);
                     let model = c_model(&sh);

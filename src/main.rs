@@ -33,6 +33,7 @@ mod sat;
 mod sat_ui;
 mod remote;
 mod remote_ui;
+mod txaudio_ui;
 mod rotor_ui;
 mod settings;
 mod shared;
@@ -358,6 +359,7 @@ struct App {
     sat_ui: sat_ui::SatUi,
     remote_srv: remote::Server,
     remote_ui: remote_ui::RemoteUi,
+    txa: txaudio_ui::TxAudioUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -499,6 +501,7 @@ impl App {
             sat_ui: Default::default(),
             remote_srv,
             remote_ui: Default::default(),
+            txa: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -1143,6 +1146,10 @@ impl App {
                         ui.close_menu();
                         self.cw_win = true;
                         self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
+                    }
+                    if ui.button("🎤 Audio d'émission (micro, processeur, VOX)…").clicked() {
+                        ui.close_menu();
+                        self.txa.open = true;
                     }
                     if ui.button("🔊 Messages vocaux…").clicked() {
                         ui.close_menu();
@@ -3581,6 +3588,7 @@ impl eframe::App for App {
         self.rotor_window(ctx);
         self.sat_window(ctx);
         self.remote_window(ctx);
+        self.txaudio_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

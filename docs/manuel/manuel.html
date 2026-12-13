@@ -155,6 +155,17 @@
 </table>
 <p>Avec l'option <i>Allumer le poste au lancement d'OndeLog</i> (Paramètres › Poste), le poste s'allume quand vous ouvrez OndeLog. Avec <i>Éteindre le poste à la fermeture</i>, il s'éteint quand vous le quittez. L'option <i>Lors d'une mise à jour : éteindre le poste, puis le rallumer au redémarrage</i> (cochée d'office) éteint le poste quand une mise à jour relance OndeLog, et la nouvelle version le rallume aussitôt (CAT direct seulement, pas rigctld).</p>
 
+<h3 id="audio-emission">Audio d'émission</h3>
+<figure class="small"><img src="img/audio_emission.jpg" alt=""><figcaption>Trafic › Audio d'émission (IC-7300)</figcaption></figure>
+<p><i>Trafic › Audio d'émission (micro, processeur, VOX)…</i> lit sur le poste et règle par le CAT : la <b>puissance</b>, le <b>gain micro</b>, le <b>processeur</b> (compresseur) et son niveau, l'<b>égaliseur micro</b> (Yaesu), l'<b>écoute de l'émission</b> (moniteur) et son niveau, le <b>VOX</b> et son gain. Seuls les réglages que le poste accepte apparaissent. Un curseur est envoyé au poste quand vous relâchez la souris ; une case l'est tout de suite. <b>Relire le poste</b> recharge les valeurs après un réglage fait sur la face avant.</p>
+<ul>
+  <li><b>Yaesu</b> (FT-991A, FT-891, FTDX10…) : tous les réglages, puissance en watts (5 à 100).</li>
+  <li><b>Icom</b> (IC-7300, IC-705, IC-9700…) : tous sauf l'égaliseur, puissance en % de la puissance maximale.</li>
+  <li><b>Kenwood</b> : puissance, gain micro, processeur et VOX. <b>Elecraft</b> : puissance et gain micro.</li>
+  <li><b>rigctld</b> : selon ce que Hamlib sait faire pour le poste, puissance en %.</li>
+</ul>
+<p>Les réglages fins de l'égaliseur (fréquence, niveau et largeur des 3 bandes) et des filtres d'émission se font dans les menus du poste.</p>
+
 <h3 id="distance">Piloter le poste à distance</h3>
 <figure class="small"><img src="img/distance.jpg" alt=""><figcaption>Réseau › Accès à distance, sur le PC relié au poste</figcaption></figure>
 <p>Un PC relié au poste (la <b>station</b>) peut être piloté depuis un autre PC qui fait tourner OndeLog (le <b>distant</b>), dans une autre pièce ou une autre ville, audio compris. Tout se règle dans <i>Réseau › Accès à distance…</i>.</p>

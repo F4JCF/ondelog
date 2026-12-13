@@ -24,6 +24,9 @@ pub struct Status {
     pub solar_msg: String,
     /// mémoires du poste : avancement, canaux lus, résultat d'écriture
     pub mem_msg: String,
+    /// réglages d'émission lus sur le poste (absents : non pris en charge) et message de lecture
+    pub tx_audio: Option<std::collections::BTreeMap<crate::cat::TxParam, i32>>,
+    pub tx_msg: String,
     pub mem_read: Option<Vec<crate::mem::Mem>>,
     pub mem_written: Option<Vec<(u32, bool)>>,
 }

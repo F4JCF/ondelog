@@ -1,3 +1,14 @@
+## OndeLog 0.26.0
+
+**Nouveautés**
+
+- **Audio d'émission** (menu Trafic) : puissance, gain micro, processeur et son niveau, égaliseur micro (Yaesu), écoute de l'émission, VOX et son gain, lus et réglés par le CAT (Yaesu, Icom, Kenwood, Elecraft, rigctld). Ces réglages passent aussi par l'accès à distance.
+
+**Corrections**
+
+- Icom : les ordres acceptés par le poste (split, tonalité, PTT, CW…) ne sont plus signalés à tort comme sans réponse.
+- Mode d'emploi mis à jour (chapitre 5).
+
 ## OndeLog 0.25.0
 
 **Nouveautés**
