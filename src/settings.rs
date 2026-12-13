@@ -53,6 +53,14 @@ pub struct Settings {
     pub parc_key: String,
     /// DX cluster (hôte:port)
     pub dx_cluster: String,
+    /// CW au clavier : "cat" (keyer du poste), "dtr" ou "rts" (ligne d'un port série)
+    pub cw_method: String,
+    pub cw_port: String,
+    pub cw_wpm: u32,
+    pub cw_macros: Vec<String>,
+    pub cw_cq_macro: usize,
+    pub cw_cq_listen: u32,
+    pub cw_cq_max: u32,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -113,6 +121,16 @@ impl Default for Settings {
             show_ops_list: false,
             parc_key: String::new(),
             dx_cluster: "dxc.ve7cc.net:23".into(),
+            cw_method: "cat".into(),
+            cw_port: String::new(),
+            cw_wpm: 22,
+            cw_macros: crate::cw::DEFAULT_MACROS
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+            cw_cq_macro: 0,
+            cw_cq_listen: 8,
+            cw_cq_max: 20,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

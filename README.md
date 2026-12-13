@@ -89,8 +89,14 @@ Pour les programmes sans liste publique, importez un CSV, ou en ligne de command
 
 ## Spots et DX cluster
 
-Affichage › Spots : activateurs POTA, WWFF, SOTA et WWBOTA en cours, et DX cluster telnet (nœud au choix, connexion avec
+Trafic › Spots : activateurs POTA, WWFF, SOTA et WWBOTA en cours, et DX cluster telnet (nœud au choix, connexion avec
 l'indicatif du profil, envoi de spots). Un clic sur un spot place le poste sur la fréquence et le mode, et prépare la saisie.
+
+## CW au clavier et décodeur
+
+Trafic › CW au clavier : émission par le keyer du poste (CAT) ou par la ligne DTR/RTS d'un port série, messages F1 à F5
+({MYCALL} {CALL} {RST} {NAME} {OP} {NR}, prosignes <BT> <SK>…), CQ automatique. Le décodeur CW lit l'audio du poste
+(entrée du waterfall) ; double-clic sur un indicatif décodé pour le placer dans la saisie.
 
 ## Région IARU
 

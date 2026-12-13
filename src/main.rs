@@ -6,6 +6,8 @@ mod backup;
 mod bandplan;
 mod bands;
 mod cat;
+mod cw;
+mod cw_ui;
 mod db;
 mod dxcc;
 mod lookup;
@@ -290,6 +292,12 @@ struct App {
     spots_band_only: bool,
     spots_mode: String,
     spots_cmd: String,
+    cw_win: bool,
+    keyer: cw::Keyer,
+    cw_text: String,
+    cw_rx: Option<cw_ui::CwRx>,
+    cw_cq: Option<cw_ui::CwCq>,
+    cw_ports: Vec<String>,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -338,6 +346,7 @@ impl App {
             backup_now: Default::default(),
             cat_pause: Default::default(),
             rig_cmds: Default::default(),
+            cat_port: Default::default(),
             ctx,
             db_path: db::db_path(),
         });
@@ -396,6 +405,12 @@ impl App {
             spots_band_only: false,
             spots_mode: "Tous".into(),
             spots_cmd: String::new(),
+            cw_win: false,
+            keyer: Default::default(),
+            cw_text: String::new(),
+            cw_rx: None,
+            cw_cq: None,
+            cw_ports: Vec::new(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -885,13 +900,19 @@ impl App {
                         self.toast("Sauvegarde Nextcloud demandée");
                     }
                 });
-                ui.menu_button("Affichage", |ui| {
-                    let mut s = self.shared.settings();
+                ui.menu_button("Trafic", |ui| {
                     if ui.button("📡 Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…").clicked() {
                         ui.close_menu();
                         self.spots_win = true;
                     }
-                    ui.separator();
+                    if ui.button("📻 CW au clavier et décodeur…").clicked() {
+                        ui.close_menu();
+                        self.cw_win = true;
+                        self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
+                    }
+                });
+                ui.menu_button("Affichage", |ui| {
+                    let mut s = self.shared.settings();
                     let mut changed = ui.checkbox(&mut s.show_station_panel, "Panneau station (fréquence, vu-mètres, waterfall)").changed();
                     changed |= ui.checkbox(&mut s.show_ops_list, "Liste des opérations (activations)").changed();
                     if changed {
@@ -3083,6 +3104,7 @@ impl eframe::App for App {
         self.windows(ctx);
         self.ops_windows(ctx);
         self.spots_window(ctx);
+        self.cw_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

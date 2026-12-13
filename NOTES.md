@@ -1,13 +1,15 @@
-## OndeLog 0.8.0
+## OndeLog 0.9.0
 
 **Nouveautés**
 
-- **Spots** (Affichage › Spots…) : activateurs POTA, WWFF, SOTA et WWBOTA en cours, et **DX cluster** (telnet, nœud au choix, connexion avec votre indicatif). Un clic sur un spot place le poste sur sa fréquence et son mode, et prépare la saisie (indicatif, bande, mode, RST, Réf. P2P). Filtres bande en cours et mode ; indicatif en orange s'il n'a jamais été contacté, ✓ s'il l'a déjà été sur cette bande.
-- **Envoi de spots** au cluster : « Signaler une station » avec la fréquence du poste et un commentaire.
-- **Région IARU par profil** (Région 1, 2 ou 3) : demandée à la première utilisation, proposée d'après l'indicatif et le locator, modifiable dans les profils. Elle règle les bandes, leurs limites, le plan de bandes, les fréquences d'arrivée sur une bande et les alertes « hors bande » (barre de fréquence et saisie). Bandes 1,25 m et 33 cm ajoutées pour la Région 2.
-- Menu **Opération › Choisir l'opération active** avec le compteur de chaque opération.
+- **CW au clavier** (Trafic › CW au clavier et décodeur) :
+  - émission par le keyer du poste en CAT (Icom, Kenwood, Elecraft, Yaesu récents, rigctld) ou par la ligne DTR/RTS d'un port série (port du CAT ou second port), à la vitesse choisie ;
+  - cinq messages programmables F1 à F5 avec {MYCALL} {CALL} {RST} {NAME} {OP} {NR} et prosignes <BT> <SK> <AR> <KN> ;
+  - lecture des mémoires du keyer des Yaesu récents (Mém. 1 à 5) ;
+  - CQ automatique : message, écoute entre deux appels, nombre d'appels au plus.
+- **Décodeur CW** de l'audio du poste : note suivie automatiquement, vitesse apprise, tient le QSB ; double-clic sur un indicatif décodé pour le placer dans la saisie.
+- Nouveau menu **Trafic** (Spots, CW).
 
 **Modifications**
 
-- La vignette des opérations à gauche est retirée : la saisie et la liste des QSO prennent la place. Elle peut se réafficher dans Affichage.
-- Mode d'emploi mis à jour (chapitre Spots et DX cluster, région IARU).
+- Mode d'emploi : nouveau chapitre « CW au clavier et décodeur ».

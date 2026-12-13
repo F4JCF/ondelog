@@ -37,6 +37,8 @@ pub struct Shared {
     pub cat_pause: AtomicBool,
     /// Ordres envoyés au poste par l'interface (changement de fréquence, de mode)
     pub rig_cmds: Mutex<Vec<crate::cat::RigCmd>>,
+    /// Copie du port série du CAT ouvert : sert à manipuler en CW par DTR/RTS sur le même port
+    pub cat_port: Mutex<Option<Box<dyn serialport::SerialPort>>>,
     pub ctx: eframe::egui::Context,
     pub db_path: std::path::PathBuf,
 }

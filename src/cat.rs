@@ -3,6 +3,7 @@
 //! Protocoles natifs par port série : Icom CI-V, Kenwood / Elecraft, Yaesu (CAT texte récent)
 //! et Yaesu FT-817/818/857/897 (CAT binaire 5 octets). Hamlib rigctld reste disponible en option.
 
+use crate::cw::CwDialect;
 use crate::shared::Shared;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
@@ -27,6 +28,12 @@ pub enum RigCmd {
     Freq(f64),
     /// mode Hamlib : USB, LSB, CW, AM, FM, RTTY, PKTUSB, PKTLSB, PKTFM
     Mode(String),
+    /// texte CW à émettre par le keyer du poste
+    Cw(String),
+    /// arrêt de l'émission CW en cours
+    CwStop,
+    /// lecture d'une mémoire du keyer du poste (1 à 5)
+    CwMem(u8),
 }
 
 fn to_bcd(v: u64) -> u8 {
@@ -572,6 +579,45 @@ impl Serial {
                 };
                 self.send(&format!("MD0{code};"))
             }
+            (Proto::Icom, RigCmd::Cw(t)) => {
+                let t = crate::cw::for_cat(t, CwDialect::Icom);
+                for chunk in t.as_bytes().chunks(30) {
+                    let mut cmd = vec![0x17];
+                    cmd.extend_from_slice(chunk);
+                    self.civ(&cmd)?;
+                }
+                Ok(())
+            }
+            (Proto::Icom, RigCmd::CwStop) => self.civ(&[0x17, 0xFF]).map(|_| ()),
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::Cw(t)) => {
+                let d = if self.proto == Proto::Elecraft {
+                    CwDialect::Elecraft
+                } else {
+                    CwDialect::Kenwood
+                };
+                let t = crate::cw::for_cat(t, d);
+                let chars: Vec<char> = t.chars().collect();
+                for chunk in chars.chunks(24) {
+                    let s: String = chunk.iter().collect();
+                    if self.proto == Proto::Kenwood {
+                        self.send(&format!("KY {s:<24};"))?;
+                    } else {
+                        self.send(&format!("KY {s};"))?;
+                    }
+                }
+                Ok(())
+            }
+            (Proto::Kenwood | Proto::Elecraft, RigCmd::CwStop) => self.send("RX;"),
+            (Proto::YaesuNew, RigCmd::Cw(t)) => {
+                // mémoire 5 du keyer : écriture puis lecture (50 caractères au plus, découpés par le keyer)
+                let t = crate::cw::for_cat(t, CwDialect::Yaesu);
+                self.send(&format!("KM5{t}}};"))?;
+                std::thread::sleep(Duration::from_millis(80));
+                self.send("KY5;")
+            }
+            (Proto::YaesuNew, RigCmd::CwMem(n)) => self.send(&format!("KY{};", n.clamp(&1, &5))),
+            (Proto::YaesuNew, RigCmd::CwStop) => self.send("TX0;"),
+            (_, RigCmd::Cw(_) | RigCmd::CwStop | RigCmd::CwMem(_)) => Ok(()),
             (Proto::YaesuOld, RigCmd::Freq(f)) => {
                 let v = (f * 1e5).round() as u64; // pas de 10 Hz
                 let b = [
@@ -862,6 +908,11 @@ impl Rigctld {
                 .q(&format!("F {}", (f * 1e6).round() as u64), 1)
                 .map(|_| ()),
             RigCmd::Mode(m) => self.q(&format!("M {m} 0"), 1).map(|_| ()),
+            RigCmd::Cw(t) => self
+                .q(&format!("b {}", crate::cw::for_cat(t, CwDialect::Plain)), 1)
+                .map(|_| ()),
+            RigCmd::CwStop => self.q("b \\0", 1).map(|_| ()).or(Ok(())),
+            RigCmd::CwMem(_) => Ok(()),
         }
     }
     fn poll(&mut self, prev: &RigState) -> std::io::Result<RigState> {
@@ -920,6 +971,9 @@ pub fn start(sh: Arc<Shared>) {
                 continue;
             }
         };
+        if let B::S(s) = &dev {
+            *sh.cat_port.lock().unwrap() = s.port.try_clone().ok();
+        }
         if let B::S(s) = &mut dev {
             if cfg.cat_power_on && !powered {
                 powered = true;
@@ -992,6 +1046,7 @@ pub fn start(sh: Arc<Shared>) {
             tick += 1;
             std::thread::sleep(Duration::from_millis(120));
         }
+        *sh.cat_port.lock().unwrap() = None;
         drop(dev); // libère le port tout de suite
         sh.status(|st| st.rig = None);
         std::thread::sleep(Duration::from_millis(

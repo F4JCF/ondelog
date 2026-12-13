@@ -20,6 +20,30 @@ pub struct Waterfall {
     pub generation: u64,
 }
 
+/// Abonnés à l'audio reçu (décodeurs CW, modes numériques) : blocs mono et fréquence d'échantillonnage
+static TAPS: Mutex<Vec<std::sync::mpsc::SyncSender<(Arc<Vec<f32>>, u32)>>> = Mutex::new(Vec::new());
+
+/// S'abonne à l'audio reçu ; l'abonnement cesse quand le récepteur est abandonné
+pub fn subscribe() -> std::sync::mpsc::Receiver<(Arc<Vec<f32>>, u32)> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(4096);
+    TAPS.lock().unwrap().push(tx);
+    rx
+}
+
+fn publish(block: Vec<f32>, rate: u32) {
+    let mut taps = TAPS.lock().unwrap();
+    if taps.is_empty() {
+        return;
+    }
+    let b = Arc::new(block);
+    taps.retain(|t| {
+        !matches!(
+            t.try_send((b.clone(), rate)),
+            Err(std::sync::mpsc::TrySendError::Disconnected(_))
+        )
+    });
+}
+
 pub fn input_devices() -> Vec<String> {
     cpal::default_host()
         .input_devices()
@@ -119,10 +143,12 @@ fn run(
     let sh2 = sh.clone();
     let max_bin = ((max_hz.min(rate as f32 / 2.0)) / rate as f32 * FFT as f32) as usize;
     let mut process = move |mono: &mut dyn Iterator<Item = f32>| {
+        let start_len = buf.len();
         for s in mono {
             buf.push(s);
             since += 1;
         }
+        publish(buf[start_len..].to_vec(), rate);
         if buf.len() > FFT * 2 {
             let cut = buf.len() - FFT;
             buf.drain(..cut);
