@@ -330,45 +330,45 @@ impl App {
         let mut ns = s.clone();
         let mut act: Option<(usize, u8)> = None; // 0 rec, 1 stop rec, 2 écouter, 3 émettre, 4 cq, 5 importer
         let mut stop_all = false;
-        egui::Window::new("🔊 Messages vocaux").open(&mut open).default_size([720.0, 440.0]).resizable(true).show(ctx, |ui| {
-            ui.label(RichText::new("Enregistrez vos appels au micro du PC, puis émettez-les sur le poste : le PTT passe par le CAT et le son par la sortie audio du poste (comme pour le FT8).").color(theme::MUTED()));
+        egui::Window::new(crate::i18n::tr("🔊 Messages vocaux")).open(&mut open).default_size([720.0, 440.0]).resizable(true).show(ctx, |ui| {
+            ui.label(RichText::new(crate::i18n::tr("Enregistrez vos appels au micro du PC, puis émettez-les sur le poste : le PTT passe par le CAT et le son par la sortie audio du poste (comme pour le FT8).")).color(theme::MUTED()));
             ui.add_space(4.0);
             egui::Grid::new("voix").num_columns(5).spacing([8.0, 6.0]).show(ui, |ui| {
                 for i in 0..SLOTS {
-                    ui.label(RichText::new(format!("{}", i + 1)).strong().color(theme::CYAN()));
+                    ui.label(RichText::new(crate::i18n::tr(format!("{}", i + 1))).strong().color(theme::CYAN()));
                     ui.add_sized([150.0, 22.0], egui::TextEdit::singleline(&mut names[i]));
                     let len = self.voice.lens[i];
                     if rec_active == Some(i) {
                         let t = self.voice.rec.as_ref().map(|r| r.started.elapsed().as_secs()).unwrap_or(0);
-                        if ui.add(egui::Button::new(RichText::new(format!("■ Arrêter ({t} s)")).color(theme::RED()))).clicked() {
+                        if ui.add(egui::Button::new(RichText::new(crate::i18n::tr(format!("■ Arrêter ({t} s)"))).color(theme::RED()))).clicked() {
                             act = Some((i, 1));
                         }
-                    } else if ui.add_enabled(rec_active.is_none() && what.is_none(), egui::Button::new("● Enregistrer")).on_hover_text("Parlez dans le micro du PC, puis Arrêter. 90 s au plus.").clicked() {
+                    } else if ui.add_enabled(rec_active.is_none() && what.is_none(), egui::Button::new(crate::i18n::tr("● Enregistrer"))).on_hover_text(crate::i18n::tr("Parlez dans le micro du PC, puis Arrêter. 90 s au plus.")).clicked() {
                         act = Some((i, 0));
                     }
                     let can = len.is_some() && rec_active.is_none() && what.is_none();
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(can, egui::Button::new("▶ Écouter")).on_hover_text("Sur les haut-parleurs du PC, sans émettre").clicked() {
+                        if ui.add_enabled(can, egui::Button::new(crate::i18n::tr("▶ Écouter"))).on_hover_text(crate::i18n::tr("Sur les haut-parleurs du PC, sans émettre")).clicked() {
                             act = Some((i, 2));
                         }
-                        let tx = ui.add_enabled(can, egui::Button::new(RichText::new("Émettre").strong()));
+                        let tx = ui.add_enabled(can, egui::Button::new(RichText::new(crate::i18n::tr("Émettre")).strong()));
                         if tx.clicked() {
                             act = Some((i, 3));
                         }
-                        if ui.add_enabled(can && self.voice.cq.is_none(), egui::Button::new("⟳ Appel auto")).on_hover_text("Émet, écoute, réémet… (réglages en bas)").clicked() {
+                        if ui.add_enabled(can && self.voice.cq.is_none(), egui::Button::new(crate::i18n::tr("⟳ Appel auto"))).on_hover_text(crate::i18n::tr("Émet, écoute, réémet… (réglages en bas)")).clicked() {
                             act = Some((i, 4));
                         }
-                        if ui.add_enabled(rec_active.is_none() && what.is_none(), egui::Button::new("WAV…")).on_hover_text("Importer un fichier WAV").clicked() {
+                        if ui.add_enabled(rec_active.is_none() && what.is_none(), egui::Button::new(crate::i18n::tr("WAV…"))).on_hover_text(crate::i18n::tr("Importer un fichier WAV")).clicked() {
                             act = Some((i, 5));
                         }
                     });
                     let txt = match (what, len) {
                         (Some((k, tx)), _) if k == i => {
                             let el = started.map(|t| t.elapsed().as_secs_f32()).unwrap_or(0.0).min(secs);
-                            RichText::new(format!("{} {:.0}/{:.0} s", if tx { "● émission" } else { "écoute" }, el, secs)).color(if tx { theme::RED() } else { theme::GREEN() })
+                            RichText::new(crate::i18n::tr(format!("{} {:.0}/{:.0} s", if tx { "● émission" } else { "écoute" }, el, secs))).color(if tx { theme::RED() } else { theme::GREEN() })
                         }
-                        (_, Some(l)) => RichText::new(format!("{l:.1} s")).color(theme::MUTED()),
-                        _ => RichText::new("vide").color(theme::MUTED()),
+                        (_, Some(l)) => RichText::new(crate::i18n::tr(format!("{l:.1} s"))).color(theme::MUTED()),
+                        _ => RichText::new(crate::i18n::tr("vide")).color(theme::MUTED()),
                     };
                     ui.label(txt);
                     ui.end_row();
@@ -376,61 +376,61 @@ impl App {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let stop_btn = egui::Button::new(RichText::new("■ Stop").strong().color(theme::tint(egui::Color32::WHITE))).fill(theme::RED());
+                let stop_btn = egui::Button::new(RichText::new(crate::i18n::tr("■ Stop")).strong().color(theme::tint(egui::Color32::WHITE))).fill(theme::RED());
                 if ui.add_enabled(what.is_some() || self.voice.cq.is_some(), stop_btn).clicked() {
                     stop_all = true;
                 }
                 if let Some((slot, next, n)) = self.voice.cq {
                     let wait = next.map(|t| t.saturating_duration_since(Instant::now()).as_secs()).unwrap_or(0);
-                    ui.label(RichText::new(format!("Appel auto « {} » : envoi {n}/{}{}", names[slot], s.voice_cq_max.max(1), if next.is_some() { format!(", écoute encore {wait} s") } else { String::new() })).color(theme::AMBER()));
+                    ui.label(RichText::new(crate::i18n::tr(format!("Appel auto « {} » : envoi {n}/{}{}", names[slot], s.voice_cq_max.max(1), if next.is_some() { format!(", écoute encore {wait} s") } else { String::new() }))).color(theme::AMBER()));
                 }
                 if !msg.is_empty() {
-                    ui.label(RichText::new(&msg).color(theme::AMBER()));
+                    ui.label(RichText::new(crate::i18n::tr(&msg)).color(theme::AMBER()));
                 }
             });
             ui.separator();
             egui::Grid::new("voixr").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                ui.label("Micro du PC");
-                egui::ComboBox::from_id_salt("vmic").width(300.0).selected_text(if ns.voice_mic.is_empty() { "micro par défaut" } else { ns.voice_mic.as_str() }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut ns.voice_mic, String::new(), "micro par défaut");
+                ui.label(crate::i18n::tr("Micro du PC"));
+                egui::ComboBox::from_id_salt("vmic").width(300.0).selected_text(crate::i18n::tr(if ns.voice_mic.is_empty() { "micro par défaut" } else { ns.voice_mic.as_str() })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut ns.voice_mic, String::new(), crate::i18n::tr("micro par défaut"));
                     for d in &self.voice.ins {
-                        ui.selectable_value(&mut ns.voice_mic, d.clone(), d);
+                        ui.selectable_value(&mut ns.voice_mic, d.clone(), crate::i18n::tr(d));
                     }
                 });
                 ui.end_row();
-                ui.label("Sortie vers le poste");
-                egui::ComboBox::from_id_salt("vout").width(300.0).selected_text(if ns.dig_out.is_empty() { "sortie par défaut" } else { ns.dig_out.as_str() }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut ns.dig_out, String::new(), "sortie par défaut");
+                ui.label(crate::i18n::tr("Sortie vers le poste"));
+                egui::ComboBox::from_id_salt("vout").width(300.0).selected_text(crate::i18n::tr(if ns.dig_out.is_empty() { "sortie par défaut" } else { ns.dig_out.as_str() })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut ns.dig_out, String::new(), crate::i18n::tr("sortie par défaut"));
                     for o in &self.voice.outs {
-                        ui.selectable_value(&mut ns.dig_out, o.clone(), o);
+                        ui.selectable_value(&mut ns.dig_out, o.clone(), crate::i18n::tr(o));
                     }
                 });
                 ui.end_row();
-                ui.label("Niveau d'émission");
+                ui.label(crate::i18n::tr("Niveau d'émission"));
                 ui.add(egui::Slider::new(&mut ns.voice_level, 0.05..=1.0).show_value(false));
                 ui.end_row();
-                ui.label("Appel auto");
+                ui.label(crate::i18n::tr("Appel auto"));
                 ui.horizontal(|ui| {
-                    ui.label("écoute");
+                    ui.label(crate::i18n::tr("écoute"));
                     ui.add(egui::DragValue::new(&mut ns.voice_cq_wait).range(2..=120).suffix(" s"));
-                    ui.label("entre deux appels,");
+                    ui.label(crate::i18n::tr("entre deux appels,"));
                     ui.add(egui::DragValue::new(&mut ns.voice_cq_max).range(1..=50));
-                    ui.label("appels au plus");
+                    ui.label(crate::i18n::tr("appels au plus"));
                 });
                 ui.end_row();
             });
-            ui.label(RichText::new("Sortie vers le poste : le codec USB du poste (« USB Audio CODEC »). Réglez le niveau pour que l'ALC bouge à peine, et le poste en mode BLU ou FM avec l'entrée audio USB (DATA / USB MOD).").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("Sortie vers le poste : le codec USB du poste (« USB Audio CODEC »). Réglez le niveau pour que l'ALC bouge à peine, et le poste en mode BLU ou FM avec l'entrée audio USB (DATA / USB MOD).")).small().color(theme::MUTED()));
             if rig_mem {
                 ui.separator();
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Mémoires vocales du poste").strong());
+                    ui.label(RichText::new(crate::i18n::tr("Mémoires vocales du poste")).strong());
                     let n = if model.proto == crate::cat::Proto::Icom { 8 } else { 5 };
                     for k in 1..=n {
-                        if ui.button(format!("{k}")).on_hover_text("Le poste émet sa mémoire vocale (enregistrée dans le poste)").clicked() {
+                        if ui.button(crate::i18n::tr(format!("{k}"))).on_hover_text(crate::i18n::tr("Le poste émet sa mémoire vocale (enregistrée dans le poste)")).clicked() {
                             self.shared.rig_cmd(RigCmd::VoiceMem(k));
                         }
                     }
-                    if ui.button("Stop").clicked() {
+                    if ui.button(crate::i18n::tr("Stop")).clicked() {
                         self.shared.rig_cmd(RigCmd::VoiceMem(0));
                     }
                 });

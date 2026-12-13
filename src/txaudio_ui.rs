@@ -54,21 +54,21 @@ impl App {
         let mut send: Vec<(TxParam, i32)> = vec![];
         let mut reread = false;
         let mut open = true;
-        egui::Window::new("🎤 Audio d'émission").open(&mut open).default_width(460.0).resizable(false).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🎤 Audio d'émission")).open(&mut open).default_width(460.0).resizable(false).show(ctx, |ui| {
             if !rig_on {
-                ui.colored_label(theme::ORANGE(), "Poste non connecté (Paramètres › Poste).");
+                ui.colored_label(theme::ORANGE(), crate::i18n::tr("Poste non connecté (Paramètres › Poste)."));
             }
             if !msg.is_empty() {
-                ui.label(RichText::new(&msg).color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr(&msg)).color(theme::MUTED()));
             }
             egui::Grid::new("txa").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
                 for p in TxParam::ALL {
                     let Some(v) = self.txa.vals.get(&p).copied() else { continue };
-                    ui.label(label(p, pct_power));
+                    ui.label(crate::i18n::tr(label(p, pct_power)));
                     if p.is_switch() {
                         let mut on = v != 0;
                         let txt = if on { "en marche" } else { "arrêt" };
-                        if ui.checkbox(&mut on, txt).changed() {
+                        if ui.checkbox(&mut on, crate::i18n::tr(txt)).changed() {
                             send.push((p, on as i32));
                             self.txa.vals.insert(p, on as i32);
                         }
@@ -85,12 +85,12 @@ impl App {
                 }
             });
             ui.horizontal(|ui| {
-                if ui.add_enabled(rig_on, egui::Button::new("⟳ Relire le poste")).clicked() {
+                if ui.add_enabled(rig_on, egui::Button::new(crate::i18n::tr("⟳ Relire le poste"))).clicked() {
                     reread = true;
                 }
             });
             ui.label(
-                RichText::new("Les réglages fins de l'égaliseur (fréquence, niveau et largeur des 3 bandes) et des filtres d'émission se font dans les menus du poste. Kenwood et Elecraft : puissance et gain micro (et processeur, VOX sur Kenwood).")
+                RichText::new(crate::i18n::tr("Les réglages fins de l'égaliseur (fréquence, niveau et largeur des 3 bandes) et des filtres d'émission se font dans les menus du poste. Kenwood et Elecraft : puissance et gain micro (et processeur, VOX sur Kenwood)."))
                     .small()
                     .color(theme::MUTED()),
             );

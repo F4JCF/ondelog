@@ -40,7 +40,7 @@ impl App {
         let mut goto: Option<f64> = None;
         let mut stop = false;
         let mut open = true;
-        egui::Window::new("↻ Rotor d'antenne").open(&mut open).default_size([620.0, 420.0]).resizable(false).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("↻ Rotor d'antenne")).open(&mut open).default_size([620.0, 420.0]).resizable(false).show(ctx, |ui| {
             ui.horizontal_top(|ui| {
                 // rose des vents
                 let size = 300.0;
@@ -94,103 +94,103 @@ impl App {
                 }
                 ui.add_space(12.0);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("AZIMUT").small().color(theme::MUTED()));
-                    ui.label(RichText::new(az.map(|a| format!("{:03.0}°", a.rem_euclid(360.0))).unwrap_or_else(|| "—".into())).size(40.0).monospace().color(theme::CYAN()));
+                    ui.label(RichText::new(crate::i18n::tr("AZIMUT")).small().color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr(az.map(|a| format!("{:03.0}°", a.rem_euclid(360.0))).unwrap_or_else(|| "—".into()))).size(40.0).monospace().color(theme::CYAN()));
                     if let Some(t) = target {
-                        ui.label(RichText::new(format!("vers {t:03.0}°{}", if moving { " … rotation" } else { "" })).color(theme::AMBER()));
+                        ui.label(RichText::new(crate::i18n::tr(format!("vers {t:03.0}°{}", if moving { " … rotation" } else { "" }))).color(theme::AMBER()));
                     }
                     ui.add_space(8.0);
                     match &dx {
                         Some((call, b, km)) => {
-                            ui.label(RichText::new(format!("{call} · {km:.0} km")).strong().color(theme::ORANGE()));
+                            ui.label(RichText::new(crate::i18n::tr(format!("{call} · {km:.0} km"))).strong().color(theme::ORANGE()));
                             ui.horizontal(|ui| {
                                 if ui.add(theme::primary(&format!("Chemin court {b:03.0}°"))).clicked() {
                                     goto = Some(b.round());
                                 }
                                 let lp = (b + 180.0) % 360.0;
-                                if ui.button(format!("Chemin long {lp:03.0}°")).clicked() {
+                                if ui.button(crate::i18n::tr(format!("Chemin long {lp:03.0}°"))).clicked() {
                                     goto = Some(lp.round());
                                 }
                             });
                         }
                         None => {
-                            ui.label(RichText::new("Tapez un indicatif dans la saisie (ou choisissez un QSO sur la carte) pour viser le correspondant.").small().color(theme::MUTED()));
+                            ui.label(RichText::new(crate::i18n::tr("Tapez un indicatif dans la saisie (ou choisissez un QSO sur la carte) pour viser le correspondant.")).small().color(theme::MUTED()));
                         }
                     }
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
                         ui.add(egui::DragValue::new(&mut self.rotor_ui.manual).range(0.0..=359.0).suffix("°").speed(1.0));
-                        if ui.button("Aller").clicked() {
+                        if ui.button(crate::i18n::tr("Aller")).clicked() {
                             goto = Some(self.rotor_ui.manual);
                         }
-                        let b = egui::Button::new(RichText::new("■ Stop").strong().color(theme::tint(Color32::WHITE))).fill(theme::RED());
+                        let b = egui::Button::new(RichText::new(crate::i18n::tr("■ Stop")).strong().color(theme::tint(Color32::WHITE))).fill(theme::RED());
                         if ui.add(b).clicked() {
                             stop = true;
                         }
                     });
                     ui.horizontal_wrapped(|ui| {
                         for (l, d) in POINTS {
-                            if ui.small_button(*l).clicked() {
+                            if ui.small_button(crate::i18n::tr(*l)).clicked() {
                                 goto = Some(*d);
                             }
                         }
                     });
                     ui.add_space(6.0);
                     if ns.rot_backend == "none" {
-                        ui.label(RichText::new("Aucun rotor choisi : voir Réglages ci-dessous.").color(theme::AMBER()));
+                        ui.label(RichText::new(crate::i18n::tr("Aucun rotor choisi : voir Réglages ci-dessous.")).color(theme::AMBER()));
                     } else if !msg.is_empty() {
-                        ui.label(RichText::new(&msg).color(theme::AMBER()));
+                        ui.label(RichText::new(crate::i18n::tr(&msg)).color(theme::AMBER()));
                     } else if az.is_some() {
-                        ui.label(RichText::new("Rotor connecté").color(theme::GREEN()));
+                        ui.label(RichText::new(crate::i18n::tr("Rotor connecté")).color(theme::GREEN()));
                     }
                 });
             });
-            ui.label(RichText::new("Clic sur la rose : orienter l'antenne vers ce point. En orange : le correspondant (trait plein : chemin court).").small().color(theme::MUTED()));
-            egui::CollapsingHeader::new("Réglages du rotor").default_open(s.rot_backend == "none").show(ui, |ui| {
+            ui.label(RichText::new(crate::i18n::tr("Clic sur la rose : orienter l'antenne vers ce point. En orange : le correspondant (trait plein : chemin court).")).small().color(theme::MUTED()));
+            egui::CollapsingHeader::new(crate::i18n::tr("Réglages du rotor")).default_open(s.rot_backend == "none").show(ui, |ui| {
                 egui::Grid::new("rotg").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                    ui.label("Interface");
+                    ui.label(crate::i18n::tr("Interface"));
                     let cur = BACKENDS.iter().find(|b| b.0 == ns.rot_backend).map(|b| b.1).unwrap_or(BACKENDS[0].1);
-                    egui::ComboBox::from_id_salt("rotb").width(330.0).selected_text(cur).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("rotb").width(330.0).selected_text(crate::i18n::tr(cur)).show_ui(ui, |ui| {
                         for (k, l) in BACKENDS {
-                            ui.selectable_value(&mut ns.rot_backend, k.to_string(), *l);
+                            ui.selectable_value(&mut ns.rot_backend, k.to_string(), crate::i18n::tr(*l));
                         }
                     });
                     ui.end_row();
                     if ns.rot_backend == "rotctld" {
-                        ui.label("Hôte et port");
+                        ui.label(crate::i18n::tr("Hôte et port"));
                         ui.horizontal(|ui| {
                             ui.add_sized([140.0, 22.0], egui::TextEdit::singleline(&mut ns.rot_host));
                             ui.add(egui::DragValue::new(&mut ns.rot_tcp).range(1..=65535));
                         });
                         ui.end_row();
                     } else if ns.rot_backend != "none" {
-                        ui.label("Port série");
+                        ui.label(crate::i18n::tr("Port série"));
                         ui.horizontal(|ui| {
-                            egui::ComboBox::from_id_salt("rotp").width(200.0).selected_text(if ns.rot_port.is_empty() { "à choisir" } else { ns.rot_port.as_str() }).show_ui(ui, |ui| {
+                            egui::ComboBox::from_id_salt("rotp").width(200.0).selected_text(crate::i18n::tr(if ns.rot_port.is_empty() { "à choisir" } else { ns.rot_port.as_str() })).show_ui(ui, |ui| {
                                 for p in &self.rotor_ui.ports {
-                                    ui.selectable_value(&mut ns.rot_port, p.clone(), p);
+                                    ui.selectable_value(&mut ns.rot_port, p.clone(), crate::i18n::tr(p));
                                 }
                             });
-                            if ui.button("⟳").on_hover_text("Rechercher les ports").clicked() || self.rotor_ui.ports.is_empty() {
+                            if ui.button("⟳").on_hover_text(crate::i18n::tr("Rechercher les ports")).clicked() || self.rotor_ui.ports.is_empty() {
                                 self.rotor_ui.ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
                             }
                         });
                         ui.end_row();
-                        ui.label("Vitesse");
-                        egui::ComboBox::from_id_salt("rotbd").selected_text(ns.rot_baud.to_string()).show_ui(ui, |ui| {
+                        ui.label(crate::i18n::tr("Vitesse"));
+                        egui::ComboBox::from_id_salt("rotbd").selected_text(crate::i18n::tr(ns.rot_baud.to_string())).show_ui(ui, |ui| {
                             for b in [1200u32, 2400, 4800, 9600, 19200, 38400, 57600, 115200] {
-                                ui.selectable_value(&mut ns.rot_baud, b, b.to_string());
+                                ui.selectable_value(&mut ns.rot_baud, b, crate::i18n::tr(b.to_string()));
                             }
                         });
                         ui.end_row();
                     }
                     if ns.rot_backend == "gs232" || ns.rot_backend == "rotctld" {
                         ui.label("");
-                        ui.checkbox(&mut ns.rot_elev, "Rotor azimut + élévation (satellites)");
+                        ui.checkbox(&mut ns.rot_elev, crate::i18n::tr("Rotor azimut + élévation (satellites)"));
                         ui.end_row();
                     }
                 });
-                ui.label(RichText::new("GS-232 : contrôleurs Yaesu avec interface GS-232A/B, ERC, K3NG, et la plupart des interfaces USB de rotor (9600 bauds en général). Autres rotors : lancez rotctld de Hamlib (rotctld -m <modèle> -r <port>) et choisissez « rotctld ».").small().color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("GS-232 : contrôleurs Yaesu avec interface GS-232A/B, ERC, K3NG, et la plupart des interfaces USB de rotor (9600 bauds en général). Autres rotors : lancez rotctld de Hamlib (rotctld -m <modèle> -r <port>) et choisissez « rotctld ».")).small().color(theme::MUTED()));
             });
         });
         if ns != s {
@@ -212,5 +212,5 @@ impl App {
 
 /// Petit bouton « orienter » pour la carte : renvoie true si cliqué
 pub fn rotate_button(ui: &mut egui::Ui, az: f64) -> bool {
-    ui.add(egui::Button::new(RichText::new(format!("↻ Antenne vers {az:03.0}°")).color(theme::AMBER()))).clicked()
+    ui.add(egui::Button::new(RichText::new(crate::i18n::tr(format!("↻ Antenne vers {az:03.0}°"))).color(theme::AMBER()))).clicked()
 }

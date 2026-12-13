@@ -248,7 +248,7 @@ impl App {
         let mut cq = false;
         let mut enable = false;
         let mut goto: Option<f64> = None;
-        egui::Window::new("📶 Modes numériques — FT8 / FT4").open(&mut open).default_size([860.0, 640.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("📶 Modes numériques — FT8 / FT4")).open(&mut open).default_size([860.0, 640.0]).resizable(true).show(ctx, |ui| {
             ui.set_min_width(820.0);
             ui.set_max_width(ui.available_width().min(1100.0));
             let mut g = st.lock().unwrap();
@@ -256,9 +256,9 @@ impl App {
             // ligne du haut : mode, bande, horloge des créneaux
             ui.horizontal(|ui| {
                 let mut m4 = ft4;
-                egui::ComboBox::from_id_salt("dmode").width(60.0).selected_text(if m4 { "FT4" } else { "FT8" }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut m4, false, "FT8");
-                    ui.selectable_value(&mut m4, true, "FT4");
+                egui::ComboBox::from_id_salt("dmode").width(60.0).selected_text(crate::i18n::tr(if m4 { "FT4" } else { "FT8" })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut m4, false, crate::i18n::tr("FT8"));
+                    ui.selectable_value(&mut m4, true, crate::i18n::tr("FT4"));
                 });
                 if m4 != ft4 {
                     g.ft4 = m4;
@@ -273,12 +273,12 @@ impl App {
                     self.dig.band = 0;
                 }
                 let (b, f) = table[self.dig.band];
-                egui::ComboBox::from_id_salt("dband").width(130.0).selected_text(format!("{b}  {:.1} kHz", f * 1000.0)).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt("dband").width(130.0).selected_text(crate::i18n::tr(format!("{b}  {:.1} kHz", f * 1000.0))).show_ui(ui, |ui| {
                     for (i, (b, f)) in table.iter().enumerate() {
-                        ui.selectable_value(&mut self.dig.band, i, format!("{b}  {:.1} kHz", f * 1000.0));
+                        ui.selectable_value(&mut self.dig.band, i, crate::i18n::tr(format!("{b}  {:.1} kHz", f * 1000.0)));
                     }
                 });
-                if ui.button("Aller").on_hover_text("Place le poste sur cette fréquence en USB données").clicked() {
+                if ui.button(crate::i18n::tr("Aller")).on_hover_text(crate::i18n::tr("Place le poste sur cette fréquence en USB données")).clicked() {
                     goto = Some(table[self.dig.band].1);
                 }
                 let t = dig::now_secs();
@@ -287,7 +287,7 @@ impl App {
                 let utc = chrono::Utc::now().format("%H:%M:%S").to_string();
                 let par = if n % 2 == 0 { "1er créneau" } else { "2e créneau" };
                 let txt = if g.transmitting { format!("{utc} UTC · {par} · ÉMISSION") } else { format!("{utc} UTC · {par}") };
-                ui.label(RichText::new(txt).color(if g.transmitting { theme::RED() } else { theme::AMBER() }));
+                ui.label(RichText::new(crate::i18n::tr(txt)).color(if g.transmitting { theme::RED() } else { theme::AMBER() }));
                 ui.add(egui::ProgressBar::new(frac).desired_width(180.0).desired_height(8.0).fill(if g.transmitting { theme::RED() } else { theme::AMBER() }));
             });
             // décodages
@@ -317,7 +317,7 @@ impl App {
                     .header(20.0, |mut hd| {
                         for t in ["UTC", "dB", "DT", "Hz", "Message", "Pays", "Distance"] {
                             hd.col(|ui| {
-                                ui.label(RichText::new(t).strong());
+                                ui.label(RichText::new(crate::i18n::tr(t)).strong());
                             });
                         }
                     })
@@ -336,30 +336,30 @@ impl App {
                                 theme::TEXT()
                             };
                             row.col(|ui| {
-                                ui.label(RichText::new(format!("{}:{}:{}", &l.utc[0..2], &l.utc[2..4], &l.utc[4..6])).monospace().size(12.0));
+                                ui.label(RichText::new(crate::i18n::tr(format!("{}:{}:{}", &l.utc[0..2], &l.utc[2..4], &l.utc[4..6]))).monospace().size(12.0));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(format!("{:+}", l.d.snr)).monospace().size(12.0));
+                                ui.label(RichText::new(crate::i18n::tr(format!("{:+}", l.d.snr))).monospace().size(12.0));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(format!("{:.1}", (l.d.dt * 10.0).round() / 10.0 + 0.0)).monospace().size(12.0));
+                                ui.label(RichText::new(crate::i18n::tr(format!("{:.1}", (l.d.dt * 10.0).round() / 10.0 + 0.0))).monospace().size(12.0));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(format!("{:.0}", l.d.freq)).monospace().size(12.0));
+                                ui.label(RichText::new(crate::i18n::tr(format!("{:.0}", l.d.freq))).monospace().size(12.0));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(&l.d.text).monospace().color(col));
+                                ui.label(RichText::new(crate::i18n::tr(&l.d.text)).monospace().color(col));
                             });
                             row.col(|ui| {
                                 if let Some(e) = dxcc::lookup(&from) {
                                     draw_flag(ui, flags, e.flag, 12.0);
-                                    ui.label(RichText::new(&e.name).size(12.0).color(theme::MUTED()));
+                                    ui.label(RichText::new(crate::i18n::tr(&e.name)).size(12.0).color(theme::MUTED()));
                                 }
                             });
                             row.col(|ui| {
                                 if dig::is_grid(rest.trim()) {
                                     if let Some(km) = dig::distance_km(&mygrid, rest.trim()) {
-                                        ui.label(RichText::new(format!("{km:.0} km")).size(12.0).color(theme::MUTED()));
+                                        ui.label(RichText::new(crate::i18n::tr(format!("{km:.0} km"))).size(12.0).color(theme::MUTED()));
                                     }
                                 }
                             });
@@ -376,31 +376,31 @@ impl App {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().id_salt("dlog").max_height(70.0).stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
                     if g.log.is_empty() {
-                        ui.label(RichText::new("Vos échanges (émis et reçus) s'affichent ici. Double-clic sur une ligne : répondre à cette station.").color(theme::MUTED()));
+                        ui.label(RichText::new(crate::i18n::tr("Vos échanges (émis et reçus) s'affichent ici. Double-clic sur une ligne : répondre à cette station.")).color(theme::MUTED()));
                     }
                     let n = g.log.len();
                     for l in &g.log[n.saturating_sub(60)..] {
                         match l {
-                            Log::Rx(t) => ui.label(RichText::new(format!("◀ {t}")).monospace().color(theme::TEXT())),
-                            Log::Tx(t) => ui.label(RichText::new(format!("▶ {t}")).monospace().color(theme::RED())),
-                            Log::Info(t) => ui.label(RichText::new(t).small().color(theme::MUTED())),
+                            Log::Rx(t) => ui.label(RichText::new(crate::i18n::tr(format!("◀ {t}"))).monospace().color(theme::TEXT())),
+                            Log::Tx(t) => ui.label(RichText::new(crate::i18n::tr(format!("▶ {t}"))).monospace().color(theme::RED())),
+                            Log::Info(t) => ui.label(RichText::new(crate::i18n::tr(t)).small().color(theme::MUTED())),
                         };
                     }
                 });
             });
             // correspondant et émission
             ui.horizontal(|ui| {
-                ui.label("Corresp.");
+                ui.label(crate::i18n::tr("Corresp."));
                 let r1 = ui.add(egui::TextEdit::singleline(&mut self.dig.dx).desired_width(100.0));
-                ui.label("Loc.");
+                ui.label(crate::i18n::tr("Loc."));
                 ui.add(egui::TextEdit::singleline(&mut self.dig.dx_grid).desired_width(60.0));
-                ui.label("Report");
+                ui.label(crate::i18n::tr("Report"));
                 let r2 = ui.add(egui::DragValue::new(&mut self.dig.rpt).range(-30..=30));
                 if r1.changed() || r2.changed() {
                     self.dig.dx = self.dig.dx.to_uppercase();
                     self.dig_refresh_msgs();
                 }
-                ui.label("TX");
+                ui.label(crate::i18n::tr("TX"));
                 let mut f = g.tx_freq;
                 if ui.add(egui::DragValue::new(&mut f).range(200.0..=3000.0).speed(5.0).suffix(" Hz")).changed() {
                     g.tx_freq = f;
@@ -408,59 +408,59 @@ impl App {
                     ns.dig_tx_hz = f;
                     settings_changed = Some(ns);
                 }
-                ui.radio_value(&mut g.tx_odd, false, "1er créneau");
-                ui.radio_value(&mut g.tx_odd, true, "2e créneau");
+                ui.radio_value(&mut g.tx_odd, false, crate::i18n::tr("1er créneau"));
+                ui.radio_value(&mut g.tx_odd, true, crate::i18n::tr("2e créneau"));
             });
             ui.horizontal(|ui| {
                 let cur = g.tx_msg.clone();
-                egui::ComboBox::from_id_salt("dmsg").width(260.0).selected_text(if cur.is_empty() { "message à émettre" } else { &cur }).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt("dmsg").width(260.0).selected_text(crate::i18n::tr(if cur.is_empty() { "message à émettre" } else { &cur })).show_ui(ui, |ui| {
                     for (i, m) in self.dig.msgs.clone().iter().enumerate() {
-                        if ui.selectable_label(cur == *m, format!("Tx{}  {m}", i + 1)).clicked() {
+                        if ui.selectable_label(cur == *m, crate::i18n::tr(format!("Tx{}  {m}", i + 1))).clicked() {
                             self.dig.sel = i;
                             g.tx_msg = m.clone();
                         }
                     }
                     ui.separator();
                     ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut self.dig.custom).hint_text("message libre (13 caractères)").desired_width(170.0));
-                        if ui.button("Utiliser").clicked() && !self.dig.custom.trim().is_empty() {
+                        ui.add(egui::TextEdit::singleline(&mut self.dig.custom).hint_text(crate::i18n::tr("message libre (13 caractères)")).desired_width(170.0));
+                        if ui.button(crate::i18n::tr("Utiliser")).clicked() && !self.dig.custom.trim().is_empty() {
                             g.tx_msg = self.dig.custom.trim().to_uppercase();
                         }
                     });
                 });
-                if ui.add(if g.tx_enabled { egui::Button::new(RichText::new("● Émission activée").color(egui::Color32::WHITE)).fill(theme::RED()) } else { egui::Button::new("Activer l'émission") }).on_hover_text("Émet le message choisi à chaque créneau choisi").clicked() {
+                if ui.add(if g.tx_enabled { egui::Button::new(RichText::new(crate::i18n::tr("● Émission activée")).color(egui::Color32::WHITE)).fill(theme::RED()) } else { egui::Button::new(crate::i18n::tr("Activer l'émission")) }).on_hover_text(crate::i18n::tr("Émet le message choisi à chaque créneau choisi")).clicked() {
                     enable = true;
                 }
-                if ui.button("Appeler CQ").clicked() {
+                if ui.button(crate::i18n::tr("Appeler CQ")).clicked() {
                     cq = true;
                 }
-                if ui.button("Stop").clicked() {
+                if ui.button(crate::i18n::tr("Stop")).clicked() {
                     halt = true;
                 }
-                ui.checkbox(&mut self.dig.auto_seq, "Séquence auto");
-                ui.checkbox(&mut self.dig.recq, "Relancer CQ");
-                ui.checkbox(&mut self.dig.autolog, "Noter au carnet");
+                ui.checkbox(&mut self.dig.auto_seq, crate::i18n::tr("Séquence auto"));
+                ui.checkbox(&mut self.dig.recq, crate::i18n::tr("Relancer CQ"));
+                ui.checkbox(&mut self.dig.autolog, crate::i18n::tr("Noter au carnet"));
             });
             ui.horizontal(|ui| {
                 let status = if g.decoding { "décodage…".to_string() } else { g.last_decode.clone() };
-                ui.label(RichText::new(status).small().color(theme::MUTED()));
-                ui.checkbox(&mut self.dig.filter_me, "Seulement mes échanges");
+                ui.label(RichText::new(crate::i18n::tr(status)).small().color(theme::MUTED()));
+                ui.checkbox(&mut self.dig.filter_me, crate::i18n::tr("Seulement mes échanges"));
                 if !g.msg.is_empty() {
-                    ui.colored_label(theme::AMBER(), g.msg.clone());
+                    ui.colored_label(theme::AMBER(), crate::i18n::tr(g.msg.clone()));
                 }
                 if my.is_empty() {
-                    ui.colored_label(theme::RED(), "Renseignez votre indicatif dans le profil de station");
+                    ui.colored_label(theme::RED(), crate::i18n::tr("Renseignez votre indicatif dans le profil de station"));
                 }
             });
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("Sortie audio");
+                ui.label(crate::i18n::tr("Sortie audio"));
                 let devs = self.dig_outs.clone();
                 let mut dev = g.out_device.clone();
-                egui::ComboBox::from_id_salt("dout").width(300.0).selected_text(if dev.is_empty() { "sortie par défaut" } else { &dev }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut dev, String::new(), "sortie par défaut");
+                egui::ComboBox::from_id_salt("dout").width(300.0).selected_text(crate::i18n::tr(if dev.is_empty() { "sortie par défaut" } else { &dev })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut dev, String::new(), crate::i18n::tr("sortie par défaut"));
                     for d in &devs {
-                        ui.selectable_value(&mut dev, d.clone(), d);
+                        ui.selectable_value(&mut dev, d.clone(), crate::i18n::tr(d));
                     }
                 });
                 if dev != g.out_device {
@@ -469,7 +469,7 @@ impl App {
                     ns.dig_out = dev;
                     settings_changed = Some(ns);
                 }
-                ui.label("Niveau");
+                ui.label(crate::i18n::tr("Niveau"));
                 let mut lv = g.level;
                 if ui.add(egui::Slider::new(&mut lv, 0.0..=1.0).show_value(false)).changed() {
                     g.level = lv;
@@ -478,7 +478,7 @@ impl App {
                     settings_changed = Some(ns);
                 }
                 let audio_ok = g.rx_end > 0.0 && dig::now_secs() - g.rx_end < 2.0;
-                ui.label(RichText::new(if g.transmitting { "émission" } else if audio_ok { "réception active" } else { "pas d'audio (Paramètres › Waterfall)" }).color(if g.transmitting {
+                ui.label(RichText::new(crate::i18n::tr(if g.transmitting { "émission" } else if audio_ok { "réception active" } else { "pas d'audio (Paramètres › Waterfall)" })).color(if g.transmitting {
                     theme::RED()
                 } else if audio_ok {
                     theme::GREEN()

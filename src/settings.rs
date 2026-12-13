@@ -55,6 +55,8 @@ pub struct Settings {
     pub night: bool,
     pub compact: bool,
     pub prop_alerts: bool,
+    /// langue de l'interface : fr ou en
+    pub lang: String,
     /// Clé API personnelle PARC (parc-community.com)
     pub parc_key: String,
     /// DX cluster (hôte:port)
@@ -200,6 +202,7 @@ impl Default for Settings {
             night: false,
             compact: false,
             prop_alerts: true,
+            lang: "fr".into(),
             parc_key: String::new(),
             dx_cluster: "dxc.ve7cc.net:23".into(),
             cw_method: "cat".into(),

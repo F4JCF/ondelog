@@ -349,13 +349,13 @@ impl App {
         let mut pick = false;
         let mut use_rx: Option<PathBuf> = None;
         let mut goto: Option<f64> = None;
-        egui::Window::new("🖼 SSTV").open(&mut open).default_size([760.0, 560.0]).max_width(1000.0).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🖼 SSTV")).open(&mut open).default_size([760.0, 560.0]).max_width(1000.0).resizable(true).show(ctx, |ui| {
             ui.set_min_width(720.0);
             let g = st.lock().unwrap();
             ui.horizontal(|ui| {
-                ui.label("Bande");
+                ui.label(crate::i18n::tr("Bande"));
                 for (b, f) in FREQS {
-                    if ui.small_button(*b).on_hover_text(format!("{:.3} MHz, USB", f)).clicked() {
+                    if ui.small_button(crate::i18n::tr(*b)).on_hover_text(crate::i18n::tr(format!("{:.3} MHz, USB", f))).clicked() {
                         goto = Some(*f);
                     }
                 }
@@ -365,18 +365,18 @@ impl App {
                 // --- réception
                 let ui = &mut cols[0];
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Réception").strong());
+                    ui.label(RichText::new(crate::i18n::tr("Réception")).strong());
                     let cur = self.sstv.fixed.map(|i| MODES[i].0).unwrap_or("Auto (en-tête VIS)");
-                    egui::ComboBox::from_id_salt("sstvrxm").width(150.0).selected_text(cur).show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.sstv.fixed, None, "Auto (en-tête VIS)");
+                    egui::ComboBox::from_id_salt("sstvrxm").width(150.0).selected_text(crate::i18n::tr(cur)).show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.sstv.fixed, None, crate::i18n::tr("Auto (en-tête VIS)"));
                         for (i, (l, _)) in MODES.iter().enumerate() {
                             if RX_MODES[i].is_some() {
-                                ui.selectable_value(&mut self.sstv.fixed, Some(i), *l);
+                                ui.selectable_value(&mut self.sstv.fixed, Some(i), crate::i18n::tr(*l));
                             }
                         }
                     })
                     .response
-                    .on_hover_text("Auto : le mode est lu dans l'en-tête de l'image. Avec un mode choisi, une image dont l'en-tête est perdu, ou prise en cours, est aussi reçue.");
+                    .on_hover_text(crate::i18n::tr("Auto : le mode est lu dans l'en-tête de l'image. Avec un mode choisi, une image dont l'en-tête est perdu, ou prise en cours, est aussi reçue."));
                 });
                 let w = ui.available_width();
                 match &self.sstv.rx_tex {
@@ -396,25 +396,25 @@ impl App {
                     let frac = (el / g.rx_secs.max(1.0)).clamp(0.0, 1.0) as f32;
                     ui.horizontal(|ui| {
                         ui.add(egui::ProgressBar::new(frac).desired_width(150.0).fill(theme::GREEN()).text(format!("{:.0} s / {:.0} s", el.min(g.rx_secs), g.rx_secs)));
-                        ui.label(RichText::new(format!("Réception {}", g.mode)).color(theme::GREEN()));
+                        ui.label(RichText::new(crate::i18n::tr(format!("Réception {}", g.mode))).color(theme::GREEN()));
                     })
                     .response
-                    .on_hover_text("L'image s'affiche à la fin de la réception, redressée (correction de la dérive d'horloge).");
+                    .on_hover_text(crate::i18n::tr("L'image s'affiche à la fin de la réception, redressée (correction de la dérive d'horloge)."));
                 } else if silent {
-                    ui.label(RichText::new("Pas d'audio : activez la chute d'eau (Paramètres › Waterfall)").color(theme::AMBER()));
+                    ui.label(RichText::new(crate::i18n::tr("Pas d'audio : activez la chute d'eau (Paramètres › Waterfall)")).color(theme::AMBER()));
                 } else if !g.msg.is_empty() && !g.transmitting {
-                    ui.label(RichText::new(&g.msg).color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr(&g.msg)).color(theme::MUTED()));
                 } else {
-                    ui.label(RichText::new("En écoute").color(theme::GREEN()));
+                    ui.label(RichText::new(crate::i18n::tr("En écoute")).color(theme::GREEN()));
                 }
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("{} image(s) reçue(s)", g.saved.len())).color(theme::MUTED()));
-                    if ui.small_button("Ouvrir le dossier").clicked() {
+                    ui.label(RichText::new(crate::i18n::tr(format!("{} image(s) reçue(s)", g.saved.len()))).color(theme::MUTED()));
+                    if ui.small_button(crate::i18n::tr("Ouvrir le dossier")).clicked() {
                         let _ = std::fs::create_dir_all(sstv_dir());
                         crate::qsl::open_file(&sstv_dir());
                     }
                     if let Some(p) = g.saved.first() {
-                        if ui.small_button("Répondre avec la dernière").on_hover_text("Reprend la dernière image reçue comme image à émettre").clicked() {
+                        if ui.small_button(crate::i18n::tr("Répondre avec la dernière")).on_hover_text(crate::i18n::tr("Reprend la dernière image reçue comme image à émettre")).clicked() {
                             use_rx = Some(p.clone());
                         }
                     }
@@ -422,14 +422,14 @@ impl App {
                 // --- émission
                 let ui = &mut cols[1];
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Émission").strong());
+                    ui.label(RichText::new(crate::i18n::tr("Émission")).strong());
                     let mut m = s.sstv_mode.clone();
                     if m.is_empty() {
                         m = MODES[0].0.into();
                     }
-                    egui::ComboBox::from_id_salt("sstvtxm").width(120.0).selected_text(m.clone()).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("sstvtxm").width(120.0).selected_text(crate::i18n::tr(m.clone())).show_ui(ui, |ui| {
                         for (l, _) in MODES {
-                            ui.selectable_value(&mut m, l.to_string(), *l);
+                            ui.selectable_value(&mut m, l.to_string(), crate::i18n::tr(*l));
                         }
                     });
                     if m != s.sstv_mode {
@@ -437,7 +437,7 @@ impl App {
                         n.sstv_mode = m;
                         ns = Some(n);
                     }
-                    if ui.button("Choisir une image…").clicked() {
+                    if ui.button(crate::i18n::tr("Choisir une image…")).clicked() {
                         pick = true;
                     }
                 });
@@ -447,9 +447,9 @@ impl App {
                     ui.add(egui::Image::new(t).fit_to_exact_size(egui::vec2(w, w * ih as f32 / iw as f32)));
                 }
                 ui.horizontal(|ui| {
-                    ui.label("Texte");
+                    ui.label(crate::i18n::tr("Texte"));
                     let mut t = s.sstv_text.clone();
-                    if ui.add(egui::TextEdit::singleline(&mut t).desired_width(ui.available_width())).on_hover_text("{CALL} {MYCALL} {RST} {NAME} {MYGRID}…").changed() {
+                    if ui.add(egui::TextEdit::singleline(&mut t).desired_width(ui.available_width())).on_hover_text(crate::i18n::tr("{CALL} {MYCALL} {RST} {NAME} {MYGRID}…")).changed() {
                         let mut n = ns.clone().unwrap_or(s.clone());
                         n.sstv_text = t;
                         ns = Some(n);
@@ -459,29 +459,29 @@ impl App {
                     if g.transmitting {
                         let done = ((crate::txaudio::now_secs() - g.tx_started) / g.tx_secs.max(1.0)).clamp(0.0, 1.0) as f32;
                         ui.add(egui::ProgressBar::new(done).desired_width(160.0).fill(theme::RED()).text(format!("{:.0} s", (g.tx_secs * (1.0 - done as f64)).max(0.0))));
-                        if ui.button("Stop").clicked() {
+                        if ui.button(crate::i18n::tr("Stop")).clicked() {
                             stop = true;
                         }
                     } else {
-                        if ui.add(theme::primary("Émettre l'image")).on_hover_text(format!("{} : environ {:.0} s", MODES[mode_i].0, mode_secs(mode))).clicked() {
+                        if ui.add(theme::primary("Émettre l'image")).on_hover_text(crate::i18n::tr(format!("{} : environ {:.0} s", MODES[mode_i].0, mode_secs(mode)))).clicked() {
                             send = true;
                         }
                         if !g.msg.is_empty() && (g.msg.starts_with("Image émise") || g.msg.starts_with("Émission") || g.msg.contains("udio")) {
-                            ui.label(RichText::new(&g.msg).color(theme::MUTED()));
+                            ui.label(RichText::new(crate::i18n::tr(&g.msg)).color(theme::MUTED()));
                         }
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Sortie audio");
+                    ui.label(crate::i18n::tr("Sortie audio"));
                     let mut out = s.dig_out.clone();
-                    egui::ComboBox::from_id_salt("sstvout").width(170.0).selected_text(if out.is_empty() { "sortie par défaut" } else { out.as_str() }).show_ui(ui, |ui| {
-                        ui.selectable_value(&mut out, String::new(), "sortie par défaut");
+                    egui::ComboBox::from_id_salt("sstvout").width(170.0).selected_text(crate::i18n::tr(if out.is_empty() { "sortie par défaut" } else { out.as_str() })).show_ui(ui, |ui| {
+                        ui.selectable_value(&mut out, String::new(), crate::i18n::tr("sortie par défaut"));
                         for o in &self.sstv.outs {
-                            ui.selectable_value(&mut out, o.clone(), o);
+                            ui.selectable_value(&mut out, o.clone(), crate::i18n::tr(o));
                         }
                     });
                     let mut lvl = s.dig_level;
-                    ui.add(egui::Slider::new(&mut lvl, 0.0..=1.0).show_value(false)).on_hover_text("Niveau : l'ALC du poste doit à peine bouger");
+                    ui.add(egui::Slider::new(&mut lvl, 0.0..=1.0).show_value(false)).on_hover_text(crate::i18n::tr("Niveau : l'ALC du poste doit à peine bouger"));
                     if out != s.dig_out || (lvl - s.dig_level).abs() > 1e-4 {
                         let mut n = ns.clone().unwrap_or(s.clone());
                         n.dig_out = out;

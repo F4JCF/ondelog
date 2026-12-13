@@ -223,7 +223,7 @@ impl App {
         ctx.request_repaint_after(Duration::from_secs(30));
         self.carte_spots();
         let mut open = true;
-        egui::Window::new("🗺 Carte des QSO et ligne grise")
+        egui::Window::new(crate::i18n::tr("🗺 Carte des QSO et ligne grise"))
             .open(&mut open)
             .default_size([1000.0, 620.0])
             .min_width(560.0)
@@ -236,22 +236,22 @@ impl App {
         let mut s = self.shared.settings();
         let mut changed = false;
         ui.horizontal(|ui| {
-            ui.label("Afficher :");
+            ui.label(crate::i18n::tr("Afficher :"));
             let cur = FILTRES.iter().find(|f| f.0 == s.carte_filtre).map(|f| f.1).unwrap_or(FILTRES[0].1);
-            egui::ComboBox::from_id_salt("carte_filtre").selected_text(cur).width(270.0).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt("carte_filtre").selected_text(crate::i18n::tr(cur)).width(270.0).show_ui(ui, |ui| {
                 for (k, l) in FILTRES {
-                    changed |= ui.selectable_value(&mut s.carte_filtre, k.to_string(), *l).changed();
+                    changed |= ui.selectable_value(&mut s.carte_filtre, k.to_string(), crate::i18n::tr(*l)).changed();
                 }
             });
-            changed |= ui.checkbox(&mut s.carte_trajets, "Tracer les trajets").changed();
+            changed |= ui.checkbox(&mut s.carte_trajets, crate::i18n::tr("Tracer les trajets")).changed();
             let n: usize = self.carte.spots.iter().map(|p| p.qsos.len()).sum();
-            ui.label(RichText::new(format!("{n} QSO placés")).color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr(format!("{n} QSO placés"))).color(theme::MUTED()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Monde entier").clicked() {
+                if ui.button(crate::i18n::tr("Monde entier")).clicked() {
                     self.carte.zoom = 1.0;
                     self.carte.center = (15.0, 0.0);
                 }
-                ui.label(RichText::new(Utc::now().format("%H:%M UTC").to_string()).strong().color(theme::CYAN()));
+                ui.label(RichText::new(crate::i18n::tr(Utc::now().format("%H:%M UTC").to_string())).strong().color(theme::CYAN()));
             });
         });
         if changed {
@@ -393,7 +393,7 @@ impl App {
                 .collect();
             let more = if p.qsos.len() > 8 { format!("\n… et {} autres", p.qsos.len() - 8) } else { String::new() };
             let text = format!("{}{}", lines.join("\n"), more);
-            egui::show_tooltip_at_pointer(ui.ctx(), ui.layer_id(), egui::Id::new("carte_tip"), |ui| ui.label(text));
+            egui::show_tooltip_at_pointer(ui.ctx(), ui.layer_id(), egui::Id::new("carte_tip"), |ui| ui.label(crate::i18n::tr(text)));
             if resp.clicked() {
                 let k = *p.qsos.last().unwrap();
                 self.carte.picked = Some(k);
@@ -438,22 +438,22 @@ impl App {
                 Some(h) => {
                     let (lv, co) = carte::sun_times(h.0, h.1, now);
                     let elev = crate::solar::sun_elevation(h.0, h.1, now);
-                    ui.label(RichText::new("● Ma station").color(theme::CYAN()).strong());
-                    ui.label(format!(
+                    ui.label(RichText::new(crate::i18n::tr("● Ma station")).color(theme::CYAN()).strong());
+                    ui.label(crate::i18n::tr(format!(
                         "lever {} · coucher {} UTC · soleil {:+.0}°",
                         hhmm(lv),
                         hhmm(co),
                         elev
-                    ));
+                    )));
                 }
                 None => {
-                    ui.label(RichText::new("Indiquez votre locator dans Station › Profils pour placer votre station.").color(theme::AMBER()));
+                    ui.label(RichText::new(crate::i18n::tr("Indiquez votre locator dans Station › Profils pour placer votre station.")).color(theme::AMBER()));
                 }
             }
             if let Some((call, t)) = &target {
                 ui.separator();
                 let (lv, co) = carte::sun_times(t.0, t.1, now);
-                ui.label(RichText::new(format!("◯ {call}")).color(theme::AMBER()).strong());
+                ui.label(RichText::new(crate::i18n::tr(format!("◯ {call}"))).color(theme::AMBER()).strong());
                 let mut txt = format!("lever {} · coucher {} UTC", hhmm(lv), hhmm(co));
                 if let Some(h) = home {
                     let az = carte::bearing(h, *t);
@@ -464,7 +464,7 @@ impl App {
                         (az + 180.0) % 360.0
                     );
                 }
-                ui.label(txt);
+                ui.label(crate::i18n::tr(txt));
                 if let Some(h) = home {
                     if self.shared.settings().rot_backend != "none" {
                         let az = carte::bearing(h, *t).round();
@@ -476,7 +476,7 @@ impl App {
             }
         });
         ui.label(
-            RichText::new("Molette : zoom · glisser : déplacer · double-clic : monde entier · clic sur un point : choisir le QSO")
+            RichText::new(crate::i18n::tr("Molette : zoom · glisser : déplacer · double-clic : monde entier · clic sur un point : choisir le QSO"))
                 .small()
                 .color(theme::MUTED()),
         );

@@ -420,7 +420,7 @@ impl super::App {
     pub(crate) fn qslnet_menu(&mut self, ui: &mut egui::Ui) {
         let busy = self.qslnet.running.lock().unwrap().clone();
         if let Some(b) = &busy {
-            ui.label(RichText::new(b).color(theme::CYAN()));
+            ui.label(RichText::new(crate::i18n::tr(b)).color(theme::CYAN()));
         }
         let targets = self.targets();
         for svc in [Service::Lotw, Service::Eqsl, Service::Clublog] {
@@ -431,8 +431,8 @@ impl super::App {
                 _ => format!("Envoyer à {} ({} QSO non envoyés)", svc.name(), todo.len()),
             };
             if ui
-                .add_enabled(busy.is_none() && !todo.is_empty(), egui::Button::new(label))
-                .on_hover_text("QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Ils seront marqués envoyés si l'envoi réussit.")
+                .add_enabled(busy.is_none() && !todo.is_empty(), egui::Button::new(crate::i18n::tr(label)))
+                .on_hover_text(crate::i18n::tr("QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Ils seront marqués envoyés si l'envoi réussit."))
                 .clicked()
             {
                 ui.close_menu();
@@ -441,8 +441,8 @@ impl super::App {
         }
         for svc in [Service::Lotw, Service::Eqsl] {
             if ui
-                .add_enabled(busy.is_none(), egui::Button::new(format!("Télécharger les confirmations {}", svc.name())))
-                .on_hover_text("Marque « reçue » les QSO confirmés, depuis le dernier téléchargement")
+                .add_enabled(busy.is_none(), egui::Button::new(crate::i18n::tr(format!("Télécharger les confirmations {}", svc.name()))))
+                .on_hover_text(crate::i18n::tr("Marque « reçue » les QSO confirmés, depuis le dernier téléchargement"))
                 .clicked()
             {
                 ui.close_menu();
@@ -535,17 +535,17 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).password(true));
     };
     let tx = |ui: &mut egui::Ui, v: &mut String, hint: &str| {
-        ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).hint_text(RichText::new(hint).italics().color(egui::Color32::from_gray(110))));
+        ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).hint_text(RichText::new(crate::i18n::tr(hint)).italics().color(egui::Color32::from_gray(110))));
     };
     theme::section(ui, "LoTW (ARRL)");
     egui::Grid::new("q_lotw").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-        ui.label("Identifiant LoTW");
+        ui.label(crate::i18n::tr("Identifiant LoTW"));
         tx(ui, &mut s.lotw_user, "F4XXX");
         ui.end_row();
-        ui.label("Mot de passe LoTW");
+        ui.label(crate::i18n::tr("Mot de passe LoTW"));
         pw(ui, &mut s.lotw_password);
         ui.end_row();
-        ui.label("TQSL");
+        ui.label(crate::i18n::tr("TQSL"));
         ui.horizontal(|ui| {
             tx(ui, &mut s.tqsl_path, &default_tqsl());
             if ui.button("…").clicked() {
@@ -555,43 +555,43 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
             }
         });
         ui.end_row();
-        ui.label("Lieu de station TQSL");
+        ui.label(crate::i18n::tr("Lieu de station TQSL"));
         tx(ui, &mut s.tqsl_location, "nom exact du lieu dans TQSL");
         ui.end_row();
     });
-    ui.label(RichText::new("L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » (Station › Add Station Location) et recopiez son nom exact ici : sans lui, l'envoi est refusé. Le mot de passe LoTW (site web) sert à télécharger les confirmations.").small().color(theme::MUTED()));
+    ui.label(RichText::new(crate::i18n::tr("L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » (Station › Add Station Location) et recopiez son nom exact ici : sans lui, l'envoi est refusé. Le mot de passe LoTW (site web) sert à télécharger les confirmations.")).small().color(theme::MUTED()));
     ui.add_space(6.0);
     theme::section(ui, "eQSL");
     egui::Grid::new("q_eqsl").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-        ui.label("Identifiant eQSL");
+        ui.label(crate::i18n::tr("Identifiant eQSL"));
         tx(ui, &mut s.eqsl_user, "F4XXX");
         ui.end_row();
-        ui.label("Mot de passe eQSL");
+        ui.label(crate::i18n::tr("Mot de passe eQSL"));
         pw(ui, &mut s.eqsl_password);
         ui.end_row();
-        ui.label("Surnom du QTH");
+        ui.label(crate::i18n::tr("Surnom du QTH"));
         tx(ui, &mut s.eqsl_nick, "facultatif, si plusieurs QTH");
         ui.end_row();
     });
     ui.add_space(6.0);
     theme::section(ui, "Club Log");
     egui::Grid::new("q_cl").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-        ui.label("Indicatif du log");
+        ui.label(crate::i18n::tr("Indicatif du log"));
         tx(ui, &mut s.clublog_call, "F4XXX");
         ui.end_row();
-        ui.label("Jeton (token)");
+        ui.label(crate::i18n::tr("Jeton (token)"));
         pw(ui, &mut s.clublog_token);
         ui.end_row();
     });
-    ui.label(RichText::new("Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.").small().color(theme::MUTED()));
+    ui.label(RichText::new(crate::i18n::tr("Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.")).small().color(theme::MUTED()));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!(
+        ui.label(RichText::new(crate::i18n::tr(format!(
             "Derniers téléchargements : LoTW {}, eQSL {}",
             if s.lotw_since.is_empty() { "jamais" } else { &s.lotw_since },
             if s.eqsl_since.is_empty() { "jamais" } else { &s.eqsl_since }
-        )).small().color(theme::MUTED()));
-        if ui.small_button("Tout retélécharger").on_hover_text("Le prochain téléchargement reprendra toutes les confirmations").clicked() {
+        ))).small().color(theme::MUTED()));
+        if ui.small_button(crate::i18n::tr("Tout retélécharger")).on_hover_text(crate::i18n::tr("Le prochain téléchargement reprendra toutes les confirmations")).clicked() {
             s.lotw_since.clear();
             s.eqsl_since.clear();
         }

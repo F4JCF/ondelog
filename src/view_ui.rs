@@ -23,12 +23,12 @@ impl super::App {
     pub(crate) fn view_menu(&mut self, ui: &mut egui::Ui) {
         let mut s = self.shared.settings();
         let mut changed = false;
-        if ui.checkbox(&mut s.night, "Mode nuit (rouge, préserve la vision nocturne)").changed() {
+        if ui.checkbox(&mut s.night, crate::i18n::tr("Mode nuit (rouge, préserve la vision nocturne)")).changed() {
             changed = true;
             theme::set_night(s.night);
             theme::apply_visuals(ui.ctx());
         }
-        if ui.checkbox(&mut s.compact, "Mode compact (fréquence et saisie seulement)").changed() {
+        if ui.checkbox(&mut s.compact, crate::i18n::tr("Mode compact (fréquence et saisie seulement)")).changed() {
             changed = true;
             let ctx = ui.ctx().clone();
             if s.compact {
@@ -39,8 +39,19 @@ impl super::App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(sz));
             }
         }
-        changed |= ui.checkbox(&mut s.prop_alerts, "Alertes de propagation").changed();
-        if ui.button("Propagation et alertes…").clicked() {
+        ui.menu_button("🌍 Langue / Language", |ui| {
+            for (code, name) in crate::i18n::LANGS {
+                if ui.radio(s.lang == *code, *name).clicked() {
+                    s.lang = code.to_string();
+                    crate::i18n::set_lang(code);
+                    changed = true;
+                    ui.close_menu();
+                }
+            }
+        });
+        ui.separator();
+        changed |= ui.checkbox(&mut s.prop_alerts, crate::i18n::tr("Alertes de propagation")).changed();
+        if ui.button(crate::i18n::tr("Propagation et alertes…")).clicked() {
             ui.close_menu();
             self.vstate.prop_win = true;
         }
@@ -61,19 +72,19 @@ impl super::App {
                         ui.horizontal(|ui| {
                             let mhz = (*f * 1e6).round() as u64;
                             ui.label(
-                                RichText::new(format!("{}.{:03}.{:03}", mhz / 1_000_000, mhz / 1000 % 1000, mhz % 1000))
+                                RichText::new(crate::i18n::tr(format!("{}.{:03}.{:03}", mhz / 1_000_000, mhz / 1000 % 1000, mhz % 1000)))
                                     .monospace()
                                     .size(34.0)
                                     .color(theme::CYAN()),
                             );
-                            ui.label(RichText::new(m).strong().size(18.0));
+                            ui.label(RichText::new(crate::i18n::tr(m)).strong().size(18.0));
                             if let Some(b) = bands::band_for(*f) {
-                                ui.label(RichText::new(b).size(18.0).color(theme::MUTED()));
+                                ui.label(RichText::new(crate::i18n::tr(b)).size(18.0).color(theme::MUTED()));
                             }
                         });
                     }
                     None => {
-                        ui.label(RichText::new("Poste non connecté").color(theme::MUTED()));
+                        ui.label(RichText::new(crate::i18n::tr("Poste non connecté")).color(theme::MUTED()));
                     }
                 }
             });
@@ -83,11 +94,11 @@ impl super::App {
             list.sort_by(|a, b| b.start.cmp(&a.start));
             egui::Grid::new("compact_last").striped(true).num_columns(5).show(ui, |ui| {
                 for q in list.into_iter().take(12) {
-                    ui.label(RichText::new(q.start.get(5..16).unwrap_or("")).monospace());
-                    ui.label(RichText::new(&q.call).strong());
-                    ui.label(&q.band);
-                    ui.label(&q.mode);
-                    ui.label(RichText::new(&q.name).color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr(q.start.get(5..16).unwrap_or(""))).monospace());
+                    ui.label(RichText::new(crate::i18n::tr(&q.call)).strong());
+                    ui.label(crate::i18n::tr(&q.band));
+                    ui.label(crate::i18n::tr(&q.mode));
+                    ui.label(RichText::new(crate::i18n::tr(&q.name)).color(theme::MUTED()));
                     ui.end_row();
                 }
             });
@@ -124,21 +135,21 @@ impl super::App {
     pub(crate) fn prop_windows(&mut self, ctx: &egui::Context) {
         if !self.vstate.fresh.is_empty() {
             let mut open = true;
-            egui::Window::new("Alerte de propagation")
+            egui::Window::new(crate::i18n::tr("Alerte de propagation"))
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(false)
                 .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-12.0, 60.0))
                 .show(ctx, |ui| {
                     for t in &self.vstate.fresh {
-                        ui.label(RichText::new(format!("⚠ {t}")).strong().color(theme::AMBER()));
+                        ui.label(RichText::new(crate::i18n::tr(format!("⚠ {t}"))).strong().color(theme::AMBER()));
                     }
                     ui.horizontal(|ui| {
-                        if ui.button("Détails…").clicked() {
+                        if ui.button(crate::i18n::tr("Détails…")).clicked() {
                             self.vstate.prop_win = true;
                             self.vstate.fresh.clear();
                         }
-                        if ui.button("Fermer").clicked() {
+                        if ui.button(crate::i18n::tr("Fermer")).clicked() {
                             self.vstate.fresh.clear();
                         }
                     });
@@ -155,19 +166,19 @@ impl super::App {
             let st = self.shared.status.lock().unwrap();
             (st.solar.clone(), st.solar_msg.clone())
         };
-        egui::Window::new("Propagation et alertes").open(&mut open).default_width(460.0).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Propagation et alertes")).open(&mut open).default_width(460.0).show(ctx, |ui| {
             match &sol {
                 Some(s) => {
-                    ui.label(format!(
+                    ui.label(crate::i18n::tr(format!(
                         "Flux solaire {}  ·  A {}  ·  K {}  ·  taches {}  ·  rayons X {}",
                         s.sfi, s.a, s.k, s.sn, s.xray
-                    ));
-                    ui.label(RichText::new(format!("Champ magnétique : {}  ·  bruit : {}  ·  mis à jour : {}", s.geomag, s.noise, s.updated)).small().color(theme::MUTED()));
+                    )));
+                    ui.label(RichText::new(crate::i18n::tr(format!("Champ magnétique : {}  ·  bruit : {}  ·  mis à jour : {}", s.geomag, s.noise, s.updated))).small().color(theme::MUTED()));
                     ui.add_space(4.0);
                     egui::Grid::new("prop_bands").striped(true).num_columns(3).show(ui, |ui| {
-                        ui.strong("Bandes");
-                        ui.strong("Jour");
-                        ui.strong("Nuit");
+                        ui.strong(crate::i18n::tr("Bandes"));
+                        ui.strong(crate::i18n::tr("Jour"));
+                        ui.strong(crate::i18n::tr("Nuit"));
                         ui.end_row();
                         let col = |c: &str| match c {
                             "Good" => theme::GREEN(),
@@ -175,10 +186,10 @@ impl super::App {
                             _ => theme::RED(),
                         };
                         for g in solar::BAND_GROUPS {
-                            ui.label(g);
+                            ui.label(crate::i18n::tr(g));
                             for t in ["day", "night"] {
                                 let c = s.bands.get(&(g.to_string(), t.to_string())).cloned().unwrap_or_default();
-                                ui.colored_label(col(&c), solar::fr_cond(&c));
+                                ui.colored_label(col(&c), crate::i18n::tr(solar::fr_cond(&c)));
                             }
                             ui.end_row();
                         }
@@ -187,23 +198,23 @@ impl super::App {
                         ui.add_space(4.0);
                         theme::section(ui, "VHF");
                         for ((n, l), v) in &s.vhf {
-                            ui.label(RichText::new(format!("{n} ({l}) : {v}")).small());
+                            ui.label(RichText::new(crate::i18n::tr(format!("{n} ({l}) : {v}"))).small());
                         }
                     }
                 }
                 None => {
-                    ui.label(if msg.is_empty() { "Chargement des données de hamqsl.com…".to_string() } else { msg.clone() });
+                    ui.label(crate::i18n::tr(if msg.is_empty() { "Chargement des données de hamqsl.com…".to_string() } else { msg.clone() }));
                 }
             }
             ui.separator();
             theme::section(ui, "Alertes de la session");
             if self.vstate.log.is_empty() {
-                ui.label(RichText::new("Aucune alerte pour l'instant. OndeLog signale le sporadique E en Europe (6 m, 4 m, 2 m), l'aurore, les orages magnétiques (K ≥ 5) et les bandes HF qui s'ouvrent.").small().color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("Aucune alerte pour l'instant. OndeLog signale le sporadique E en Europe (6 m, 4 m, 2 m), l'aurore, les orages magnétiques (K ≥ 5) et les bandes HF qui s'ouvrent.")).small().color(theme::MUTED()));
             }
             for (h, t) in self.vstate.log.iter().rev() {
-                ui.label(format!("{h} UTC  {t}"));
+                ui.label(crate::i18n::tr(format!("{h} UTC  {t}")));
             }
-            ui.label(RichText::new("Données : hamqsl.com (N0NBH), relues toutes les 30 minutes.").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("Données : hamqsl.com (N0NBH), relues toutes les 30 minutes.")).small().color(theme::MUTED()));
         });
         self.vstate.prop_win = open;
     }

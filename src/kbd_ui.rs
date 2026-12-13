@@ -323,14 +323,14 @@ impl App {
             s.kbd_macros.clone()
         };
         let previews: Vec<String> = macros.iter().map(|(_, t)| self.kbd_expand(t)).collect();
-        egui::Window::new("⌨ RTTY et PSK31").open(&mut open).default_size([760.0, 640.0]).max_width(1000.0).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("⌨ RTTY et PSK31")).open(&mut open).default_size([760.0, 640.0]).max_width(1000.0).resizable(true).show(ctx, |ui| {
             ui.set_min_width(700.0);
             let mut g = st.lock().unwrap();
             ui.horizontal(|ui| {
                 let mut m = g.mode;
-                egui::ComboBox::from_id_salt("kmode").width(150.0).selected_text(if m == Mode::Psk31 { "PSK31" } else { "RTTY 45 bauds, 170 Hz" }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut m, Mode::Psk31, "PSK31");
-                    ui.selectable_value(&mut m, Mode::Rtty, "RTTY 45 bauds, 170 Hz");
+                egui::ComboBox::from_id_salt("kmode").width(150.0).selected_text(crate::i18n::tr(if m == Mode::Psk31 { "PSK31" } else { "RTTY 45 bauds, 170 Hz" })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut m, Mode::Psk31, crate::i18n::tr("PSK31"));
+                    ui.selectable_value(&mut m, Mode::Rtty, crate::i18n::tr("RTTY 45 bauds, 170 Hz"));
                 });
                 if m != g.mode {
                     g.mode = m;
@@ -339,26 +339,26 @@ impl App {
                     ns.kbd_mode = if m == Mode::Rtty { "rtty".into() } else { "psk31".into() };
                     new_settings = Some(ns);
                 }
-                ui.label("Audio");
+                ui.label(crate::i18n::tr("Audio"));
                 let mut f = g.freq.round() as i32;
                 if ui.add(egui::DragValue::new(&mut f).range(F_LO as i32..=F_HI as i32).suffix(" Hz")).changed() {
                     g.freq = f as f32;
                     g.set_freq = Some(f as f32);
                 }
                 if let Some(r) = rig_hz {
-                    ui.label(RichText::new(format!("= {:.3} kHz", r * 1000.0 + g.freq as f64 / 1000.0)).color(theme::MUTED()))
-                        .on_hover_text("Fréquence réelle du signal (poste en USB)");
+                    ui.label(RichText::new(crate::i18n::tr(format!("= {:.3} kHz", r * 1000.0 + g.freq as f64 / 1000.0))).color(theme::MUTED()))
+                        .on_hover_text(crate::i18n::tr("Fréquence réelle du signal (poste en USB)"));
                 }
                 if g.mode == Mode::Psk31 {
-                    ui.checkbox(&mut g.afc, "AFC").on_hover_text("Suit une petite dérive du signal");
-                } else if ui.checkbox(&mut g.reverse, "Inverser").on_hover_text("Échange les tonalités mark et space (poste en LSB)").changed() {
+                    ui.checkbox(&mut g.afc, crate::i18n::tr("AFC")).on_hover_text(crate::i18n::tr("Suit une petite dérive du signal"));
+                } else if ui.checkbox(&mut g.reverse, crate::i18n::tr("Inverser")).on_hover_text(crate::i18n::tr("Échange les tonalités mark et space (poste en LSB)")).changed() {
                     g.set_freq = Some(g.freq);
                 }
-                ui.label("Squelch");
-                ui.add(egui::Slider::new(&mut g.squelch, 0.0..=0.9).show_value(false)).on_hover_text("Qualité minimale du signal pour afficher le texte");
+                ui.label(crate::i18n::tr("Squelch"));
+                ui.add(egui::Slider::new(&mut g.squelch, 0.0..=0.9).show_value(false)).on_hover_text(crate::i18n::tr("Qualité minimale du signal pour afficher le texte"));
                 let q = g.quality.clamp(0.0, 1.0);
                 ui.add(egui::ProgressBar::new(q).desired_width(70.0).desired_height(8.0).fill(if q > g.squelch { theme::GREEN() } else { theme::AMBER() }))
-                    .on_hover_text("Qualité du signal reçu");
+                    .on_hover_text(crate::i18n::tr("Qualité du signal reçu"));
             });
             // chute d'eau d'accord : clic = fréquence
             if let Some(t) = &self.kbd.tex {
@@ -387,7 +387,7 @@ impl App {
                         g.set_freq = Some(f.round());
                     }
                 }
-                resp.on_hover_text("Cliquez sur un signal pour l'écouter");
+                resp.on_hover_text(crate::i18n::tr("Cliquez sur un signal pour l'écouter"));
             }
             // texte reçu
             let h = (ui.available_height() - 170.0).max(160.0);
@@ -424,34 +424,34 @@ impl App {
                 }
             }
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Indicatifs vus :").color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("Indicatifs vus :")).color(theme::MUTED()));
                 for c in &calls {
-                    if ui.small_button(c).on_hover_text("Place cet indicatif dans la saisie").clicked() {
+                    if ui.small_button(crate::i18n::tr(c)).on_hover_text(crate::i18n::tr("Place cet indicatif dans la saisie")).clicked() {
                         set_call = Some(c.clone());
                     }
                 }
-                if ui.small_button("Effacer le texte").clicked() {
+                if ui.small_button(crate::i18n::tr("Effacer le texte")).clicked() {
                     g.text.clear();
                 }
             });
             drop(g);
             // correspondant (champs de la saisie)
             ui.horizontal(|ui| {
-                ui.label("Corresp.");
+                ui.label(crate::i18n::tr("Corresp."));
                 ui.add(egui::TextEdit::singleline(&mut self.form.q.call).desired_width(90.0));
-                ui.label("Prénom");
+                ui.label(crate::i18n::tr("Prénom"));
                 ui.add(egui::TextEdit::singleline(&mut self.form.q.name).desired_width(90.0));
-                ui.label("RST env./reçu");
+                ui.label(crate::i18n::tr("RST env./reçu"));
                 ui.add(egui::TextEdit::singleline(&mut self.form.q.rst_sent).desired_width(40.0));
                 ui.add(egui::TextEdit::singleline(&mut self.form.q.rst_rcvd).desired_width(40.0));
-                if ui.button("Noter au carnet").clicked() {
+                if ui.button(crate::i18n::tr("Noter au carnet")).clicked() {
                     log = true;
                 }
             });
             // macros
             ui.horizontal_wrapped(|ui| {
                 for (i, (label, _)) in macros.iter().enumerate() {
-                    let r = ui.button(format!("F{} {label}", i + 1)).on_hover_text(format!("{}\n(clic droit : modifier)", previews[i]));
+                    let r = ui.button(crate::i18n::tr(format!("F{} {label}", i + 1))).on_hover_text(crate::i18n::tr(format!("{}\n(clic droit : modifier)", previews[i])));
                     if r.clicked() {
                         send = Some(previews[i].clone());
                     }
@@ -468,31 +468,31 @@ impl App {
             }
             // texte libre
             ui.horizontal(|ui| {
-                let r = ui.add(egui::TextEdit::singleline(&mut self.kbd.tx_text).desired_width(ui.available_width() - 140.0).hint_text("Texte à émettre puis Entrée"));
+                let r = ui.add(egui::TextEdit::singleline(&mut self.kbd.tx_text).desired_width(ui.available_width() - 140.0).hint_text(crate::i18n::tr("Texte à émettre puis Entrée")));
                 if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !self.kbd.tx_text.trim().is_empty() {
                     send = Some(self.kbd_expand(self.kbd.tx_text.trim()));
                     self.kbd.tx_text.clear();
                     r.request_focus();
                 }
-                if ui.button("Émettre").clicked() && !self.kbd.tx_text.trim().is_empty() {
+                if ui.button(crate::i18n::tr("Émettre")).clicked() && !self.kbd.tx_text.trim().is_empty() {
                     send = Some(self.kbd_expand(self.kbd.tx_text.trim()));
                     self.kbd.tx_text.clear();
                 }
-                if ui.button("Stop").clicked() {
+                if ui.button(crate::i18n::tr("Stop")).clicked() {
                     stop = true;
                 }
             });
             let g = st.lock().unwrap();
             ui.horizontal(|ui| {
-                ui.label("Sortie audio");
+                ui.label(crate::i18n::tr("Sortie audio"));
                 let mut out = s.dig_out.clone();
-                egui::ComboBox::from_id_salt("kout").width(220.0).selected_text(if out.is_empty() { "sortie par défaut" } else { out.as_str() }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut out, String::new(), "sortie par défaut");
+                egui::ComboBox::from_id_salt("kout").width(220.0).selected_text(crate::i18n::tr(if out.is_empty() { "sortie par défaut" } else { out.as_str() })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut out, String::new(), crate::i18n::tr("sortie par défaut"));
                     for o in &self.kbd.outs {
-                        ui.selectable_value(&mut out, o.clone(), o);
+                        ui.selectable_value(&mut out, o.clone(), crate::i18n::tr(o));
                     }
                 });
-                ui.label("Niveau");
+                ui.label(crate::i18n::tr("Niveau"));
                 let mut lvl = s.dig_level;
                 ui.add(egui::Slider::new(&mut lvl, 0.0..=1.0).show_value(false));
                 if out != s.dig_out || (lvl - s.dig_level).abs() > 1e-4 {
@@ -503,13 +503,13 @@ impl App {
                 }
                 let silent = crate::txaudio::now_secs() - g.last_audio > 2.0;
                 if g.transmitting {
-                    ui.label(RichText::new("● émission").color(theme::RED()));
+                    ui.label(RichText::new(crate::i18n::tr("● émission")).color(theme::RED()));
                 } else if silent {
-                    ui.label(RichText::new("pas d'audio : activez la chute d'eau (Paramètres › Waterfall)").color(theme::AMBER()));
+                    ui.label(RichText::new(crate::i18n::tr("pas d'audio : activez la chute d'eau (Paramètres › Waterfall)")).color(theme::AMBER()));
                 } else if !g.msg.is_empty() {
-                    ui.label(RichText::new(&g.msg).color(theme::AMBER()));
+                    ui.label(RichText::new(crate::i18n::tr(&g.msg)).color(theme::AMBER()));
                 } else {
-                    ui.label(RichText::new("réception active").color(theme::GREEN()));
+                    ui.label(RichText::new(crate::i18n::tr("réception active")).color(theme::GREEN()));
                 }
             });
         });
@@ -556,16 +556,16 @@ impl App {
         }
         let mut open = true;
         let (mut save, mut reset) = (false, false);
-        egui::Window::new("Modifier la macro").collapsible(false).resizable(false).open(&mut open).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Modifier la macro")).collapsible(false).resizable(false).open(&mut open).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Nom");
+                ui.label(crate::i18n::tr("Nom"));
                 ui.text_edit_singleline(&mut name);
             });
             ui.add(egui::TextEdit::multiline(&mut text).desired_width(480.0).desired_rows(3));
-            ui.label(RichText::new("{MYCALL} {CALL} {NAME} {RST} {OP} {NR} {MYGRID} {MYQTH}").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("{MYCALL} {CALL} {NAME} {RST} {OP} {NR} {MYGRID} {MYQTH}")).small().color(theme::MUTED()));
             ui.horizontal(|ui| {
-                save = ui.button("Enregistrer").clicked();
-                reset = ui.button("Toutes les macros d'origine").clicked();
+                save = ui.button(crate::i18n::tr("Enregistrer")).clicked();
+                reset = ui.button(crate::i18n::tr("Toutes les macros d'origine")).clicked();
             });
         });
         if save || reset {

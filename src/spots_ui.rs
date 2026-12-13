@@ -34,7 +34,7 @@ impl App {
             }
             (a, b)
         };
-        egui::Window::new("📡 Spots")
+        egui::Window::new(crate::i18n::tr("📡 Spots"))
             .open(&mut open)
             .default_size([860.0, 460.0])
             .resizable(true)
@@ -56,20 +56,20 @@ impl App {
                         } else {
                             format!("{s} ({n})")
                         };
-                        ui.selectable_value(&mut self.spots_tab, i, label);
+                        ui.selectable_value(&mut self.spots_tab, i, crate::i18n::tr(label));
                     }
                 });
                 ui.separator();
                 let src = spots::SOURCES[self.spots_tab.min(spots::SOURCES.len() - 1)];
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.spots_band_only, "Bande en cours seulement");
-                    ui.label("Mode");
+                    ui.checkbox(&mut self.spots_band_only, crate::i18n::tr("Bande en cours seulement"));
+                    ui.label(crate::i18n::tr("Mode"));
                     egui::ComboBox::from_id_salt("spotmode")
-                        .selected_text(self.spots_mode.as_str())
+                        .selected_text(crate::i18n::tr(self.spots_mode.as_str()))
                         .width(110.0)
                         .show_ui(ui, |ui| {
                             for m in ["Tous", "CW", "Phonie", "Numérique"] {
-                                ui.selectable_value(&mut self.spots_mode, m.to_string(), m);
+                                ui.selectable_value(&mut self.spots_mode, m.to_string(), crate::i18n::tr(m));
                             }
                         });
                     if src == "DX" {
@@ -77,12 +77,12 @@ impl App {
                         let mut s = self.shared.settings();
                         let before = s.dx_cluster.clone();
                         egui::ComboBox::from_id_salt("cluster")
-                            .selected_text(&s.dx_cluster)
+                            .selected_text(crate::i18n::tr(&s.dx_cluster))
                             .width(220.0)
                             .show_ui(ui, |ui| {
                                 for (h, d) in spots::CLUSTERS {
-                                    ui.selectable_value(&mut s.dx_cluster, h.to_string(), *h)
-                                        .on_hover_text(*d);
+                                    ui.selectable_value(&mut s.dx_cluster, h.to_string(), crate::i18n::tr(*h))
+                                        .on_hover_text(crate::i18n::tr(*d));
                                 }
                             });
                         if s.dx_cluster != before {
@@ -90,7 +90,7 @@ impl App {
                             *self.shared.settings.write().unwrap() = s.clone();
                         }
                         if self.spots.cluster_running() {
-                            if ui.button("Déconnecter").clicked() {
+                            if ui.button(crate::i18n::tr("Déconnecter")).clicked() {
                                 self.spots.disconnect();
                             }
                         } else if ui.add(theme::primary("Connecter")).clicked() {
@@ -111,7 +111,7 @@ impl App {
                         if self.spots.cluster_running() {
                             let r = ui.add(
                                 egui::TextEdit::singleline(&mut self.spots_cmd)
-                                    .hint_text("commande (sh/dx 30…)")
+                                    .hint_text(crate::i18n::tr("commande (sh/dx 30…)"))
                                     .desired_width(140.0),
                             );
                             if r.lost_focus()
@@ -122,7 +122,7 @@ impl App {
                                 self.spots_cmd.clear();
                             }
                         }
-                    } else if ui.button("⟳ Actualiser").clicked() {
+                    } else if ui.button(crate::i18n::tr("⟳ Actualiser")).clicked() {
                         self.spots.refresh.store(true, Ordering::SeqCst);
                     }
                 });
@@ -156,10 +156,10 @@ impl App {
                     .filter(|s| mode_ok(&s.mode))
                     .collect();
                 ui.label(
-                    RichText::new(format!(
+                    RichText::new(crate::i18n::tr(format!(
                         "{msg}  ·  {} affichés  ·  clic : accorder le poste et préparer la saisie",
                         rows.len()
-                    ))
+                    )))
                     .small()
                     .color(theme::MUTED()),
                 );
@@ -172,30 +172,30 @@ impl App {
                             .as_ref()
                             .map(|r| r.freq * 1000.0)
                             .or_else(|| parse_freq_input(&self.form.freq).map(|f| f * 1000.0));
-                        ui.label("Signaler une station :");
+                        ui.label(crate::i18n::tr("Signaler une station :"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.spot_send.0)
-                                .hint_text("indicatif")
+                                .hint_text(crate::i18n::tr("indicatif"))
                                 .desired_width(90.0),
                         );
                         ui.label(
                             RichText::new(
-                                khz.map(|k| format!("{k:.1} kHz"))
-                                    .unwrap_or_else(|| "fréquence ?".into()),
+                                crate::i18n::tr(khz.map(|k| format!("{k:.1} kHz"))
+                                    .unwrap_or_else(|| "fréquence ?".into())),
                             )
                             .monospace()
                             .color(theme::CYAN()),
                         );
                         ui.add(
                             egui::TextEdit::singleline(&mut self.spot_send.1)
-                                .hint_text("commentaire (ex. 59 CQ, FT8 -05)")
+                                .hint_text(crate::i18n::tr("commentaire (ex. 59 CQ, FT8 -05)"))
                                 .desired_width(220.0),
                         );
                         let ok = khz.is_some() && !self.spot_send.0.trim().is_empty();
                         if ui
                             .add_enabled(ok, theme::primary("Envoyer le spot"))
                             .on_hover_text(
-                                "Envoie « DX fréquence indicatif commentaire » au cluster",
+                                crate::i18n::tr("Envoie « DX fréquence indicatif commentaire » au cluster"),
                             )
                             .clicked()
                         {
@@ -239,7 +239,7 @@ impl App {
                             "Spotteur",
                         ] {
                             h.col(|ui| {
-                                ui.label(RichText::new(t).strong());
+                                ui.label(RichText::new(crate::i18n::tr(t)).strong());
                             });
                         }
                     })
@@ -251,7 +251,7 @@ impl App {
                                 .unwrap_or(false);
                             row.set_selected(here);
                             row.col(|ui| {
-                                ui.label(RichText::new(&s.time).monospace());
+                                ui.label(RichText::new(crate::i18n::tr(&s.time)).monospace());
                             });
                             row.col(|ui| {
                                 if let Some(e) = dxcc::lookup(&s.call) {
@@ -264,37 +264,37 @@ impl App {
                                 } else {
                                     theme::AMBER()
                                 };
-                                let r = ui.label(RichText::new(&s.call).strong().color(col));
+                                let r = ui.label(RichText::new(crate::i18n::tr(&s.call)).strong().color(col));
                                 if worked_band.contains(&s.call) {
                                     ui.label(RichText::new("✓").color(theme::GREEN()));
-                                    r.on_hover_text("Déjà contacté sur cette bande");
+                                    r.on_hover_text(crate::i18n::tr("Déjà contacté sur cette bande"));
                                 } else if !worked.contains(&s.call) {
-                                    r.on_hover_text("Jamais contacté");
+                                    r.on_hover_text(crate::i18n::tr("Jamais contacté"));
                                 }
                             });
                             row.col(|ui| {
                                 ui.label(
-                                    RichText::new(format!("{:.1}", s.hz as f64 / 1000.0))
+                                    RichText::new(crate::i18n::tr(format!("{:.1}", s.hz as f64 / 1000.0)))
                                         .monospace()
                                         .color(theme::CYAN()),
                                 );
                             });
                             row.col(|ui| {
-                                ui.label(&s.mode);
+                                ui.label(crate::i18n::tr(&s.mode));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(&s.reference).color(theme::ORANGE()));
+                                ui.label(RichText::new(crate::i18n::tr(&s.reference)).color(theme::ORANGE()));
                             });
                             row.col(|ui| {
                                 let t = if with_ref { &s.info } else { &s.comment };
-                                ui.label(t).on_hover_text(if s.comment.is_empty() {
+                                ui.label(crate::i18n::tr(t)).on_hover_text(crate::i18n::tr(if s.comment.is_empty() {
                                     s.info.as_str()
                                 } else {
                                     s.comment.as_str()
-                                });
+                                }));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(&s.spotter).color(theme::MUTED()));
+                                ui.label(RichText::new(crate::i18n::tr(&s.spotter)).color(theme::MUTED()));
                             });
                             if row.response().clicked() {
                                 chosen = Some(s.clone());

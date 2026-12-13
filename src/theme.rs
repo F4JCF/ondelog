@@ -231,7 +231,7 @@ pub fn card() -> egui::Frame {
 
 pub fn primary(text: &str) -> egui::Button<'static> {
     egui::Button::new(
-        egui::RichText::new(text.to_string())
+        egui::RichText::new(crate::i18n::tr(text.to_string()))
             .strong()
             .color(if night() { Color32::from_rgb(20, 4, 4) } else { Color32::WHITE }),
     )
@@ -240,7 +240,7 @@ pub fn primary(text: &str) -> egui::Button<'static> {
 
 pub fn section(ui: &mut egui::Ui, text: &str) {
     ui.label(
-        egui::RichText::new(text.to_uppercase())
+        egui::RichText::new(crate::i18n::tr(text).to_uppercase())
             .small()
             .strong()
             .color(MUTED()),

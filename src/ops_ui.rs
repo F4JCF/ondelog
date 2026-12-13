@@ -8,18 +8,18 @@ use eframe::egui::{self, Color32, RichText};
 impl App {
     /// Menu « Opération » (activations)
     pub(crate) fn op_menu(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button("Opération", |ui| {
+        ui.menu_button(crate::i18n::tr("Opération"), |ui| {
             let cur = self.active_op().cloned();
-            if ui.button("Nouvelle opération…").clicked() {
+            if ui.button(crate::i18n::tr("Nouvelle opération…")).clicked() {
                 ui.close_menu();
                 self.new_operation(None);
             }
-            ui.menu_button("Choisir l'opération active", |ui| {
+            ui.menu_button(crate::i18n::tr("Choisir l'opération active"), |ui| {
                 let active = cur.as_ref().map(|o| o.uuid.clone()).unwrap_or_default();
                 if ui
                     .radio(
                         active.is_empty(),
-                        format!("Trafic courant (sans opération) · {} QSO", self.qsos.len()),
+                        crate::i18n::tr(format!("Trafic courant (sans opération) · {} QSO", self.qsos.len())),
                     )
                     .clicked()
                 {
@@ -42,7 +42,7 @@ impl App {
                     if thr > 0 {
                         label.push_str(&format!(" ({n}/{thr})"));
                     }
-                    if ui.radio(o.uuid == active, label).clicked() {
+                    if ui.radio(o.uuid == active, crate::i18n::tr(label)).clicked() {
                         ui.close_menu();
                         self.set_active_op(&o.uuid);
                     }
@@ -51,7 +51,7 @@ impl App {
             if ui
                 .add_enabled(
                     cur.is_some(),
-                    egui::Button::new("Dupliquer l'opération en cours…"),
+                    egui::Button::new(crate::i18n::tr("Dupliquer l'opération en cours…")),
                 )
                 .clicked()
             {
@@ -61,7 +61,7 @@ impl App {
             if ui
                 .add_enabled(
                     cur.is_some(),
-                    egui::Button::new("Modifier l'opération en cours…"),
+                    egui::Button::new(crate::i18n::tr("Modifier l'opération en cours…")),
                 )
                 .clicked()
             {
@@ -71,7 +71,7 @@ impl App {
             if ui
                 .add_enabled(
                     cur.is_some(),
-                    egui::Button::new("Supprimer l'opération en cours…"),
+                    egui::Button::new(crate::i18n::tr("Supprimer l'opération en cours…")),
                 )
                 .clicked()
             {
@@ -82,7 +82,7 @@ impl App {
             if ui
                 .add_enabled(
                     cur.is_some(),
-                    egui::Button::new("Exporter l'opération (ADIF)…"),
+                    egui::Button::new(crate::i18n::tr("Exporter l'opération (ADIF)…")),
                 )
                 .clicked()
             {
@@ -105,9 +105,9 @@ impl App {
             if ui
                 .add_enabled(
                     cur.as_ref().map(contest::is_contest).unwrap_or(false),
-                    egui::Button::new("Exporter le concours (Cabrillo)…"),
+                    egui::Button::new(crate::i18n::tr("Exporter le concours (Cabrillo)…")),
                 )
-                .on_disabled_hover_text("L'opération active doit être un concours")
+                .on_disabled_hover_text(crate::i18n::tr("L'opération active doit être un concours"))
                 .clicked()
             {
                 ui.close_menu();
@@ -118,8 +118,8 @@ impl App {
             let busy = self.fill.progress.lock().unwrap().is_some();
             let what = if cur.is_some() { "de l'opération" } else { "de la sélection ou de la vue" };
             if ui
-                .add_enabled(!busy, egui::Button::new(format!("Compléter les QSO {what} (recherche d'indicatif)")))
-                .on_hover_text("Après une activation sans internet : remplit nom, QTH et locator des QSO qui n'en ont pas, par QRZ.com, HamQTH ou QRZCQ")
+                .add_enabled(!busy, egui::Button::new(crate::i18n::tr(format!("Compléter les QSO {what} (recherche d'indicatif)"))))
+                .on_hover_text(crate::i18n::tr("Après une activation sans internet : remplit nom, QTH et locator des QSO qui n'en ont pas, par QRZ.com, HamQTH ou QRZCQ"))
                 .clicked()
             {
                 ui.close_menu();
@@ -127,7 +127,7 @@ impl App {
             }
             if cur.is_some()
                 && ui
-                    .button("Revenir au trafic courant (sans opération)")
+                    .button(crate::i18n::tr("Revenir au trafic courant (sans opération)"))
                     .clicked()
             {
                 ui.close_menu();
@@ -135,7 +135,7 @@ impl App {
             }
             ui.separator();
             if ui
-                .button("Données hors ligne (POTA, SOTA, WWFF…)…")
+                .button(crate::i18n::tr("Données hors ligne (POTA, SOTA, WWFF…)…"))
                 .clicked()
             {
                 ui.close_menu();
@@ -283,11 +283,11 @@ impl App {
             .show(ctx, |ui| {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("👥 Opérations").strong().size(16.0));
+                    ui.label(RichText::new(crate::i18n::tr("👥 Opérations")).strong().size(16.0));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .small_button("+")
-                            .on_hover_text("Nouvelle opération")
+                            .on_hover_text(crate::i18n::tr("Nouvelle opération"))
                             .clicked()
                         {
                             self.new_operation(None);
@@ -398,11 +398,11 @@ impl App {
                                 edit = Some(o.clone());
                             }
                             r.context_menu(|ui| {
-                                if ui.button("Modifier…").clicked() {
+                                if ui.button(crate::i18n::tr("Modifier…")).clicked() {
                                     edit = Some(o.clone());
                                     ui.close_menu();
                                 }
-                                if ui.button("Supprimer…").clicked() {
+                                if ui.button(crate::i18n::tr("Supprimer…")).clicked() {
                                     self.confirm_delete_op = Some(o.uuid.clone());
                                     ui.close_menu();
                                 }
@@ -457,24 +457,24 @@ impl App {
                                     o.title.clone()
                                 };
                                 ui.label(
-                                    RichText::new(format!(
+                                    RichText::new(crate::i18n::tr(format!(
                                         "{title} — {}",
                                         o.station_callsign.to_uppercase()
-                                    ))
+                                    )))
                                     .size(19.0)
                                     .strong()
                                     .color(theme::tint(Color32::WHITE)),
                                 );
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 4.0;
-                                    ui.label(RichText::new(format!("{n} QSO ·")).small());
+                                    ui.label(RichText::new(crate::i18n::tr(format!("{n} QSO ·"))).small());
                                     let refs_txt = if contest::is_contest(&o) {
                                         format!("Concours {} · prochain n° {:03}", o.refs, contest::next_serial(&self.qsos, &o.uuid))
                                     } else {
                                         format!("{} {}", o.program, o.refs)
                                     };
                                     ui.label(
-                                        RichText::new(refs_txt)
+                                        RichText::new(crate::i18n::tr(refs_txt))
                                             .small()
                                             .strong()
                                             .color(theme::ORANGE()),
@@ -482,14 +482,14 @@ impl App {
                                     if thr > 0 {
                                         let c = if n >= thr { theme::GREEN() } else { theme::AMBER() };
                                         ui.label(
-                                            RichText::new(format!("{n}/{thr}"))
+                                            RichText::new(crate::i18n::tr(format!("{n}/{thr}")))
                                                 .small()
                                                 .strong()
                                                 .color(c),
                                         );
                                         if n >= thr {
                                             ui.label(
-                                                RichText::new("activation validée")
+                                                RichText::new(crate::i18n::tr("activation validée"))
                                                     .small()
                                                     .color(theme::GREEN()),
                                             );
@@ -504,12 +504,12 @@ impl App {
                                         Some(_) => (theme::GREEN(), "CAT actif"),
                                         None => (theme::MUTED(), "CAT inactif"),
                                     };
-                                    ui.label(RichText::new(txt).small());
+                                    ui.label(RichText::new(crate::i18n::tr(txt)).small());
                                     ui.label(RichText::new("●").color(dot));
                                     ui.separator();
                                     ui.label(
                                         RichText::new(
-                                            chrono::Utc::now().format("%H:%M:%S UTC").to_string(),
+                                            crate::i18n::tr(chrono::Utc::now().format("%H:%M:%S UTC").to_string()),
                                         )
                                         .size(16.0)
                                         .strong(),
@@ -536,7 +536,7 @@ impl App {
                                             self.form.freq, self.form.q.mode
                                         ),
                                     };
-                                    ui.label(RichText::new(fm).size(16.0).strong());
+                                    ui.label(RichText::new(crate::i18n::tr(fm)).size(16.0).strong());
                                 },
                             );
                         });
@@ -554,7 +554,7 @@ impl App {
             } else {
                 "Modifier l'opération"
             };
-            egui::Window::new(title)
+            egui::Window::new(crate::i18n::tr(title))
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(false)
@@ -564,43 +564,43 @@ impl App {
                         .num_columns(2)
                         .spacing([10.0, 8.0])
                         .show(ui, |ui| {
-                            ui.label("Programme");
+                            ui.label(crate::i18n::tr("Programme"));
                             egui::ComboBox::from_id_salt("opprog")
-                                .selected_text(if o.program == contest::KEY {
+                                .selected_text(crate::i18n::tr(if o.program == contest::KEY {
                                     "Concours (contest, export Cabrillo)"
                                 } else {
                                     refs::program(&o.program)
                                         .map(|p| p.label)
                                         .unwrap_or("Aucun (sortie libre)")
-                                })
+                                }))
                                 .width(340.0)
                                 .show_ui(ui, |ui| {
                                     ui.selectable_value(
                                         &mut o.program,
                                         String::new(),
-                                        "Aucun (sortie libre)",
+                                        crate::i18n::tr("Aucun (sortie libre)"),
                                     );
                                     ui.selectable_value(
                                         &mut o.program,
                                         contest::KEY.to_string(),
-                                        "Concours (contest, export Cabrillo)",
+                                        crate::i18n::tr("Concours (contest, export Cabrillo)"),
                                     );
                                     for p in refs::PROGRAMS {
                                         ui.selectable_value(
                                             &mut o.program,
                                             p.key.to_string(),
-                                            p.label,
+                                            crate::i18n::tr(p.label),
                                         );
                                     }
                                 });
                             ui.end_row();
                             let is_contest = o.program == contest::KEY;
                             if is_contest {
-                                ui.label("Concours");
+                                ui.label(crate::i18n::tr("Concours"));
                                 ui.horizontal(|ui| {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut o.refs)
-                                            .hint_text("identifiant Cabrillo, ex. CQ-WPX-SSB")
+                                            .hint_text(crate::i18n::tr("identifiant Cabrillo, ex. CQ-WPX-SSB"))
                                             .desired_width(170.0),
                                     );
                                     let cur = o.refs.trim().to_uppercase();
@@ -610,11 +610,11 @@ impl App {
                                         .map(|p| p.1)
                                         .unwrap_or("Choisir…");
                                     egui::ComboBox::from_id_salt("oppreset")
-                                        .selected_text(sel)
+                                        .selected_text(crate::i18n::tr(sel))
                                         .width(160.0)
                                         .show_ui(ui, |ui| {
                                             for p in contest::PRESETS {
-                                                if ui.selectable_label(cur == p.0, p.1).clicked() {
+                                                if ui.selectable_label(cur == p.0, crate::i18n::tr(p.1)).clicked() {
                                                     o.refs = p.0.to_string();
                                                     o.contest.serial = p.2;
                                                     if !p.3.is_empty() && !p.2 {
@@ -643,15 +643,15 @@ impl App {
                             let before = o.refs.clone();
                             if !is_contest {
                             ui.label(
-                                refs::program(&o.program)
+                                crate::i18n::tr(refs::program(&o.program)
                                     .map(|p| p.kind)
-                                    .unwrap_or("Référence(s)"),
+                                    .unwrap_or("Référence(s)")),
                             );
                             ui.add(
                                 egui::TextEdit::singleline(&mut o.refs)
-                                    .hint_text(format!(
+                                    .hint_text(crate::i18n::tr(format!(
                                         "ex. {ex_txt} ; plusieurs : séparées par des virgules"
-                                    ))
+                                    )))
                                     .desired_width(340.0),
                             );
                             ui.end_row();
@@ -664,7 +664,7 @@ impl App {
                                     match exact {
                                         Some(r) => {
                                             ui.label("");
-                                            ui.label(RichText::new(r.label()).color(theme::GREEN()));
+                                            ui.label(RichText::new(crate::i18n::tr(r.label())).color(theme::GREEN()));
                                             ui.end_row();
                                             if before != o.refs || o.my_gridsquare.is_empty() {
                                                 if !r.grid.is_empty() && o.my_gridsquare.is_empty()
@@ -680,7 +680,7 @@ impl App {
                                                 ui.vertical(|ui| {
                                                     for h in hits {
                                                         if ui
-                                                            .selectable_label(false, h.label())
+                                                            .selectable_label(false, crate::i18n::tr(h.label()))
                                                             .clicked()
                                                         {
                                                             let mut parts: Vec<String> = o
@@ -709,14 +709,14 @@ impl App {
                                     }
                                 }
                             }
-                            ui.label("Titre");
+                            ui.label(crate::i18n::tr("Titre"));
                             ui.horizontal(|ui| {
                                 ui.add(
                                     egui::TextEdit::singleline(&mut o.title)
-                                        .hint_text("ex. POTA FR-2477 Parc du Paradou")
+                                        .hint_text(crate::i18n::tr("ex. POTA FR-2477 Parc du Paradou"))
                                         .desired_width(250.0),
                                 );
-                                if ui.button("Automatique").clicked() {
+                                if ui.button(crate::i18n::tr("Automatique")).clicked() {
                                     let first =
                                         o.refs.split(',').next().unwrap_or("").trim().to_string();
                                     let name = self
@@ -731,40 +731,40 @@ impl App {
                                 }
                             });
                             ui.end_row();
-                            ui.label("Indicatif utilisé");
+                            ui.label(crate::i18n::tr("Indicatif utilisé"));
                             ui.horizontal(|ui| {
                                 ui.add(
                                     egui::TextEdit::singleline(&mut o.station_callsign)
-                                        .hint_text("F4XXX/P")
+                                        .hint_text(crate::i18n::tr("F4XXX/P"))
                                         .desired_width(140.0),
                                 );
                                 let c = o.station_callsign.trim().to_uppercase();
                                 if !c.is_empty()
                                     && !c.ends_with("/P")
-                                    && ui.button("ajouter /P").clicked()
+                                    && ui.button(crate::i18n::tr("ajouter /P")).clicked()
                                 {
                                     o.station_callsign = format!("{c}/P");
                                 }
                             });
                             ui.end_row();
-                            ui.label("Opérateur");
+                            ui.label(crate::i18n::tr("Opérateur"));
                             ui.add(
                                 egui::TextEdit::singleline(&mut o.operator).desired_width(140.0),
                             );
                             ui.end_row();
-                            ui.label("Locator");
+                            ui.label(crate::i18n::tr("Locator"));
                             ui.add(
                                 egui::TextEdit::singleline(&mut o.my_gridsquare)
                                     .desired_width(100.0),
                             );
                             ui.end_row();
-                            ui.label("Puissance (W)");
+                            ui.label(crate::i18n::tr("Puissance (W)"));
                             ui.add(egui::TextEdit::singleline(&mut o.tx_pwr).desired_width(60.0));
                             ui.end_row();
-                            ui.label("Date");
+                            ui.label(crate::i18n::tr("Date"));
                             ui.add(egui::TextEdit::singleline(&mut o.date).desired_width(100.0));
                             ui.end_row();
-                            ui.label("Notes");
+                            ui.label(crate::i18n::tr("Notes"));
                             ui.add(
                                 egui::TextEdit::multiline(&mut o.notes)
                                     .desired_rows(2)
@@ -782,7 +782,7 @@ impl App {
                         }
                         t.push_str(p.note);
                         if !t.is_empty() {
-                            ui.label(RichText::new(t).small().color(theme::MUTED()));
+                            ui.label(RichText::new(crate::i18n::tr(t)).small().color(theme::MUTED()));
                         }
                     }
                     ui.add_space(6.0);
@@ -791,7 +791,7 @@ impl App {
                             save = true;
                         }
                         ui.label(
-                            RichText::new("Les nouveaux QSO seront rattachés à cette opération.")
+                            RichText::new(crate::i18n::tr("Les nouveaux QSO seront rattachés à cette opération."))
                                 .small()
                                 .color(theme::MUTED()),
                         );
@@ -860,20 +860,20 @@ impl App {
                 .map(|o| o.title.clone())
                 .unwrap_or_default();
             let mut close = false;
-            egui::Window::new("Supprimer l'opération")
+            egui::Window::new(crate::i18n::tr("Supprimer l'opération"))
                 .collapsible(false)
                 .resizable(false)
                 .show(ctx, |ui| {
-                    ui.label(format!("Supprimer l'opération « {title} » ?"));
+                    ui.label(crate::i18n::tr(format!("Supprimer l'opération « {title} » ?")));
                     ui.label(
-                        RichText::new(format!(
+                        RichText::new(crate::i18n::tr(format!(
                             "Ses {n} QSO restent dans le carnet, avec leurs références."
-                        ))
+                        )))
                         .color(theme::MUTED()),
                     );
                     ui.horizontal(|ui| {
                         if ui
-                            .button(RichText::new("Supprimer").color(theme::RED()))
+                            .button(RichText::new(crate::i18n::tr("Supprimer")).color(theme::RED()))
                             .clicked()
                         {
                             if let Some(mut o) = self.ops.iter().find(|o| o.uuid == id).cloned() {
@@ -886,7 +886,7 @@ impl App {
                             self.local_changed();
                             close = true;
                         }
-                        if ui.button("Annuler").clicked() {
+                        if ui.button(crate::i18n::tr("Annuler")).clicked() {
                             close = true;
                         }
                     });
@@ -909,32 +909,32 @@ impl App {
             }
             let parc_key = self.shared.settings().parc_key;
             let mut start: Vec<String> = vec![];
-            egui::Window::new("🌐 Données hors ligne").open(&mut open).default_size([860.0, 560.0]).show(ctx, |ui| {
-                ui.label("Téléchargez les listes à la maison : elles servent ensuite sur le terrain, sans réseau.");
-                ui.label("POTA et WWFF changent souvent : une mise à jour par mois est conseillée.");
-                ui.label("DFCF, DMF, DPLF, IOTA, ARLHS et WCA ne publient pas de liste téléchargeable : saisissez la référence à la main, ou importez un fichier CSV (référence ; nom ; latitude ; longitude).");
+            egui::Window::new(crate::i18n::tr("🌐 Données hors ligne")).open(&mut open).default_size([860.0, 560.0]).show(ctx, |ui| {
+                ui.label(crate::i18n::tr("Téléchargez les listes à la maison : elles servent ensuite sur le terrain, sans réseau."));
+                ui.label(crate::i18n::tr("POTA et WWFF changent souvent : une mise à jour par mois est conseillée."));
+                ui.label(crate::i18n::tr("DFCF, DMF, DPLF, IOTA, ARLHS et WCA ne publient pas de liste téléchargeable : saisissez la référence à la main, ou importez un fichier CSV (référence ; nom ; latitude ; longitude)."));
                 ui.add_space(6.0);
                 let Some(db) = &self.refdb else {
-                    ui.colored_label(theme::RED(), "Base des références impossible à ouvrir.");
+                    ui.colored_label(theme::RED(), crate::i18n::tr("Base des références impossible à ouvrir."));
                     return;
                 };
                 egui::Grid::new("offline").striped(true).num_columns(4).spacing([16.0, 6.0]).min_col_width(80.0).show(ui, |ui| {
-                    ui.label(RichText::new("Programme").strong());
-                    ui.label(RichText::new("Références").strong());
-                    ui.label(RichText::new("Mise à jour").strong());
+                    ui.label(RichText::new(crate::i18n::tr("Programme")).strong());
+                    ui.label(RichText::new(crate::i18n::tr("Références")).strong());
+                    ui.label(RichText::new(crate::i18n::tr("Mise à jour")).strong());
                     ui.label("");
                     ui.end_row();
                     for p in refs::PROGRAMS {
-                        ui.label(p.label);
-                        ui.label(fmt_thousands(db.count(p.key)));
+                        ui.label(crate::i18n::tr(p.label));
+                        ui.label(crate::i18n::tr(fmt_thousands(db.count(p.key))));
                         let downloadable = !p.url.is_empty();
-                        ui.label(db.updated(p.key).unwrap_or_else(|| if downloadable { "jamais".into() } else { "saisie manuelle".into() }));
+                        ui.label(crate::i18n::tr(db.updated(p.key).unwrap_or_else(|| if downloadable { "jamais".into() } else { "saisie manuelle".into() })));
                         if downloadable {
                             let busy = queue.iter().any(|k| k == p.key);
-                            if ui.add_enabled(!busy, egui::Button::new(if busy { "En attente…" } else { "Télécharger" }).min_size(egui::vec2(130.0, 0.0))).clicked() {
+                            if ui.add_enabled(!busy, egui::Button::new(crate::i18n::tr(if busy { "En attente…" } else { "Télécharger" })).min_size(egui::vec2(130.0, 0.0))).clicked() {
                                 start.push(p.key.to_string());
                             }
-                        } else if ui.add(egui::Button::new("Importer CSV…").min_size(egui::vec2(130.0, 0.0))).clicked() {
+                        } else if ui.add(egui::Button::new(crate::i18n::tr("Importer CSV…")).min_size(egui::vec2(130.0, 0.0))).clicked() {
                             if let Some(path) = rfd::FileDialog::new().add_filter("CSV", &["csv", "txt", "CSV"]).pick_file() {
                                 match std::fs::read(&path) {
                                     Ok(b) => {
@@ -951,9 +951,9 @@ impl App {
                         }
                         ui.end_row();
                     }
-                    ui.label("Pays des indicatifs (DXCC) et drapeaux");
-                    ui.label(format!("{} entités", crate::dxcc::count()));
-                    ui.label("intégrés au logiciel");
+                    ui.label(crate::i18n::tr("Pays des indicatifs (DXCC) et drapeaux"));
+                    ui.label(crate::i18n::tr(format!("{} entités", crate::dxcc::count())));
+                    ui.label(crate::i18n::tr("intégrés au logiciel"));
                     ui.label("");
                     ui.end_row();
                 });
@@ -964,7 +964,7 @@ impl App {
                         if running {
                             ui.spinner();
                         }
-                        ui.label(if msg.is_empty() { " ".to_string() } else { msg.clone() });
+                        ui.label(crate::i18n::tr(if msg.is_empty() { " ".to_string() } else { msg.clone() }));
                     });
                 });
                 ui.add_space(6.0);
@@ -976,7 +976,7 @@ impl App {
                             .map(|p| p.key.to_string())
                             .collect();
                     }
-                    ui.label(RichText::new("PARC demande une clé API personnelle (Paramètres › Recherche).").small().color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr("PARC demande une clé API personnelle (Paramètres › Recherche).")).small().color(theme::MUTED()));
                 });
             });
             if !start.is_empty() {
@@ -994,28 +994,28 @@ pub(crate) fn p2p_row(
     reference: &mut String,
     db: Option<&refs::RefDb>,
 ) {
-    ui.label("Activation").on_hover_text(
-        "La station contactée est en activation (parc, sommet, château…) : sa référence. Remplie toute seule si elle est spotée.",
+    ui.label(crate::i18n::tr("Activation")).on_hover_text(
+        crate::i18n::tr("La station contactée est en activation (parc, sommet, château…) : sa référence. Remplie toute seule si elle est spotée."),
     );
     ui.horizontal(|ui| {
         egui::ComboBox::from_id_salt("p2pprog")
-            .selected_text(if prog.is_empty() {
+            .selected_text(crate::i18n::tr(if prog.is_empty() {
                 "—"
             } else {
                 prog.as_str()
-            })
+            }))
             .width(78.0)
             .show_ui(ui, |ui| {
                 ui.selectable_value(prog, String::new(), "—");
                 for p in refs::PROGRAMS {
-                    ui.selectable_value(prog, p.key.to_string(), p.key);
+                    ui.selectable_value(prog, p.key.to_string(), crate::i18n::tr(p.key));
                 }
             });
         let ex_txt = refs::program(prog).map(|p| p.example).unwrap_or("");
         ui.add_enabled(
             !prog.is_empty(),
             egui::TextEdit::singleline(reference)
-                .hint_text(ex_txt)
+                .hint_text(crate::i18n::tr(ex_txt))
                 .desired_width(f32::INFINITY),
         );
     });
@@ -1025,7 +1025,7 @@ pub(crate) fn p2p_row(
         match hit {
             Some(h) => {
                 ui.label("");
-                ui.label(RichText::new(h.label()).small().color(theme::GREEN()));
+                ui.label(RichText::new(crate::i18n::tr(h.label())).small().color(theme::GREEN()));
                 ui.end_row();
             }
             None => {
@@ -1034,14 +1034,14 @@ pub(crate) fn p2p_row(
                 ui.vertical(|ui| {
                     if hits.is_empty() {
                         ui.label(
-                            RichText::new(format!("→ {full}"))
+                            RichText::new(crate::i18n::tr(format!("→ {full}")))
                                 .small()
                                 .color(theme::MUTED()),
                         );
                     }
                     for h in hits {
                         if ui
-                            .selectable_label(false, RichText::new(h.label()).small())
+                            .selectable_label(false, RichText::new(crate::i18n::tr(h.label())).small())
                             .clicked()
                         {
                             *reference = h.reference.clone();
@@ -1076,32 +1076,32 @@ fn fmt_thousands(n: usize) -> String {
 /// Réglages du concours dans la fiche d'opération : échange, catégories Cabrillo, opérateurs
 fn contest_settings(ui: &mut egui::Ui, c: &mut contest::Contest, id: &str) {
     ui.add_space(4.0);
-    ui.label(RichText::new("Concours").strong());
+    ui.label(RichText::new(crate::i18n::tr("Concours")).strong());
     let hint = contest::PRESETS
         .iter()
         .find(|p| p.0 == id.trim().to_uppercase())
         .map(|p| p.3)
         .unwrap_or("");
     egui::Grid::new("opcontest").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-        ui.label("Échange envoyé");
+        ui.label(crate::i18n::tr("Échange envoyé"));
         ui.horizontal(|ui| {
-            ui.checkbox(&mut c.serial, "numéro de série (001, 002…)");
+            ui.checkbox(&mut c.serial, crate::i18n::tr("numéro de série (001, 002…)"));
             ui.add(
                 egui::TextEdit::singleline(&mut c.exch)
-                    .hint_text(if hint.is_empty() { "partie fixe, ex. 06" } else { hint })
+                    .hint_text(crate::i18n::tr(if hint.is_empty() { "partie fixe, ex. 06" } else { hint }))
                     .desired_width(150.0),
             );
         });
         ui.end_row();
         let combo = |ui: &mut egui::Ui, id: &str, v: &mut String, list: &[(&str, &str)]| {
             let sel = list.iter().find(|x| x.0 == v.as_str()).map(|x| x.1).unwrap_or(v.as_str()).to_string();
-            egui::ComboBox::from_id_salt(id).selected_text(sel).width(230.0).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt(id).selected_text(crate::i18n::tr(sel)).width(230.0).show_ui(ui, |ui| {
                 for x in list {
-                    ui.selectable_value(v, x.0.to_string(), x.1);
+                    ui.selectable_value(v, x.0.to_string(), crate::i18n::tr(x.1));
                 }
             });
         };
-        ui.label("Catégorie");
+        ui.label(crate::i18n::tr("Catégorie"));
         ui.horizontal(|ui| {
             combo(ui, "c_op", &mut c.cat_operator, contest::CAT_OPERATOR);
             combo(ui, "c_tx", &mut c.cat_transmitter, contest::CAT_TRANSMITTER);
@@ -1113,7 +1113,7 @@ fn contest_settings(ui: &mut egui::Ui, c: &mut contest::Contest, id: &str) {
             combo(ui, "c_as", &mut c.cat_assisted, contest::CAT_ASSISTED);
         });
         ui.end_row();
-        ui.label("Bande / mode");
+        ui.label(crate::i18n::tr("Bande / mode"));
         ui.horizontal(|ui| {
             let b: Vec<(&str, &str)> = contest::CAT_BAND.iter().map(|x| (*x, *x)).collect();
             combo(ui, "c_bd", &mut c.cat_band, &b);
@@ -1121,30 +1121,30 @@ fn contest_settings(ui: &mut egui::Ui, c: &mut contest::Contest, id: &str) {
             combo(ui, "c_md", &mut c.cat_mode, &m);
         });
         ui.end_row();
-        ui.label("Opérateurs");
+        ui.label(crate::i18n::tr("Opérateurs"));
         ui.add(
             egui::TextEdit::singleline(&mut c.operators)
-                .hint_text("multi-opérateur : F4JCF F4ABC F5XYZ")
+                .hint_text(crate::i18n::tr("multi-opérateur : F4JCF F4ABC F5XYZ"))
                 .desired_width(340.0),
         );
         ui.end_row();
-        ui.label("Club");
+        ui.label(crate::i18n::tr("Club"));
         ui.add(egui::TextEdit::singleline(&mut c.club).desired_width(340.0));
         ui.end_row();
-        ui.label("Nom");
+        ui.label(crate::i18n::tr("Nom"));
         ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(340.0));
         ui.end_row();
-        ui.label("Adresse");
+        ui.label(crate::i18n::tr("Adresse"));
         ui.add(egui::TextEdit::multiline(&mut c.address).desired_rows(2).desired_width(340.0));
         ui.end_row();
-        ui.label("E-mail");
+        ui.label(crate::i18n::tr("E-mail"));
         ui.add(egui::TextEdit::singleline(&mut c.email).desired_width(340.0));
         ui.end_row();
     });
     ui.label(
         RichText::new(
-            "Multi-opérateur : chaque PC du réseau saisit dans la même opération ; numéros de série et \
-             doublons sont partagés par la synchro. L'opérateur au micro se choisit sous la saisie.",
+            crate::i18n::tr("Multi-opérateur : chaque PC du réseau saisit dans la même opération ; numéros de série et \
+             doublons sont partagés par la synchro. L'opérateur au micro se choisit sous la saisie."),
         )
         .small()
         .color(theme::MUTED()),

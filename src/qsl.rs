@@ -960,7 +960,7 @@ impl Designer {
             .map(|c| c.as_slice())
             .unwrap_or(&demo);
 
-        egui::Window::new("Cartes QSL").open(open).default_size([1180.0, 700.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Cartes QSL")).open(open).default_size([1180.0, 700.0]).resizable(true).show(ctx, |ui| {
             // --- Source
             ui.horizontal_wrapped(|ui| {
                 theme::section(ui, "QSO");
@@ -968,17 +968,17 @@ impl Designer {
                     Some(f) => format!("Fichier {f} : {} QSO", self.qsos.len()),
                     None => format!("Carnet (sélection ou vue) : {} QSO", self.qsos.len()),
                 };
-                ui.label(RichText::new(label).strong());
-                if ui.button("Ouvrir un fichier ADIF…").clicked() {
+                ui.label(RichText::new(crate::i18n::tr(label)).strong());
+                if ui.button(crate::i18n::tr("Ouvrir un fichier ADIF…")).clicked() {
                     self.load_adif();
                 }
-                if self.from_file.is_some() && ui.button("Revenir au carnet").clicked() {
+                if self.from_file.is_some() && ui.button(crate::i18n::tr("Revenir au carnet")).clicked() {
                     self.from_file = None;
                     action = Action::UseLog;
                 }
-                ui.checkbox(&mut self.only_requested, "Seulement les QSL papier à envoyer (demandées)");
+                ui.checkbox(&mut self.only_requested, crate::i18n::tr("Seulement les QSL papier à envoyer (demandées)"));
                 ui.separator();
-                ui.label("QSO par carte");
+                ui.label(crate::i18n::tr("QSO par carte"));
                 ui.add(egui::DragValue::new(&mut self.tpl.qsos_per_card).range(1..=6));
             });
             ui.separator();
@@ -997,11 +997,11 @@ impl Designer {
                         if ui.add_enabled(self.card_idx > 0, egui::Button::new("◀")).clicked() {
                             self.card_idx -= 1;
                         }
-                        ui.label(if cards.is_empty() {
+                        ui.label(crate::i18n::tr(if cards.is_empty() {
                             "Aucun QSO : aperçu avec un QSO d'exemple".to_string()
                         } else {
                             format!("Carte {} / {}  —  {} ({} QSO)", self.card_idx + 1, cards.len(), card[0].call, card.len())
-                        });
+                        }));
                         if ui.add_enabled(self.card_idx + 1 < cards.len(), egui::Button::new("▶")).clicked() {
                             self.card_idx += 1;
                         }
@@ -1050,12 +1050,12 @@ impl Designer {
                             let rect = egui::Rect::from_min_max(origin + egui::vec2(b[0], b[1]), origin + egui::vec2(b[2], b[3])).expand(3.0);
                             ui.painter().rect_stroke(rect, 3.0, egui::Stroke::new(1.5_f32, theme::CYAN()), egui::StrokeKind::Outside);
                         }
-                        r.on_hover_text("Cliquez sur un élément pour le choisir, faites-le glisser pour le déplacer.");
+                        r.on_hover_text(crate::i18n::tr("Cliquez sur un élément pour le choisir, faites-le glisser pour le déplacer."));
                     }
-                    ui.label(RichText::new(format!(
+                    ui.label(RichText::new(crate::i18n::tr(format!(
                         "Carte {:.0} × {:.0} mm, exportée à 300 dpi ({} × {} px).",
                         self.tpl.width_mm, self.tpl.height_mm, self.tpl.px().0, self.tpl.px().1
-                    )).small().color(theme::MUTED()));
+                    ))).small().color(theme::MUTED()));
                     ui.add_space(6.0);
                     ui.horizontal_wrapped(|ui| {
                         let n = cards.len();
@@ -1074,7 +1074,7 @@ impl Designer {
                                 }
                             }
                         }
-                        if ui.add_enabled(can, egui::Button::new("Exporter en images PNG…")).clicked() {
+                        if ui.add_enabled(can, egui::Button::new(crate::i18n::tr("Exporter en images PNG…"))).clicked() {
                             if let Some(d) = rfd::FileDialog::new().pick_folder() {
                                 match export_png(&mut self.renderer, &self.tpl, &cards, prof, &d) {
                                     Ok(n) => {
@@ -1090,7 +1090,7 @@ impl Designer {
                         ui.add_enabled(self.from_file.is_none(), egui::Checkbox::new(&mut self.mark_sent, "Marquer « QSL papier envoyée » après l'export"));
                     });
                     if !self.msg.is_empty() {
-                        ui.label(RichText::new(&self.msg).color(theme::GREEN()));
+                        ui.label(RichText::new(crate::i18n::tr(&self.msg)).color(theme::GREEN()));
                     }
                 });
             });
@@ -1105,7 +1105,7 @@ impl Designer {
     fn controls(&mut self, ui: &mut egui::Ui) {
         theme::section(ui, "Modèle");
         ui.horizontal(|ui| {
-            if ui.button("Ouvrir…").clicked() {
+            if ui.button(crate::i18n::tr("Ouvrir…")).clicked() {
                 if let Some(p) = rfd::FileDialog::new()
                     .add_filter("Modèle QSL", &["json"])
                     .pick_file()
@@ -1122,7 +1122,7 @@ impl Designer {
                     }
                 }
             }
-            if ui.button("Enregistrer sous…").clicked() {
+            if ui.button(crate::i18n::tr("Enregistrer sous…")).clicked() {
                 if let Some(p) = rfd::FileDialog::new()
                     .set_file_name("modele-qsl.json")
                     .add_filter("Modèle QSL", &["json"])
@@ -1134,7 +1134,7 @@ impl Designer {
                     };
                 }
             }
-            if ui.button("Modèle d'origine").clicked() {
+            if ui.button(crate::i18n::tr("Modèle d'origine")).clicked() {
                 self.tpl = Template::default();
                 self.sel = Some(0);
             }
@@ -1143,14 +1143,14 @@ impl Designer {
         let models = Template::models();
         let def = Template::default_name().unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.label("Mes modèles");
+            ui.label(crate::i18n::tr("Mes modèles"));
             egui::ComboBox::from_id_salt("qsl_models")
-                .selected_text(if self.model_name.is_empty() { "—".to_string() } else { self.model_name.clone() })
+                .selected_text(crate::i18n::tr(if self.model_name.is_empty() { "—".to_string() } else { self.model_name.clone() }))
                 .width(150.0)
                 .show_ui(ui, |ui| {
                     for m in &models {
                         let label = if *m == def { format!("★ {m}") } else { m.clone() };
-                        if ui.selectable_label(*m == self.model_name, label).clicked() {
+                        if ui.selectable_label(*m == self.model_name, crate::i18n::tr(label)).clicked() {
                             if let Some(t) = Template::load_model(m) {
                                 self.tpl = t;
                                 self.sel = None;
@@ -1162,8 +1162,8 @@ impl Designer {
             let name_ok = !self.model_name.trim().is_empty();
             let is_def = name_ok && self.model_name.trim() == def;
             if ui
-                .add_enabled(name_ok && models.contains(&self.model_name) && !is_def, egui::Button::new("★ Par défaut"))
-                .on_hover_text("Cette carte s'ouvre d'office et sert à QSL › Cartes QSL avec le modèle par défaut")
+                .add_enabled(name_ok && models.contains(&self.model_name) && !is_def, egui::Button::new(crate::i18n::tr("★ Par défaut")))
+                .on_hover_text(crate::i18n::tr("Cette carte s'ouvre d'office et sert à QSL › Cartes QSL avec le modèle par défaut"))
                 .clicked()
             {
                 self.msg = match Template::set_default(self.model_name.trim()) {
@@ -1172,18 +1172,18 @@ impl Designer {
                 };
             }
             if is_def {
-                ui.label(RichText::new("★ carte par défaut").small().color(theme::ORANGE()));
+                ui.label(RichText::new(crate::i18n::tr("★ carte par défaut")).small().color(theme::ORANGE()));
             }
         });
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.model_name).hint_text("nom du modèle, ex. QSL POTA").desired_width(150.0));
+            ui.add(egui::TextEdit::singleline(&mut self.model_name).hint_text(crate::i18n::tr("nom du modèle, ex. QSL POTA")).desired_width(150.0));
             let name = self
                 .model_name
                 .trim()
                 .chars()
                 .filter(|c| !"/\\:*?\"<>|".contains(*c))
                 .collect::<String>();
-            if ui.add_enabled(!name.is_empty(), egui::Button::new("Enregistrer le modèle")).clicked() {
+            if ui.add_enabled(!name.is_empty(), egui::Button::new(crate::i18n::tr("Enregistrer le modèle"))).clicked() {
                 self.msg = match self.tpl.save_model(&name) {
                     Ok(_) => {
                         if def.is_empty() {
@@ -1195,14 +1195,14 @@ impl Designer {
                     Err(e) => format!("Erreur : {e}"),
                 };
             }
-            if ui.add_enabled(models.contains(&self.model_name), egui::Button::new("Supprimer")).clicked() {
+            if ui.add_enabled(models.contains(&self.model_name), egui::Button::new(crate::i18n::tr("Supprimer"))).clicked() {
                 let _ = std::fs::remove_file(Template::models_dir().join(format!("{}.json", self.model_name)));
                 self.msg = format!("Modèle « {} » supprimé", self.model_name);
                 self.model_name.clear();
             }
         });
         ui.horizontal(|ui| {
-            ui.label("Format (mm)");
+            ui.label(crate::i18n::tr("Format (mm)"));
             ui.add(egui::DragValue::new(&mut self.tpl.width_mm).range(80.0..=210.0));
             ui.label("×");
             ui.add(egui::DragValue::new(&mut self.tpl.height_mm).range(50.0..=150.0));
@@ -1210,21 +1210,21 @@ impl Designer {
         ui.add_space(4.0);
         theme::section(ui, "Fond");
         ui.horizontal(|ui| {
-            ui.label("Dégradé");
+            ui.label(crate::i18n::tr("Dégradé"));
             ui.color_edit_button_srgb(&mut self.tpl.bg_top);
             ui.color_edit_button_srgb(&mut self.tpl.bg_bottom);
         });
         ui.horizontal(|ui| {
-            if ui.button("Photo de fond…").clicked() {
+            if ui.button(crate::i18n::tr("Photo de fond…")).clicked() {
                 if let Some(p) = pick_image() {
                     self.tpl.bg_image = p;
                 }
             }
             if !self.tpl.bg_image.is_empty() {
-                ui.label(RichText::new(short(&self.tpl.bg_image)).small());
+                ui.label(RichText::new(crate::i18n::tr(short(&self.tpl.bg_image))).small());
                 if ui
                     .small_button("✕")
-                    .on_hover_text("Retirer la photo")
+                    .on_hover_text(crate::i18n::tr("Retirer la photo"))
                     .clicked()
                 {
                     self.tpl.bg_image.clear();
@@ -1233,7 +1233,7 @@ impl Designer {
         });
         if !self.tpl.bg_image.is_empty() {
             ui.horizontal(|ui| {
-                ui.label("Voile sombre");
+                ui.label(crate::i18n::tr("Voile sombre"));
                 ui.add(egui::Slider::new(&mut self.tpl.bg_veil, 0..=200));
             });
         }
@@ -1251,16 +1251,16 @@ impl Designer {
             } else {
                 "Tableau des QSO".to_string()
             };
-            if ui.selectable_label(self.sel == Some(i), label).clicked() {
+            if ui.selectable_label(self.sel == Some(i), crate::i18n::tr(label)).clicked() {
                 self.sel = Some(i);
             }
         }
         ui.horizontal(|ui| {
-            if ui.button("+ Texte").clicked() {
+            if ui.button(crate::i18n::tr("+ Texte")).clicked() {
                 self.tpl.items.push(Item::default());
                 self.sel = Some(self.tpl.items.len() - 1);
             }
-            if ui.button("+ Image / logo…").clicked() {
+            if ui.button(crate::i18n::tr("+ Image / logo…")).clicked() {
                 if let Some(p) = pick_image() {
                     self.tpl.items.push(Item {
                         kind: "image".into(),
@@ -1283,39 +1283,39 @@ impl Designer {
                     let it = &mut self.tpl.items[i];
                     if it.kind == "image" {
                         ui.horizontal(|ui| {
-                            if ui.button("Changer l'image…").clicked() {
+                            if ui.button(crate::i18n::tr("Changer l'image…")).clicked() {
                                 if let Some(p) = pick_image() {
                                     it.image = p;
                                 }
                             }
                         });
                         ui.horizontal(|ui| {
-                            ui.label("Largeur");
+                            ui.label(crate::i18n::tr("Largeur"));
                             ui.add(egui::Slider::new(&mut it.size, 0.03..=1.0));
                         });
                     } else {
-                        ui.label("Texte (les champs entre accolades sont remplacés) :");
+                        ui.label(crate::i18n::tr("Texte (les champs entre accolades sont remplacés) :"));
                         ui.add(
                             egui::TextEdit::multiline(&mut it.text)
                                 .desired_rows(2)
                                 .desired_width(f32::INFINITY),
                         );
                         ui.horizontal(|ui| {
-                            ui.label("Taille");
+                            ui.label(crate::i18n::tr("Taille"));
                             ui.add(egui::Slider::new(&mut it.size, 0.02..=0.4));
                         });
                         ui.horizontal(|ui| {
                             ui.color_edit_button_srgba_unmultiplied(&mut it.color);
-                            ui.checkbox(&mut it.bold, "Gras");
-                            ui.checkbox(&mut it.shadow, "Ombre");
-                            ui.checkbox(&mut it.mono, "Chasse fixe");
+                            ui.checkbox(&mut it.bold, crate::i18n::tr("Gras"));
+                            ui.checkbox(&mut it.shadow, crate::i18n::tr("Ombre"));
+                            ui.checkbox(&mut it.mono, crate::i18n::tr("Chasse fixe"));
                         });
                     }
                     ui.horizontal(|ui| {
-                        ui.label("Alignement");
-                        ui.selectable_value(&mut it.align, 0, "Gauche");
-                        ui.selectable_value(&mut it.align, 1, "Centre");
-                        ui.selectable_value(&mut it.align, 2, "Droite");
+                        ui.label(crate::i18n::tr("Alignement"));
+                        ui.selectable_value(&mut it.align, 0, crate::i18n::tr("Gauche"));
+                        ui.selectable_value(&mut it.align, 1, crate::i18n::tr("Centre"));
+                        ui.selectable_value(&mut it.align, 2, crate::i18n::tr("Droite"));
                     });
                     ui.horizontal(|ui| {
                         ui.label("X");
@@ -1332,11 +1332,11 @@ impl Designer {
                                 .range(-0.2..=1.2)
                                 .fixed_decimals(3),
                         );
-                        if ui.button("Au premier plan").clicked() {
+                        if ui.button(crate::i18n::tr("Au premier plan")).clicked() {
                             up = true;
                         }
                         if ui
-                            .button(RichText::new("Supprimer").color(theme::RED()))
+                            .button(RichText::new(crate::i18n::tr("Supprimer")).color(theme::RED()))
                             .clicked()
                         {
                             delete = true;
@@ -1353,7 +1353,7 @@ impl Designer {
                 }
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new(PLACEHOLDERS)
+                    RichText::new(crate::i18n::tr(PLACEHOLDERS))
                         .small()
                         .monospace()
                         .color(theme::MUTED()),
@@ -1361,31 +1361,31 @@ impl Designer {
             }
             Some(_) => {
                 let t = &mut self.tpl.table;
-                ui.checkbox(&mut t.visible, "Afficher le tableau des QSO");
+                ui.checkbox(&mut t.visible, crate::i18n::tr("Afficher le tableau des QSO"));
                 ui.horizontal(|ui| {
-                    ui.label("Largeur");
+                    ui.label(crate::i18n::tr("Largeur"));
                     ui.add(egui::Slider::new(&mut t.w, 0.3..=1.0));
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Taille du texte");
+                    ui.label(crate::i18n::tr("Taille du texte"));
                     ui.add(egui::Slider::new(&mut t.size, 0.02..=0.08));
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Fond");
+                    ui.label(crate::i18n::tr("Fond"));
                     ui.color_edit_button_srgba_unmultiplied(&mut t.fill);
-                    ui.label("Filets / en-tête");
+                    ui.label(crate::i18n::tr("Filets / en-tête"));
                     ui.color_edit_button_srgba_unmultiplied(&mut t.line);
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Texte");
+                    ui.label(crate::i18n::tr("Texte"));
                     ui.color_edit_button_srgba_unmultiplied(&mut t.text);
-                    ui.label("Texte en-tête");
+                    ui.label(crate::i18n::tr("Texte en-tête"));
                     ui.color_edit_button_srgba_unmultiplied(&mut t.header);
                 });
             }
             None => {
                 ui.label(
-                    RichText::new("Choisissez un élément dans la liste ou sur l'aperçu.")
+                    RichText::new(crate::i18n::tr("Choisissez un élément dans la liste ou sur l'aperçu."))
                         .color(theme::MUTED()),
                 );
             }

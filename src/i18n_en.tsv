@@ -1,0 +1,1122 @@
+. Erreurs : {}	. Errors: {}
+1 canal lu	1 channel read
+1 canal écrit et vérifié	1 channel written and verified
+Allumage du poste…	Turning the radio on…
+Aucun réglage d'émission accessible par le CAT sur ce poste	No transmit setting reachable by CAT on this radio
+Autre Icom (adresse CI-V à régler)	Other Icom (set the CI-V address)
+Lecture des mémoires… {}/{}	Reading memories… {}/{}
+Ordre refusé par le poste : {}	Command refused by the radio: {}
+Poste : accès au port refusé (Linux : groupe dialout)	Radio: port access denied (Linux: dialout group)
+Poste connecté	Radio connected
+Poste connecté : {}	Radio connected: {}
+Poste muet : {}	Radio silent: {}
+Poste non branché (port série absent)	Radio not plugged in (serial port missing)
+Poste non connecté : {}	Radio not connected: {}
+adresse invalide	invalid address
+aucun port série trouvé : vérifiez le câble USB et le pilote (Silicon Labs CP210x pour Yaesu / Icom)	no serial port found: check the USB cable and the driver (Silicon Labs CP210x for Yaesu / Icom)
+aucune réponse du {} (ports essayés : {})	no answer from the {} (ports tried: {})
+commande refusée	command refused
+le poste ne répond pas à la lecture des mémoires (1A 00)	the radio does not answer the memory read (1A 00)
+lecture des mémoires non prise en charge pour ce poste	memory read not supported for this radio
+mémoires du poste : CAT natif seulement (pas par rigctld)	radio memories: native CAT only (not through rigctld)
+pas de réponse du poste	no answer from the radio
+réglages d'émission : à faire sur le PC de la station	transmit settings: to be done on the station PC
+{} canaux lus	{} channels read
+{} canaux écrits et vérifiés	{} channels written and verified
+{}/{} canaux vérifiés ; échec : {}	{}/{} channels verified; failed: {}
+Écriture des mémoires… {}/{}	Writing memories… {}/{}
+écriture des mémoires non prise en charge pour ce poste	memory write not supported for this radio
+Club Log a répondu {} {}	Club Log answered {} {}
+Envoi de {} QSO à {}…	Sending {} QSOs to {}…
+TQSL a répondu {} : {}	TQSL answered {}: {}
+TQSL introuvable ({}) : {}. Installez TQSL ou indiquez son chemin.	TQSL not found ({}): {}. Install TQSL or give its path.
+Téléchargement des confirmations {}…	Downloading {} confirmations…
+annulé dans TQSL	cancelled in TQSL
+ce fichier a déjà été envoyé ces 3 derniers jours	this file was already sent in the last 3 days
+envoi impossible (réseau ?) : {}	cannot send (network?): {}
+envoyé ; certains QSO étaient déjà envoyés ou hors des dates du certificat	sent; some QSOs were already sent or outside the certificate dates
+erreur TQSL (certificat, lieu de station ?) : {}	TQSL error (certificate, station location?): {}
+fichier illisible pour TQSL	file unreadable for TQSL
+fichier importé par Club Log	file imported by Club Log
+fichier reçu par Club Log	file received by Club Log
+fichier reçu par Club Log, import en cours chez eux	file received by Club Log, import in progress on their side
+identifiant LoTW non renseigné (Paramètres › QSL en ligne)	LoTW username missing (Settings › Online QSL)
+identifiant eQSL non renseigné (Paramètres › QSL en ligne)	eQSL username missing (Settings › Online QSL)
+identifiant ou mot de passe LoTW refusé	LoTW username or password refused
+jeton Club Log refusé (vérifiez-le dans Settings › API)	Club Log token refused (check it in Settings › API)
+jeton ou indicatif Club Log non renseigné (Paramètres › QSL en ligne)	Club Log token or callsign missing (Settings › Online QSL)
+l'indicatif {} n'est pas sur ce compte Club Log	callsign {} is not on this Club Log account
+lieu de station TQSL non renseigné (Paramètres › QSL en ligne)	TQSL station location missing (Settings › Online QSL)
+refusé par LoTW : {}	refused by LoTW: {}
+réponse inattendue d'eQSL	unexpected answer from eQSL
+réponse inattendue de LoTW	unexpected answer from LoTW
+signé et envoyé par TQSL	signed and sent by TQSL
+tous ces QSO étaient déjà envoyés	all these QSOs were already sent
+trop de demandes, réessayez dans quelques minutes	too many requests, try again in a few minutes
+{} confirmations reçues	{} confirmations received
++ (décalage positif)	+ (positive offset)
+Ajouter un canal	Add a channel
+Arrêter le scan	Stop scan
+Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Clic sur le numéro ou la ligne : rappeler la mémoire sur le poste.	No channel. “Read the radio memories”, “Import CSV” or “Add a channel”. Click the number or the row: recall the memory on the radio.
+Bande (1 = 144, 2 = 430, 3 = 1200)	Band (1 = 144, 2 = 430, 3 = 1200)
+Clic : rappeler la mémoire sur le poste	Click: recall the memory on the radio
+De (MHz)	From (MHz)
+Décalage	Offset
+Démarrer le scan	Start scan
+Export CSV : {}	CSV export: {}
+Exporter CSV…	Export CSV…
+Exporté : {}	Exported: {}
+Groupe	Group
+Import CSV : {}	CSV import: {}
+Importer CSV…	Import CSV…
+Le poste n'est pas connecté	The radio is not connected
+Le retire de la liste du PC ; le poste n'est pas modifié	Removes it from the PC list; the radio is not changed
+Le scan s'arrête sur un signal au-dessus du seuil, l'écoute tant qu'il est là, puis repart après la durée d'écoute	The scan stops on a signal above the threshold, listens while it is there, then resumes after the listening time
+Lecture des mémoires…	Reading memories…
+Lecture et écriture dans le poste : Icom et Yaesu récents en CAT natif. Pour les autres postes, la liste reste sur le PC : double-clic pour rappeler un canal.	Reading and writing in the radio: recent Icom and Yaesu with native CAT. For other radios, the list stays on the PC: double-click to recall a channel.
+Lire les mémoires du poste	Read the radio memories
+Mémoire {} {} rappelée	Memory {} {} recalled
+Mémoires du tableau	Memories in the table
+Pas	Step
+Plage de fréquences	Frequency range
+Retirer le canal de la liste	Remove the channel from the list
+Scan : aucune fréquence (tableau vide ou plage incorrecte)	Scan: no frequency (empty table or wrong range)
+Seuil	Threshold
+TSQ (émission et réception)	TSQ (transmit and receive)
+Tone (émission)	Tone (transmit)
+arrêt sur signal	stop on signal
+{} canaux	{} channels
+{} canaux importés (en orange : à écrire dans le poste)	{} channels imported (in orange: to write to the radio)
+À (MHz)	To (MHz)
+Écoute	Listen
+Écrire dans le poste ({})	Write to the radio ({})
+Écrit les canaux modifiés (en orange), puis les relit pour vérifier. Les mémoires du poste sont sauvegardées en CSV à chaque lecture.	Writes the changed channels (in orange), then reads them back to check. The radio memories are saved as CSV at each read.
+Écriture des mémoires…	Writing memories…
+− (décalage négatif)	− (negative offset)
+💾 Mémoires et scan	💾 Memories and scan
+100 QSO en HF pour une 1re activation (50 ensuite), 25 en VHF ; 500 m autour du château	100 HF QSOs for a 1st activation (50 afterwards), 25 on VHF; 500 m around the castle
+100 QSO en HF pour une 1re activation (50 ensuite), 25 en VHF ; 500 m autour du moulin	100 HF QSOs for a 1st activation (50 afterwards), 25 on VHF; 500 m around the mill
+50 QSO ; 1000 m autour du château	50 QSOs; 1000 m around the castle
+Château	Castle
+DFCF — Diplôme des Forts et Châteaux de France	DFCF — French Forts and Castles Award
+DMF — Diplôme des Moulins de France	DMF — French Mills Award
+DPLF — Diplôme des phares de France (WLOTA)	DPLF — French Lighthouses Award (WLOTA)
+Moulin	Mill
+PARC : {} parcs reçus	PARC: {} parks received
+Parc	Park
+Phare	Lighthouse
+Référence	Reference
+Sommet	Summit
+aucune référence {} trouvée dans le fichier reçu	no {} reference found in the received file
+clé API PARC manquante (Paramètres › Recherche ; à demander sur parc-community.com)	PARC API key missing (Settings › Lookup; ask on parc-community.com)
+clé API personnelle (parc-community.com)	personal API key (parc-community.com)
+programme inconnu	unknown program
+référence	reference
+{} : enregistrement…	{}: saving…
+{} : erreur ({})	{}: error ({})
+{} : pas de liste téléchargeable, importez un fichier CSV	{}: no downloadable list, import a CSV file
+{} : {} %  ({} Ko)	{}: {} %  ({} KB)
+{} : {} Ko reçus	{}: {} KB received
+{} : {} références	{}: {} references
+Île	Island
+ · {} QSO marqués QSL papier envoyée	 · {} QSOs marked paper QSL sent
+(jour)	(day)
+(nuit)	(night)
++ Nouveau profil	+ New profile
+Adresse CI-V (hex)	CI-V address (hex)
+Adresse UDP	UDP address
+Adresse du serveur	Server address
+Affichage	View
+Afficher fréquence, vu-mètres et waterfall	Show frequency, meters and waterfall
+Afficher la photo de la station sous la saisie (QRZ.com : abonnement XML ; HamQTH)	Show the station photo under the entry form (QRZ.com: XML subscription; HamQTH)
+Afficher le waterfall de l'audio reçu	Show the waterfall of the received audio
+Aide	Help
+Allumer le poste au lancement d'OndeLog	Turn the radio on when OndeLog starts
+Annuler	Cancel
+Antenne	Antenna
+Aucun	None
+Aucun QSO	No QSO
+Aucun QSO à exporter	No QSO to export
+Aucun Wi-Fi détecté (connexion filaire ?)	No Wi-Fi detected (wired connection?)
+Auto (d'après l'indicatif et le locator : R{})	Auto (from call and locator: R{})
+Auto : {}	Auto: {}
+Automatique (recommandé)	Automatic (recommended)
+Bande	Band
+CAT direct (port série / USB)	Direct CAT (serial / USB port)
+Carnet de trafic radioamateur — F4JCF	Amateur radio logbook — F4JCF
+Cartes QSL avec le modèle par défaut (PDF)…	QSL cards with the default template (PDF)…
+Cartes QSL avec le modèle par défaut « {} » (PDF)…	QSL cards with the default template “{}” (PDF)…
+Ce PC	This PC
+Ce nom existe déjà	This name already exists
+Champ géomagnétique : {}, bruit : {}	Geomagnetic field: {}, noise: {}
+Changer de bande	Change band
+Changer de mode	Change mode
+Chasse	Hunt
+Chasses (référence du correspondant)	Hunts (the other station's reference)
+Choisissez le codec audio USB du poste (« USB Audio CODEC » sur Icom / Yaesu / Kenwood) ou l'entrée de la carte son reliée à la sortie audio du récepteur.	Choose the radio's USB audio codec (“USB Audio CODEC” on Icom / Yaesu / Kenwood) or the sound card input wired to the receiver's audio output.
+Club Log non envoyés	Club Log not sent
+Clé API PARC	PARC API key
+Clé de synchro	Sync key
+Code source sur GitHub	Source code on GitHub
+Commentaire	Comment
+Confirmer la suppression	Confirm deletion
+Contrôle du poste	Radio control
+Copier	Copy
+Créer des cartes QSL personnalisées…	Create custom QSL cards…
+Créez un mot de passe d'application dans Nextcloud : Paramètres personnels > Sécurité > Appareils et sessions. Sans SSID renseigné, le domicile est détecté dès que le serveur répond. Un PC fixe en filaire teste seulement le serveur.	Create an app password in Nextcloud: Personal settings > Security > Devices & sessions. Without an SSID, home is detected as soon as the server answers. A wired desktop PC only tests the server.
+DOUBLON : déjà contacté dans ce concours ({})	DUPE: already worked in this contest ({})
+Dans WSJT-X : Fichier › Paramètres, onglet « Reporting » (Rapports), rubrique « UDP Server » : indiquez la même adresse et le même port (127.0.0.1 et 2237 par défaut). Si JTAlert ou GridTracker utilisent déjà ce port, mettez une adresse de multidiffusion, par exemple 224.0.0.1, dans WSJT-X et ici : chaque programme reçoit alors les messages. Un QSO déjà présent au carnet n'est pas ajouté une seconde fois.	In WSJT-X: File › Settings, “Reporting” tab, “UDP Server” section: enter the same address and port (127.0.0.1 and 2237 by default). If JTAlert or GridTracker already use this port, set a multicast address such as 224.0.0.1 in WSJT-X and here: every program then receives the messages. A QSO already in the log is not added twice.
+Dans quelle région IARU se trouve la station du profil « {} » ({}) ?	Which IARU region is the station of profile “{}” ({}) in?
+Date (AAAA-MM-JJ) ou heure (HH:MM) invalide	Invalid date (YYYY-MM-DD) or time (HH:MM)
+Date / heure UTC	Date / time UTC
+Demandée	Requested
+Dossier distant	Remote folder
+Double-clic : taper une fréquence (MHz, ou kHz sans virgule).	Double-click: type a frequency (MHz, or kHz without a decimal point).
+Doublon : déjà contacté sur cette bande et ce mode	Dupe: already worked on this band and mode
+Déjà contacté {} fois :	Already worked {} times:
+Démarrage de l'audio…	Starting audio…
+Désélectionner	Deselect
+Détecter le poste	Detect the radio
+Détermine les bandes, leurs limites et le plan de bandes affiché	Sets the bands, their limits and the band plan shown
+Effacer (Échap)	Clear (Esc)
+Elle détermine les bandes, leurs limites, le plan de bandes affiché et les avertissements hors bande.	It sets the bands, their limits, the band plan shown and the out-of-band warnings.
+En activation d'après les spots {} ({} UTC)	Activating according to spots {} ({} UTC)
+En file	Queued
+Enregistrer  ⏎	Save  ⏎
+Enregistrer	Save
+Enregistrer les modifications	Save changes
+Enregistré	Saved
+Entrée audio	Audio input
+Env.	Sent
+Envoi papier par	Paper QSL via
+Envoyée	Sent
+Erreur : {}	Error: {}
+Erreur d'export : {}	Export error: {}
+Erreur d'import : {}	Import error: {}
+Essaie chaque port série à chaque vitesse courante	Tries every serial port at every common speed
+Exporte la sélection ou la vue. Signez ensuite le fichier avec TQSL pour LoTW, ou téléversez-le sur eQSL / Club Log, puis marquez les QSO comme envoyés.	Exports the selection or the view. Then sign the file with TQSL for LoTW, or upload it to eQSL / Club Log, and mark the QSOs as sent.
+Exporter la sélection / la vue (ADIF)…	Export the selection / view (ADIF)…
+Exporter pour LoTW / eQSL / Club Log (ADIF)…	Export for LoTW / eQSL / Club Log (ADIF)…
+Exporter tout le carnet (ADIF)…	Export the whole log (ADIF)…
+FT-817/818/857/897 : câble CAT (CT-62 ou équivalent), menu CAT RATE = même vitesse qu'ici (4800 ou 9600 en général).	FT-817/818/857/897: CAT cable (CT-62 or similar), CAT RATE menu = same speed as here (usually 4800 or 9600).
+Fichier	File
+Flux solaire {}, indice A {}, indice K {}, taches {}, rayons X {}	Solar flux {}, A index {}, K index {}, sunspots {}, X-ray {}
+Fréq.	Freq.
+Fréquence	Frequency
+Fréquence (MHz)	Frequency (MHz)
+Fréquence hors des bandes amateurs de la Région {} (plan IARU)	Frequency outside the Region {} amateur bands (IARU plan)
+Fréquence non comprise (ex. 14.074 ou 14074)	Frequency not understood (e.g. 14.074 or 14074)
+Général	General
+Générer	Generate
+Horloge	Clock
+Hôte	Host
+Icom : menu CI-V USB Baud Rate = même vitesse qu'ici (ou Auto), CI-V USB Echo Back = OFF, adresse CI-V identique au poste.	Icom: CI-V USB Baud Rate menu = same speed as here (or Auto), CI-V USB Echo Back = OFF, same CI-V address as the radio.
+Identifiant	Username
+Ignorer	Ignore
+Import : {} QSO ajoutés, {} doublons ignorés	Import: {} QSOs added, {} dupes skipped
+Importer un fichier ADIF…	Import an ADIF file…
+Indicatif utilisé	Callsign used
+Indicatif vide	Empty callsign
+Installation impossible : {}. Téléchargez la version depuis la page GitHub.	Cannot install: {}. Download the version from the GitHub page.
+Installer la nouvelle version…	Install the new version…
+Intervalle (s)	Interval (s)
+Kenwood / Elecraft : réglez la même vitesse dans le menu COM/USB du poste.	Kenwood / Elecraft: set the same speed in the radio's COM/USB menu.
+La liste des parcs PARC se télécharge avec une clé personnelle, à demander sur parc-community.com (page Contact).	The PARC park list is downloaded with a personal key, available on parc-community.com (Contact page).
+Largeur affichée (Hz)	Displayed width (Hz)
+Le poste est relié à un autre PC qui fait tourner OndeLog. Adresse, mot de passe et audio : menu Réseau › Accès à distance.	The radio is connected to another PC running OndeLog. Address, password and audio: Network › Remote access menu.
+Lecture impossible : {}	Cannot read: {}
+Les profils de station (fixe, portable, étranger) se règlent dans le menu Station.	Station profiles (home, portable, abroad) are set in the Station menu.
+Licences des composants et des données	Licenses of components and data
+Lien avec WSJT-X, JTDX, MSHV ou JS8Call	Link with WSJT-X, JTDX, MSHV or JS8Call
+Lignes RTS / DTR	RTS / DTR lines
+Liste des opérations (activations)	List of operations (activations)
+LoTW non envoyés	LoTW not sent
+Locale {}	Local {}
+Logiciel libre sous licence GNU GPL version 3 ou ultérieure : vous pouvez l'utiliser, le copier, le modifier et le redistribuer selon ses termes. Il est fourni sans aucune garantie.	Free software under the GNU GPL version 3 or later: you may use, copy, modify and redistribute it under its terms. It comes with no warranty.
+Lors d'une mise à jour d'OndeLog : éteindre le poste, puis le rallumer au redémarrage	When OndeLog updates: turn the radio off, then back on at restart
+Marche / arrêt	On / off
+Marquer Club Log : envoyé aujourd'hui	Mark Club Log: sent today
+Marquer QSL papier : demandée (à envoyer)	Mark paper QSL: requested (to send)
+Marquer {} : envoyée aujourd'hui	Mark {}: sent today
+Marquer {} : reçue aujourd'hui	Mark {}: received today
+Mes activations (référence chez moi)	My activations (my reference)
+Mettre à jour maintenant	Update now
+Mise à jour	Update
+Mise à jour ●	Update ●
+Mode d'emploi (PDF)	User manual (PDF, French)
+Modifier le QSO	Edit QSO
+Modifié	Edited
+Modèle	Model
+Molette ou flèches sur un chiffre : le faire varier.	Mouse wheel or arrows on a digit: change it.
+Mot de passe	Password
+Mot de passe d'application	App password
+Nextcloud ({}) : dernière sauvegarde {}	Nextcloud ({}): last backup {}
+Nextcloud : non configuré	Nextcloud: not configured
+Nom de ce PC	Name of this PC
+Nom du profil	Profile name
+Non	No
+Nouveau QSO	New QSO
+Nouveau profil	New profile
+Nouvel indicatif	New callsign
+Nouvelle version disponible : {}	New version available: {}
+Nouvelle version {} disponible : menu « Mise à jour »	New version {} available: “Update” menu
+OndeLog est à jour.	OndeLog is up to date.
+OndeLog télécharge le nouveau fichier, vérifie son empreinte, le remplace puis redémarre. Vos QSO et réglages sont conservés.	OndeLog downloads the new file, checks its hash, replaces it and restarts. Your QSOs and settings are kept.
+Opérateur	Operator
+Opérateur au micro	Operator at the mic
+Opération en cours	Current operation
+Ordre d'interrogation (le premier qui répond gagne) :	Query order (the first to answer wins):
+Oui	Yes
+Ouvrir Réseau › Accès à distance…	Open Network › Remote access…
+Ouvrir le dossier des données	Open the data folder
+PDF à imprimer tout de suite, sans ouvrir l'éditeur. La carte par défaut se choisit dans l'éditeur (★ Par défaut).	PDF to print right away, without opening the editor. The default card is chosen in the editor (★ Default).
+Page des versions sur GitHub	Releases page on GitHub
+Panneau station	Station panel
+Panneau station (fréquence, vu-mètres, waterfall)	Station panel (frequency, meters, waterfall)
+Papier	Paper
+Paramètres	Settings
+Paramètres enregistrés	Settings saved
+Paramètres enregistrés. Redémarrez OndeLog pour appliquer le nouveau port.	Settings saved. Restart OndeLog to apply the new port.
+Pas de fichier pour ce système dans cette version.	No file for this system in this version.
+Placer le poste sur cette fréquence	Tune the radio to this frequency
+Plan de bandes IARU Région {}, à titre indicatif. Cliquez pour y placer le poste.	IARU Region {} band plan, for guidance. Click to tune the radio there.
+Plus tard	Later
+Port (saisie libre)	Port (free entry)
+Poste	Radio
+Poste (CAT)	Radio (CAT)
+Poste : {} MHz {}	Radio: {} MHz {}
+Poste : —	Radio: —
+Poste non configuré	Radio not configured
+Poste trouvé sur {} à {} bauds ({} MHz). Cliquez sur Enregistrer.	Radio found on {} at {} baud ({} MHz). Click Save.
+Pour les postes non listés en CAT direct : lancez rigctld (Hamlib), par exemple rigctld -m 3073 -r COM3.	For radios not listed in direct CAT: run rigctld (Hamlib), for example rigctld -m 3073 -r COM3.
+Profil :	Profile:
+Profil actif uniquement	Active profile only
+Profil « {} » enregistré	Profile “{}” saved
+Profils de station	Station profiles
+Profils de station…	Station profiles…
+Programmes d'activation	Activation programs
+Propagation : chargement…	Propagation: loading…
+Propagation indisponible	Propagation unavailable
+Proposée d'après l'indicatif et le locator : Région {}	Suggested from call and locator: Region {}
+Propre à ce PC : chaque poste du multi-opérateur indique qui opère	Specific to this PC: each multi-op station says who is operating
+Puissance (W)	Power (W)
+Périphérique par défaut	Default device
+QRZ.com : l'accès XML complet nécessite un abonnement XML Data. HamQTH.com : compte gratuit. QRZCQ.com : compte gratuit (certaines données réservées au Premium). Laissez vide un service que vous n'utilisez pas.	QRZ.com: full XML access needs an XML Data subscription. HamQTH.com: free account. QRZCQ.com: free account (some data for Premium only). Leave empty any service you do not use.
+QSL en ligne	Online QSL
+QSL papier envoyée, non reçue	Paper QSL sent, not received
+QSL papier à envoyer (demandée / en file)	Paper QSL to send (requested / queued)
+Quitter	Quit
+RST envoyé / reçu	RST sent / rcvd
+Recevoir les QSO notés dans WSJT-X et les ajouter au carnet	Receive QSOs logged in WSJT-X and add them to the log
+Recherche	Lookup
+Recherche : {}	Lookup: {}
+Recherche automatique de l'indicatif	Automatic callsign lookup
+Recherche d'indicatifs : {}/{}	Callsign lookup: {}/{}
+Recherche de l'indicatif…	Looking up the callsign…
+Recherche du poste sur les ports et vitesses…	Searching for the radio on ports and speeds…
+Recherche sur GitHub…	Checking GitHub…
+Rechercher	Search
+Rechercher les ports	Scan ports
+Rechercher une mise à jour	Check for updates
+Rempli tout seul : numéro de série suivant (partagé entre les PC du concours) et partie fixe	Filled automatically: next serial number (shared between the contest PCs) and fixed part
+Remplir nom, prénom, QTH et locator pendant la saisie	Fill in name, first name, QTH and locator while typing
+Reprendre nom/QTH/locator ({})	Reuse name/QTH/locator ({})
+Revenir au numéro automatique	Back to the automatic number
+Reçu	Rcvd
+Reçue	Received
+Référence POTA	POTA reference
+Référence SOTA	SOTA reference
+Région IARU	IARU region
+Région IARU de la station	Station IARU region
+Région {} enregistrée pour « {} »	Region {} saved for “{}”
+Réseau	Network
+S'applique à : {} ({} QSO)	Applies to: {} ({} QSOs)
+S-mètre	S-meter
+Saisissez la même clé sur le portable et le fixe. Chaque nouveau QSO est transmis immédiatement à l'autre PC s'il est allumé.	Enter the same key on the laptop and the desktop. Each new QSO is sent at once to the other PC if it is on.
+Sauvegarde Nextcloud	Nextcloud backup
+Sauvegarde Nextcloud demandée	Nextcloud backup requested
+Sauvegarde au plus toutes les (min)	Back up at most every (min)
+Sauvegarder automatiquement quand je suis au domicile	Back up automatically when I am at home
+Sauvegarder sur Nextcloud maintenant	Back up to Nextcloud now
+Sauvegardes gardées	Backups kept
+Source hamqsl.com (N0NBH), mise à jour {}{}	Source hamqsl.com (N0NBH), updated {}{}
+Station : {}  {}  {}	Station: {}  {}  {}
+Station OndeLog distante	Remote OndeLog station
+Station fixe	Home station
+Statistiques…	Statistics…
+Supprimer	Delete
+Supprimer {} QSO ? La suppression sera aussi synchronisée sur l'autre PC.	Delete {} QSOs? The deletion will also be synced to the other PC.
+Supprimer…	Delete…
+Synchro	Sync
+Synchro : aucun autre PC détecté	Sync: no other PC found
+Synchro : définir une clé (Paramètres)	Sync: set a key (Settings)
+Synchro : désactivée	Sync: off
+Synchro : {}	Sync: {}
+Synchronisation sur le réseau local	Local network sync
+Synchroniser automatiquement avec les autres PC du réseau	Sync automatically with the other PCs on the network
+Synchroniser maintenant	Sync now
+Tous	All
+Tous les QSO	All QSOs
+Trafic	Operating
+Téléchargement de la nouvelle version…	Downloading the new version…
+Un autre PC voit celui-ci mais pas l'inverse ? Le pare-feu bloque l'arrivée :	Another PC sees this one but not the other way round? The firewall blocks incoming traffic:
+Un profil par situation : station fixe, portable (/P), mobile, opération depuis un autre pays (EA/F4XXX)…	One profile per situation: home station, portable (/P), mobile, operating from another country (EA/F4XXX)…
+Utilisateur	User
+Utiliser ce profil	Use this profile
+Valider	OK
+Version installée : {}	Installed version: {}
+Ville / QTH	City / QTH
+Vitesse (bauds)	Speed (baud)
+Voir la page	Open the page
+Vérifiez la même clé sur les deux PC, et que le pare-feu autorise OndeLog sur les réseaux privés.	Check that both PCs use the same key, and that the firewall allows OndeLog on private networks.
+Vérifiée	Verified
+Waterfall désactivé : Paramètres › Waterfall	Waterfall off: Settings › Waterfall
+Wi-Fi actuel	Current Wi-Fi
+Wi-Fi du domicile (SSID)	Home Wi-Fi (SSID)
+Yaesu (FT-991A, FT-710, FTDX10…) : câble USB direct, pilote Silicon Labs CP210x. Choisissez le port « Enhanced COM Port » (l'autre, « Standard », sert à la manipulation). Menu du poste : CAT RATE = même vitesse qu'ici (38400 conseillé), CAT RTS = ENABLE. Fermez les autres logiciels qui utilisent le port (WSJT-X, CAT Pilot, Hamlib…).	Yaesu (FT-991A, FT-710, FTDX10…): direct USB cable, Silicon Labs CP210x driver. Choose the “Enhanced COM Port” (the other one, “Standard”, is for keying). Radio menu: CAT RATE = same speed as here (38400 advised), CAT RTS = ENABLE. Close other programs using the port (WSJT-X, CAT Pilot, Hamlib…).
+aucun service	no service
+eQSL non envoyés	eQSL not sent
+en attente	waiting
+hors domicile	away from home
+icône	icon
+impossible d'ouvrir la base de données	cannot open the database
+indicatif ?	callsign?
+indicatif, nom, locator, référence, date, bande…	callsign, name, locator, reference, date, band…
+la sélection	the selection
+la vue filtrée	the filtered view
+reçu	rcvd
+source : {}	source: {}
+votre indicatif personnel	your personal callsign
+{} : QSO avec {} noté ({} {})	{}: QSO with {} logged ({} {})
+{} : erreur {}	{}: error {}
+{} : jour {}, nuit {}	{}: day {}, night {}
+{} QSO exportés vers {}	{} QSOs exported to {}
+{} QSO marqués envoyés à Club Log	{} QSOs marked sent to Club Log
+{} QSO marqués {} envoyée	{} QSOs marked {} sent
+{} QSO marqués {} reçue	{} QSOs marked {} received
+{} QSO supprimés	{} QSOs deleted
+{} QSO à envoyer en QSL papier	{} QSOs to send as paper QSL
+{} affichés	{} shown
+{} cartes QSL enregistrées dans {}	{} QSL cards saved in {}
+{} sélectionnés	{} selected
+{}. Le poste est-il allumé ? Vérifiez le câble, le pilote et le menu CAT du poste.	{}. Is the radio on? Check the cable, the driver and the radio's CAT menu.
+À propos d'OndeLog	About OndeLog
+À propos et licences…	About and licenses…
+Échange envoyé / reçu	Exchange sent / rcvd
+Électronique	Electronic
+Émetteur n°	Transmitter #
+État : {}	Status: {}
+Éteindre le poste à la fermeture d'OndeLog	Turn the radio off when OndeLog closes
+↻ Rotor d'antenne…	↻ Antenna rotator…
+⌨ RTTY et PSK31…	⌨ RTTY and PSK31…
+⚠ Hors des bandes amateurs (Région {})	⚠ Outside the amateur bands (Region {})
+⚠ hors bande	⚠ out of band
+🌐 Accès à distance…	🌐 Remote access…
+🎤 Audio d'émission (micro, processeur, VOX)…	🎤 Transmit audio (mic, processor, VOX)…
+💾 Mémoires du poste et scan…	💾 Radio memories and scan…
+📡 Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…	📡 POTA, WWFF, SOTA, WWBOTA spots and DX cluster…
+📶 Modes numériques (FT8, FT4)…	📶 Digital modes (FT8, FT4)…
+📻 CW au clavier et décodeur…	📻 CW keyboard and decoder…
+🔊 Messages vocaux…	🔊 Voice messages…
+🖼 SSTV (images)…	🖼 SSTV (pictures)…
+🗺 Carte des QSO et ligne grise…	🗺 QSO map and grey line…
+🚀 Satellites (passages, Doppler)…	🚀 Satellites (passes, Doppler)…
+, écoute encore {} s	, listening {} s more
+Appel auto	Auto call
+Appel auto « {} » : envoi {}/{}{}	Auto call “{}”: sending {}/{}{}
+Appel automatique terminé	Auto call finished
+Enregistrez vos appels au micro du PC, puis émettez-les sur le poste : le PTT passe par le CAT et le son par la sortie audio du poste (comme pour le FT8).	Record your calls with the PC microphone, then transmit them on the radio: PTT goes through CAT and the sound through the radio's audio output (as for FT8).
+Import : {}	Import: {}
+Import impossible : {}	Cannot import: {}
+Importer un fichier WAV	Import a WAV file
+Le poste émet sa mémoire vocale (enregistrée dans le poste)	The radio transmits its voice memory (recorded in the radio)
+Libre	Free
+Merci 73	Thanks 73
+Message {} enregistré ({} s)	Message {} recorded ({} s)
+Message {} importé ({} s)	Message {} imported ({} s)
+Message {} vide : enregistrez-le d'abord	Message {} is empty: record it first
+Micro du PC	PC microphone
+Mémoires vocales du poste	Radio voice memories
+Niveau d'émission	Transmit level
+Parlez dans le micro du PC, puis Arrêter. 90 s au plus.	Speak into the PC microphone, then Stop. 90 s at most.
+Rien entendu : vérifiez le micro choisi	Nothing heard: check the chosen microphone
+Sortie vers le poste	Output to the radio
+Sortie vers le poste : le codec USB du poste (« USB Audio CODEC »). Réglez le niveau pour que l'ALC bouge à peine, et le poste en mode BLU ou FM avec l'entrée audio USB (DATA / USB MOD).	Output to the radio: the radio's USB codec (“USB Audio CODEC”). Set the level so the ALC barely moves, and the radio in SSB or FM with USB audio input (DATA / USB MOD).
+Sur les haut-parleurs du PC, sans émettre	On the PC speakers, without transmitting
+WAV non géré (format {}, {} bits)	Unsupported WAV (format {}, {} bits)
+WAV sans données	WAV without data
+appels au plus	calls at most
+ce n'est pas un fichier WAV	this is not a WAV file
+entre deux appels,	between calls,
+format WAV non reconnu	unknown WAV format
+format du micro non géré	unsupported microphone format
+micro : {}	microphone: {}
+micro introuvable	microphone not found
+micro par défaut	default microphone
+Émet, écoute, réémet… (réglages en bas)	Transmits, listens, transmits again… (settings below)
+■ Arrêter ({} s)	■ Stop ({} s)
+▶ Écouter	▶ Listen
+● Enregistrer	● Record
+⟳ Appel auto	⟳ Auto call
+🔊 Messages vocaux	🔊 Voice messages
+ARRL International DX BLU	ARRL International DX SSB
+Assisté (cluster, skimmer)	Assisted (cluster, skimmer)
+CQ 160 m BLU	CQ 160 m SSB
+CQ World Wide DX BLU	CQ World Wide DX SSB
+Coupe du REF BLU (France)	REF Cup SSB (France)
+Coupe du REF CW (France)	REF Cup CW (France)
+Deux émetteurs (multi-deux)	Two transmitters (multi-two)
+Faible (100 W au plus)	Low (100 W at most)
+Forte (plus de 100 W)	High (over 100 W)
+IARU Région 1 VHF/UHF	IARU Region 1 VHF/UHF
+Illimité (multi-multi)	Unlimited (multi-multi)
+Limité	Limited
+Log de contrôle	Check log
+Mono-opérateur	Single operator
+Multi-opérateur	Multi-operator
+Non assisté	Non-assisted
+QRP (5 W au plus)	QRP (5 W at most)
+UBA DX Contest BLU	UBA DX Contest SSB
+Un émetteur (mono ou multi-mono)	One transmitter (single or multi-single)
+WAE DX Contest BLU	WAE DX Contest SSB
+année de licence, ex. 98	license year, e.g. 98
+département, ex. 06	department, e.g. 06
+locator, ex. JN33MO	locator, e.g. JN33MO
+pays, ex. F	country, e.g. F
+puissance, ex. 100	power, e.g. 100
+zone CQ, ex. 14	CQ zone, e.g. 14
+zone ITU, ex. 27	ITU zone, e.g. 27
+Écouteur (SWL)	Listener (SWL)
+  Correspondant	  Other station
+ appels	 calls
+ mots/min	 wpm
+Activez l'entrée audio : Paramètres › Waterfall	Turn the audio input on: Settings › Waterfall
+Arrêter le CQ ({}/{})	Stop CQ ({}/{})
+CQ auto	Auto CQ
+CQ auto terminé	Auto CQ finished
+Décodage en cours	Decoding
+Décoder	Decode
+Effacer	Clear
+Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) et rigctld. Le FT-817/857 n'a pas de keyer en CAT : prenez la ligne DTR ou RTS.	Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) and rigctld. The FT-817/857 has no CAT keyer: use the DTR or RTS line.
+Indicatif	Callsign
+Keyer du poste (CAT)	Radio keyer (CAT)
+Le texte reçu s'affiche ici. Double-clic sur un indicatif : il passe dans la saisie.	Received text shows here. Double-click a callsign: it goes into the entry form.
+Lecture des mémoires du keyer : Yaesu récents (FT-991A, FT-891, FTdx…)	Keyer memory playback: recent Yaesu (FT-991A, FT-891, FTdx…)
+Ligne DTR d'un port série	DTR line of a serial port
+Ligne RTS d'un port série	RTS line of a serial port
+Messages programmables : {} {} {} {} {} {}, prosignes <BT> <SK> <AR> <KN>	Programmable messages: {} {} {} {} {} {}, prosigns <BT> <SK> <AR> <KN>
+Mém. {}	Mem. {}
+Mémoires du keyer du poste	Radio keyer memories
+Note auto	Auto pitch
+Relire la liste des ports	Reload the port list
+Réception : décodeur CW (audio du poste, le même que la chute d'eau)	Receive: CW decoder (radio audio, same as the waterfall)
+Réglez le menu du poste (PC KEYING, USB SEND/KEYING…) sur la même ligne. Le port peut être celui du CAT.	Set the radio menu (PC KEYING, USB SEND/KEYING…) to the same line. The port can be the CAT one.
+Répète le message choisi, avec une écoute entre deux appels. Stop arrête.	Repeats the chosen message, listening between calls. Stop ends it.
+Suit la note CW la plus forte ; sinon la tonalité ci-contre	Follows the strongest CW note; otherwise the pitch next to it
+Texte à émettre en CW, puis Entrée	Text to send in CW, then Enter
+Vitesse	Speed
+au plus	at most
+choisir…	choose…
+pas d'audio	no audio
+{} (port du CAT)	{} (CAT port)
+{} dans la saisie	{} in the entry form
+{} mots/min	{} wpm
+Émettre	Transmit
+Émission	Transmit
+écoute	listen
+📻 CW au clavier	📻 CW keyboard
+1er créneau	1st slot
+2e créneau	2nd slot
+Activer l'émission	Enable transmit
+Aller	Go
+Appeler CQ	Call CQ
+Corresp.	Station
+FT8 : pas de réponse après 6 envois, émission arrêtée	FT8: no answer after 6 transmissions, transmit stopped
+Niveau	Level
+Noter au carnet	Log it
+Pays	Country
+Place le poste sur cette fréquence en USB données	Tunes the radio to this frequency in USB data
+QSO avec {} noté au carnet	QSO with {} logged
+Relancer CQ	CQ again
+Renseignez votre indicatif dans le profil de station	Enter your callsign in the station profile
+Seulement mes échanges	Only my exchanges
+Sortie audio	Audio output
+Séquence auto	Auto sequence
+Utiliser	Use
+Vos échanges (émis et reçus) s'affichent ici. Double-clic sur une ligne : répondre à cette station.	Your exchanges (sent and received) show here. Double-click a line: answer this station.
+décodage…	decoding…
+message libre (13 caractères)	free text (13 characters)
+message à émettre	message to send
+pas d'audio (Paramètres › Waterfall)	no audio (Settings › Waterfall)
+réception active	receiving
+sortie par défaut	default output
+{} UTC · {} · ÉMISSION	{} UTC · {} · TRANSMIT
+Émet le message choisi à chaque créneau choisi	Sends the chosen message in each chosen slot
+émission	transmit
+● Émission activée	● Transmit enabled
+📶 Modes numériques — FT8 / FT4	📶 Digital modes — FT8 / FT4
+Auto (en-tête VIS)	Auto (VIS header)
+Auto : le mode est lu dans l'en-tête de l'image. Avec un mode choisi, une image dont l'en-tête est perdu, ou prise en cours, est aussi reçue.	Auto: the mode is read from the picture header. With a chosen mode, a picture whose header was lost, or caught midway, is also received.
+Choisir une image…	Choose a picture…
+Codage impossible : {}	Cannot encode: {}
+En attente d'une image…	Waiting for a picture…
+En écoute	Listening
+Enregistrement impossible : {}	Cannot save: {}
+Image illisible : {}	Unreadable picture: {}
+Image {} incomplète ({} lignes sur {})	Picture {} incomplete ({} lines of {})
+Image {} reçue et enregistrée	Picture {} received and saved
+Image émise	Picture sent
+Image émise en {}	Picture sent in {}
+L'image s'affiche à la fin de la réception, redressée (correction de la dérive d'horloge).	The picture shows at the end of reception, straightened (clock drift corrected).
+Niveau : l'ALC du poste doit à peine bouger	Level: the radio's ALC should barely move
+Ouvrir le dossier	Open the folder
+Pas d'audio : activez la chute d'eau (Paramètres › Waterfall)	No audio: turn the waterfall on (Settings › Waterfall)
+Reprend la dernière image reçue comme image à émettre	Uses the last received picture as the picture to send
+Réception	Receive
+Réception {}	Receiving {}
+Répondre avec la dernière	Reply with the last one
+{} : environ {} s	{}: about {} s
+{} image(s) reçue(s)	{} picture(s) received
+Émettre l'image	Send the picture
+Émission interrompue	Transmission interrupted
+Émission {} MHz ({} Hz)	Transmit {} MHz ({} Hz)
+CTCSS {} Hz	CTCSS {} Hz
+Montée {} MHz	Uplink {} MHz
+Montée {} – {} MHz	Uplink {} – {} MHz
+· orbite du {} ({} j)	· orbit of {} ({} d)
+inversé	inverting
+, tonalité {} Hz	, tone {} Hz
+Aussi les balises (sans liaison montante)	Beacons too (no uplink)
+Azimut {}°   Élévation {}°   Distance {} km   Vitesse radiale {} km/s	Azimuth {}°   Elevation {}°   Range {} km   Range rate {} km/s
+Azimuts	Azimuths
+Chargement des orbites…	Loading orbits…
+Choisir ce satellite	Choose this satellite
+Connectez d'abord le poste (Paramètres › Poste)	Connect the radio first (Settings › Radio)
+Descente {} MHz	Downlink {} MHz
+Descente {} – {} MHz	Downlink {} – {} MHz
+Durée	Duration
+Début	Start
+Filtrer (ISS, SO-50, RS-44…)	Filter (ISS, SO-50, RS-44…)
+Fin	End
+Indiquez le locator de la station (Station › Profils) pour calculer les passages.	Enter the station locator (Station › Profiles) to compute passes.
+Les QSO enregistrés pendant le suivi portent PROP_MODE = SAT et le nom du satellite (pour LoTW), avec les fréquences de montée et de descente.	QSOs saved while tracking get PROP_MODE = SAT and the satellite name (for LoTW), with the uplink and downlink frequencies.
+Orbites CelesTrak et transpondeurs SatNOGS	CelesTrak orbits and SatNOGS transponders
+PASSAGES DES 24 PROCHAINES HEURES (heure locale)	PASSES IN THE NEXT 24 HOURS (local time)
+PROCHAINS PASSAGES, TOUS SATELLITES AVEC LIAISON MONTANTE (12 h)	NEXT PASSES, ALL SATELLITES WITH UPLINK (12 h)
+Passages au-dessus de	Passes above
+Piloter le rotor	Drive the rotator
+Position dans le transpondeur (au satellite)	Position in the transponder (at the satellite)
+Position indisponible (orbite trop ancienne ?)	Position unavailable (orbit too old?)
+Prochain passage dans {} h {} min ({}), élévation max {}°	Next pass in {} h {} min ({}), max elevation {}°
+Rotor réglé dans Trafic › Rotor d'antenne ; cochez « azimut + élévation » s'il en a une.	Rotator set in Operating › Antenna rotator; tick “azimuth + elevation” if it has one.
+Règle le poste (VFO A en réception, VFO B en émission, split) et corrige le Doppler chaque seconde. Dans un transpondeur linéaire, tournez le VFO : l'émission suit.	Sets the radio (VFO A receive, VFO B transmit, split) and corrects Doppler every second. In a linear transponder, turn the VFO: transmit follows.
+Réception {} MHz ({} Hz)	Receive {} MHz ({} Hz)
+Suivi arrêté	Tracking stopped
+Suivi de {} : réception VFO A, émission VFO B (split){}	Tracking {}: receive VFO A, transmit VFO B (split){}
+Transpondeur	Transponder
+Téléchargement des orbites et des transpondeurs…	Downloading orbits and transponders…
+en cours	now
+{} satellites — {}	{} satellites — {}
+Élév. max	Max elev.
+■ Arrêter le suivi	■ Stop tracking
+▶ Suivre ce satellite	▶ Track this satellite
+⟳ Actualiser les données	⟳ Refresh data
+orbites : {}	orbits: {}
+transpondeurs : {}	transponders: {}
+copie locale	local copy
+actualisé	updated
+hors ligne, copie locale utilisée	offline, local copy used
+transpondeurs : liste intégrée (SatNOGS injoignable)	transponders: built-in list (SatNOGS unreachable)
+Orbites indisponibles : {}	Orbits unavailable: {}
+6 caractères au moins	at least 6 characters
+Activez le waterfall (Paramètres › Audio) sur l'entrée audio du poste : c'est cet audio qui est envoyé.	Turn the waterfall on (Settings › Audio) on the radio's audio input: that audio is sent.
+Adresse(s) de ce PC sur le réseau local : {}	Address(es) of this PC on the local network: {}
+Arrêté	Stopped
+Audio venant du poste	Audio from the radio
+Audio vers le poste	Audio to the radio
+Autoriser l'accès à distance	Allow remote access
+Ce PC est relié au poste (station)	This PC is connected to the radio (station)
+Ce PC pilote une station distante	This PC controls a remote station
+En service sur le port {} — {}	Running on port {} — {}
+Envoyer l'audio reçu (entrée choisie pour le waterfall)	Send the received audio (input chosen for the waterfall)
+Haut-parleurs de ce PC	Speakers of this PC
+Journal	Log
+Le PTT est coupé si l'opérateur distant se déconnecte, ou si son audio s'arrête plus de 3 secondes pendant l'émission. Pare-feu : autorisez OndeLog (Windows) ou ouvrez le port (Linux : sudo ufw allow 4540).	PTT is released if the remote operator disconnects, or if their audio stops for more than 3 seconds while transmitting. Firewall: allow OndeLog (Windows) or open the port (Linux: sudo ufw allow 4540).
+Micro de ce PC	Microphone of this PC
+Par défaut	Default
+Pas d'audio (phonie impossible)	No audio (no phone)
+Pas de micro	No microphone
+Pas de son	No sound
+Se connecter à la station	Connect to the station
+Se déconnecter de la station	Disconnect from the station
+Une fois connecté, OndeLog pilote le poste de la station comme s'il était branché ici : fréquence, mode, PTT, CW, satellites. Pour passer par Internet, utilisez de préférence un VPN (WireGuard, Tailscale) plutôt qu'une redirection de port : les échanges ne sont pas chiffrés, seul le mot de passe est protégé.	Once connected, OndeLog drives the station's radio as if it were plugged in here: frequency, mode, PTT, CW, satellites. Over the Internet, prefer a VPN (WireGuard, Tailscale) to port forwarding: traffic is not encrypted, only the password is protected.
+adresse ou adresse:4540 (IP, nom, adresse VPN)	address or address:4540 (IP, name, VPN address)
+aucun opérateur connecté	no operator connected
+connecté : {}	connected: {}
+🌐 Accès à distance	🌐 Remote access
+    Émission {} MHz ({} Hz)	    Transmit {} MHz ({} Hz)
+   Montée {} MHz	   Uplink {} MHz
+   Montée {} – {} MHz	   Uplink {} – {} MHz
+   · orbite du {} ({} j)	   · orbit of {} ({} d)
+ inversé	 inverted
+ · {} km · azimut {}° (chemin long {}°)	 · {} km · azimuth {}° (long path {}°)
+ … rotation	 … turning
+(clic droit : modifier)	(right click: edit)
+AO-7 — mode B linéaire	AO-7 — linear mode B
+Accès distant arrêté : PTT coupé	Remote access stopped: PTT released
+Accès refusé à {} (mot de passe)	Access denied to {} (password)
+Activateur remarquable · {}	Outstanding activator · {}
+Adresse IP incomplète : « {} » doit avoir 4 nombres, par exemple 192.168.1.16	Incomplete IP address: “{}” must have 4 numbers, for example 192.168.1.16
+Afficher :	Show:
+Alerte de propagation	Propagation alert
+Alertes de la session	Alerts this session
+Alertes de propagation	Propagation alerts
+Argent	Silver
+Aucun QSO (ligne grise seule)	No QSO (grey line only)
+Aucun rotor	No rotator
+Aucun rotor choisi : voir Réglages ci-dessous.	No rotator chosen: see Settings below.
+Aucune alerte pour l'instant. OndeLog signale le sporadique E en Europe (6 m, 4 m, 2 m), l'aurore, les orages magnétiques (K ≥ 5) et les bandes HF qui s'ouvrent.	No alert yet. OndeLog reports sporadic E in Europe (6 m, 4 m, 2 m), aurora, geomagnetic storms (K ≥ 5) and HF bands that open.
+Audio : fichier d'essai	Audio: test file
+Audio : {}	Audio: {}
+Aurore possible en VHF ({})	Possible VHF aurora ({})
+BLU et tous modes	SSB and all modes
+Balises (ne pas émettre)	Beacons (do not transmit)
+Bande en cours seulement	Current band only
+Bandes	Bands
+Bandes {} : propagation devenue bonne	Bands {}: propagation now good
+Canal	Channel
+Champ magnétique : {}  ·  bruit : {}  ·  mis à jour : {}	Geomagnetic field: {}  ·  noise: {}  ·  updated: {}
+Chargement des données de hamqsl.com…	Loading data from hamqsl.com…
+Chasseur fidèle · {}	Loyal chaser · {}
+Chemin court {}°	Short path {}°
+Chemin long {}°	Long path {}°
+Clic sur la rose : orienter l'antenne vers ce point. En orange : le correspondant (trait plein : chemin court).	Click the compass rose to point the antenna there. Orange: the other station (solid line: short path).
+Cliquez sur un signal pour l'écouter	Click a signal to listen to it
+Cluster déconnecté	Cluster disconnected
+Cluster injoignable : {}	Cluster unreachable: {}
+Connecter	Connect
+Connecté à {} ({})	Connected to {} ({})
+Connexion à {}…	Connecting to {}…
+DXFun (Pays-Bas), DXSpider	DXFun (Netherlands), DXSpider
+Derniers QSO	Latest QSOs
+Diplôme n° {}	Award no. {}
+Décalage (kHz)	Offset (kHz)
+Déconnecter	Disconnect
+Déjà contacté sur cette bande	Already worked on this band
+Détails…	Details…
+Données : hamqsl.com (N0NBH), relues toutes les 30 minutes.	Data: hamqsl.com (N0NBH), refreshed every 30 minutes.
+Effacer le texte	Clear text
+En attente de connexion sur le port {}	Waiting for a connection on port {}
+Envoie « DX fréquence indicatif commentaire » au cluster	Sends “DX frequency call comment” to the cluster
+Envoyer le spot	Send spot
+Fermer	Close
+Flux solaire {}  ·  A {}  ·  K {}  ·  taches {}  ·  rayons X {}	Solar flux {}  ·  A {}  ·  K {}  ·  sunspots {}  ·  X-rays {}
+Format de sortie audio non géré	Unsupported audio output format
+Fréquence réelle du signal (poste en USB)	Actual signal frequency (rig in USB)
+GB7MBC (Angleterre), DXSpider	GB7MBC (England), DXSpider
+GS-232 : contrôleurs Yaesu avec interface GS-232A/B, ERC, K3NG, et la plupart des interfaces USB de rotor (9600 bauds en général). Autres rotors : lancez rotctld de Hamlib (rotctld -m <modèle> -r <port>) et choisissez « rotctld ».	GS-232: Yaesu controllers with a GS-232A/B interface, ERC, K3NG, and most USB rotator interfaces (usually 9600 baud). Other rotators: run Hamlib rotctld (rotctld -m <model> -r <port>) and choose “rotctld”.
+Gain du VOX	VOX gain
+Gain micro	Mic gain
+Garde	Guard
+Hôte et port	Host and port
+ISS — phonie FM (Région 1)	ISS — FM voice (Region 1)
+ISS — relais FM	ISS — FM repeater
+Indicatifs vus :	Calls seen:
+Indiquez d'abord l'indicatif du correspondant	Enter the other station's call first
+Indiquez votre locator dans Station › Profils pour placer votre station.	Enter your locator in Station › Profiles to place your station.
+Inverser	Reverse
+Jamais contacté	Never worked
+Jour	Day
+Le texte reçu s'affiche ici. Cliquez sur un signal dans la chute d'eau pour l'accorder.	Received text shows here. Click a signal in the waterfall to tune it.
+Lecture des réglages du poste…	Reading rig settings…
+Les réglages fins de l'égaliseur (fréquence, niveau et largeur des 3 bandes) et des filtres d'émission se font dans les menus du poste. Kenwood et Elecraft : puissance et gain micro (et processeur, VOX sur Kenwood).	Fine equalizer settings (frequency, level and width of the 3 bands) and transmit filters are set in the rig's menus. Kenwood and Elecraft: power and mic gain (plus processor and VOX on Kenwood).
+Locator {}   ·   CQ {}	Locator {}   ·   CQ {}
+Message impossible à coder : {}	Message cannot be encoded: {}
+Mode compact (fréquence et saisie seulement)	Compact mode (frequency and entry only)
+Mode nuit (rouge, préserve la vision nocturne)	Night mode (red, keeps night vision)
+Modifier la macro	Edit macro
+Molette : zoom · glisser : déplacer · double-clic : monde entier · clic sur un point : choisir le QSO	Wheel: zoom · drag: move · double-click: whole world · click a dot: choose the QSO
+Monde entier	Whole world
+Mot de passe trop court (6 caractères au moins)	Password too short (at least 6 characters)
+NC7J (États-Unis), AR-Cluster	NC7J (USA), AR-Cluster
+Nextcloud : {}	Nextcloud: {}
+Nextcloud non configuré (Paramètres)	Nextcloud not configured (Settings)
+Niveau de l'écoute	Monitor level
+Niveau du processeur	Processor level
+Nom	Name
+Nuit	Night
+Numérique	Digital
+Opérateur distant connecté depuis {}	Remote operator connected from {}
+Opérateur distant {} déconnecté	Remote operator {} disconnected
+Or	Gold
+Orage magnétique (indice K {}) : HF perturbées, aurore possible	Geomagnetic storm (K index {}): HF disturbed, aurora possible
+PO-101 — relais FM	PO-101 — FM repeater
+Phonie	Phone
+Place cet indicatif dans la saisie	Put this call in the entry
+Platine	Platinum
+Port TCP {} indisponible : {}	TCP port {} unavailable: {}
+Port UDP {} indisponible : {}	UDP port {} unavailable: {}
+Port série	Serial port
+Port {} indisponible : {}	Port {} unavailable: {}
+Poste (rigctld)	Rig (rigctld)
+Poste non connecté	Rig not connected
+Poste non connecté (Paramètres › Poste).	Rig not connected (Settings › Rig).
+Processeur (compresseur)	Processor (compressor)
+Propagation et alertes	Propagation and alerts
+Propagation et alertes…	Propagation and alerts…
+Prénom	First name
+Puissance (%)	Power (%)
+QSO affichés dans le carnet (filtre actuel)	QSOs shown in the log (current filter)
+QSO d'aujourd'hui	Today's QSOs
+QSO des 30 derniers jours	QSOs of the last 30 days
+Qualité du signal reçu	Received signal quality
+Qualité minimale du signal pour afficher le texte	Minimum signal quality to show text
+RBN : CW et RTTY des skimmers	RBN: CW and RTTY skimmers
+RBN : FT8 et FT4	RBN: FT8 and FT4
+RS-44 — transpondeur linéaire	RS-44 — linear transponder
+RST env./reçu	RST sent/rcvd
+RTTY 45 bauds, 170 Hz	RTTY 45 baud, 170 Hz
+Relais	Repeater
+Relais FM	FM repeaters
+Rotor azimut + élévation (satellites)	Azimuth + elevation rotator (satellites)
+Rotor connecté	Rotator connected
+Réf.	Ref.
+Région 1 — Europe, Afrique, Moyen-Orient, ex-URSS	Region 1 — Europe, Africa, Middle East, former USSR
+Région 2 — Amériques, Groenland, Hawaï	Region 2 — Americas, Greenland, Hawaii
+Région 3 — Asie du Sud et de l'Est, Océanie	Region 3 — South and East Asia, Oceania
+Réglages du rotor	Rotator settings
+Réponse	Reply
+SO-50 — relais FM	SO-50 — FM repeater
+Satellites (ne pas émettre en terrestre)	Satellites (no terrestrial transmissions)
+Sauvegarde Nextcloud en cours…	Nextcloud backup in progress…
+Sauvegardé sur Nextcloud le {}	Saved to Nextcloud on {}
+Signaler une station :	Spot a station:
+Sortie audio : configuration impossible	Audio output: cannot configure
+Sortie audio : {}	Audio output: {}
+Sortie audio introuvable	Audio output not found
+Sporadique E en Europe sur {} ({})	Sporadic E in Europe on {} ({})
+Spot envoyé : {}	Spot sent: {}
+Spotteur	Spotter
+Suit une petite dérive du signal	Follows small signal drift
+Synchro avec {} à {} : {} reçu(s), {} envoyé(s)	Sync with {} at {}: {} received, {} sent
+Synchro avec {} échouée à {} : {}	Sync with {} failed at {}: {}
+Synchro demandée par {} à {} : {} reçu(s), {} envoyé(s)	Sync requested by {} at {}: {} received, {} sent
+Synchro refusée/échouée ({}) : {}	Sync refused/failed ({}): {}
+Tapez un indicatif dans la saisie (ou choisissez un QSO sur la carte) pour viser le correspondant.	Type a call in the entry (or choose a QSO on the map) to aim at the station.
+Texte à émettre puis Entrée	Text to send, then Enter
+Tonalité	Tone
+Tous modes	All modes
+Tout le carnet	Whole log
+Toutes les macros d'origine	Restore all default macros
+Tracer les trajets	Draw paths
+Téléchargement : {}	Download: {}
+VE7CC (Canada), CC Cluster, très fréquenté	VE7CC (Canada), CC Cluster, very busy
+W3LPL (États-Unis), filtré, rapide	W3LPL (USA), filtered, fast
+Wi-Fi actuel « {} » absent de la liste du domicile ({})	Current Wi-Fi “{}” not in the home list ({})
+Zoom : Ctrl + / Ctrl − / Ctrl 0	Zoom: Ctrl + / Ctrl − / Ctrl 0
+adresse de la station distante à indiquer (Réseau › Accès à distance)	remote station address needed (Network › Remote access)
+adresse inconnue	unknown address
+adresse rotctld invalide	invalid rotctld address
+adresse {} : {}	address {}: {}
+arrêt	off
+aucun poste	no rig
+aucun service configuré	no service configured
+aucune version publiée pour l'instant	no version published yet
+audio : {}	audio: {}
+audio distant : {}	remote audio: {}
+audio sortie : {}	audio output: {}
+authentification refusée	authentication refused
+ce n'est pas une station OndeLog	this is not an OndeLog station
+chargement…	loading…
+clé de synchro différente sur l'autre PC	different sync key on the other PC
+commande (sh/dx 30…)	command (sh/dx 30…)
+commentaire (ex. 59 CQ, FT8 -05)	comment (e.g. 59 CQ, FT8 -05)
+connexion fermée	connection closed
+connexion refusée	connection refused
+copie de la base : {}	database copy: {}
+création du dossier : {}	creating folder: {}
+dossier introuvable	folder not found
+décal	offset
+décerné à	awarded to
+en marche	on
+en remerciement des {} QSO réalisés avec {} depuis {} références différentes ({}), du {} au {}.	in thanks for the {} QSOs made with {} from {} different references ({}), from {} to {}.
+envoi {} : {}	upload {}: {}
+erreur HTTP {}	HTTP error {}
+fichier incomplet	incomplete file
+format audio non géré : {}	unsupported audio format: {}
+fréq	freq
+fréquence ?	frequency?
+hamqsl.com inaccessible : {}	hamqsl.com unreachable: {}
+identifiants Nextcloud refusés	Nextcloud credentials refused
+indisponible : {}	unavailable: {}
+l'empreinte du fichier ne correspond pas : téléchargement corrompu	file checksum mismatch: download corrupted
+la station n'a pas de poste connecté ({})	the station has no rig connected ({})
+le port du CAT n'est pas ouvert	the CAT port is not open
+lever {} · coucher {} UTC	sunrise {} · sunset {} UTC
+lever {} · coucher {} UTC · soleil {}°	sunrise {} · sunset {} UTC · sun {}°
+liaison avec la station perdue	link to the station lost
+lisez d'abord les mémoires du poste : un canal programmé sert de modèle	read the rig's memories first: a programmed channel is used as a template
+micro distant : {}	remote microphone: {}
+mot de passe refusé par la station	password refused by the station
+non configuré	not configured
+pas d'audio : activez la chute d'eau (Paramètres › Waterfall)	no audio: enable the waterfall (Settings › Waterfall)
+pas de connexion à GitHub ({})	no connection to GitHub ({})
+pas de réponse du rotor	no reply from the rotator
+port {} absent (rotor débranché ?)	port {} missing (rotator unplugged?)
+port {} indisponible : {}	port {} unavailable: {}
+pour avoir contacté {} lors de {} activations différentes ({} QSO, {} références : {}), du {} au {}.	for contacting {} during {} different activations ({} QSOs, {} references: {}), from {} to {}.
+périphérique d'entrée introuvable	input device not found
+rotctld injoignable : {}	rotctld unreachable: {}
+réponse HTTP {}	HTTP response {}
+réponse hamqsl.com illisible	unreadable hamqsl.com response
+réponse inattendue	unexpected response
+réponse incomprise : {}	response not understood: {}
+serveur injoignable ({})	server unreachable ({})
+session refusée	session refused
+station injoignable : {}	station unreachable: {}
+synchro désactivée	sync disabled
+trame invalide	invalid frame
+vers {}°{}	to {}°{}
+{}  ·  {} affichés  ·  clic : accorder le poste et préparer la saisie	{}  ·  {} shown  ·  click: tune the rig and prepare the entry
+{} (à distance)	{} (remote)
+{} QSO placés	{} QSOs plotted
+{} parti en émission : PTT coupé	{} went into transmit: PTT released
+{} spots, à {}	{} spots, at {}
+{} — hors segment du plan	{} — outside band plan segments
+{}:{}:{} : {} décodage{}	{}:{}:{}: {} decode{}
+Échange les tonalités mark et space (poste en LSB)	Swaps mark and space tones (rig in LSB)
+Échec sauvegarde Nextcloud : {}	Nextcloud backup failed: {}
+Écoute de l'émission (moniteur)	Transmit monitor
+Égaliseur micro	Mic equalizer
+Émission distante coupée : plus d'audio reçu	Remote transmit stopped: no more audio received
+à choisir	to choose
+à faire depuis le PC de la station	to be done from the station PC
+à l'écoute sur {}:{}	listening on {}:{}
+écriture impossible dans {} : {}	cannot write to {}: {}
+… et {} autres	… and {} more
+↻ Antenne vers {}°	↻ Antenna to {}°
+↻ Rotor d'antenne	↻ Antenna rotator
+⌨ RTTY et PSK31	⌨ RTTY and PSK31
+● Ma station	● My station
+● émission	● transmitting
+⟳ Actualiser	⟳ Refresh
+⟳ Relire le poste	⟳ Read rig again
+🎤 Audio d'émission	🎤 Transmit audio
+🗺 Carte des QSO et ligne grise	🗺 QSO map and grey line
+Messages programmables : {MYCALL} {CALL} {NR} {RST} {NAME} {OP}, prosignes <BT> <SK> <AR> <KN>	Programmable messages: {MYCALL} {CALL} {NR} {RST} {NAME} {OP}, prosigns <BT> <SK> <AR> <KN>
+Champs : {CALL} {NAME} {COUNT} {QSO} {NREFS} {REFS} {PROGRAM} {FIRST} {LAST} {LEVEL} {MYCALL} {DATE} {NUM}	Fields: {CALL} {NAME} {COUNT} {QSO} {NREFS} {REFS} {PROGRAM} {FIRST} {LAST} {LEVEL} {MYCALL} {DATE} {NUM}
+indicatif	call
+aucune	none
+vide	empty
+AAAAMMJJ	YYYYMMDD
+{} : {} {}, {} QSO	{}: {} {}, {} QSOs
+références	references
+QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Ils seront marqués envoyés si l'envoi réussit.	QSOs of the selection (or view) not yet marked sent to this service. They are marked sent if the upload succeeds.
+Télécharger les confirmations {}	Download confirmations {}
+Marque « reçue » les QSO confirmés, depuis le dernier téléchargement	Marks confirmed QSOs as “received”, since the last download
+Identifiant LoTW	LoTW username
+Mot de passe LoTW	LoTW password
+Lieu de station TQSL	TQSL station location
+L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » (Station › Add Station Location) et recopiez son nom exact ici : sans lui, l'envoi est refusé. Le mot de passe LoTW (site web) sert à télécharger les confirmations.	Uploads go through TQSL (free, ARRL) with your certificate: first create a “station location” in TQSL (Station › Add Station Location) and copy its exact name here; without it the upload is refused. The LoTW (website) password is used to download confirmations.
+Identifiant eQSL	eQSL username
+Mot de passe eQSL	eQSL password
+Surnom du QTH	QTH nickname
+Indicatif du log	Log callsign
+Jeton (token)	Token
+Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.	On clublog.org: Settings › API › Tokens, type “OndeLog” in Label then Create token, and paste the token here (it starts with cl_). No e-mail or password needed.
+Derniers téléchargements : LoTW {}, eQSL {}	Last downloads: LoTW {}, eQSL {}
+Tout retélécharger	Download everything again
+Le prochain téléchargement reprendra toutes les confirmations	The next download will fetch all confirmations again
+{} MHz, USB	{} MHz, USB
+, {} indicatifs introuvables ou sans réponse (internet ?)	, {} callsigns not found or no answer (internet?)
+Adresse	Address
+Après une activation sans internet : remplit nom, QTH et locator des QSO qui n'en ont pas, par QRZ.com, HamQTH ou QRZCQ	After an activation without internet: fills in name, QTH and locator of QSOs that lack them, from QRZ.com, HamQTH or QRZCQ
+Aucun (sortie libre)	None (free output)
+Aucun QSO dans ce concours	No QSO in this contest
+Automatique	Automatic
+Bande / mode	Band / mode
+Base des références impossible à ouvrir.	Cannot open the reference database.
+CAT actif	CAT on
+CAT inactif	CAT off
+Cabrillo : {} QSO exportés vers {}	Cabrillo: {} QSOs exported to {}
+Catégorie	Category
+Choisir l'opération active	Choose the active operation
+Choisir…	Choose…
+Compléter les QSO {} (recherche d'indicatif)	Complete the QSOs {} (callsign lookup)
+Concours	Contest
+Concours 	Contest 
+Concours (contest, export Cabrillo)	Contest (Cabrillo export)
+Concours {}	Contest {}
+Concours {} · prochain n° {}	Contest {} · next # {}
+DFCF, DMF, DPLF, IOTA, ARLHS et WCA ne publient pas de liste téléchargeable : saisissez la référence à la main, ou importez un fichier CSV (référence ; nom ; latitude ; longitude).	DFCF, DMF, DPLF, IOTA, ARLHS and WCA publish no downloadable list: type the reference by hand, or import a CSV file (reference; name; latitude; longitude).
+Données hors ligne (POTA, SOTA, WWFF…)…	Offline data (POTA, SOTA, WWFF…)…
+Dupliquer l'opération en cours…	Duplicate the current operation…
+En attente…	Waiting…
+Enregistrer et activer	Save and activate
+Exporter l'opération (ADIF)…	Export the operation (ADIF)…
+Exporter le concours (Cabrillo)…	Export the contest (Cabrillo)…
+L'opération active doit être un concours	The active operation must be a contest
+La station contactée est en activation (parc, sommet, château…) : sa référence. Remplie toute seule si elle est spotée.	The station worked is activating (park, summit, castle…): its reference. Filled automatically if it is spotted.
+Les nouveaux QSO seront rattachés à cette opération.	New QSOs will be attached to this operation.
+Modifier l'opération	Edit operation
+Modifier l'opération en cours…	Edit the current operation…
+Modifier…	Edit…
+Nouvelle opération	New operation
+Nouvelle opération…	New operation…
+Opérateurs	Operators
+Opération	Operation
+Opération « {} » active	Operation “{}” active
+PARC demande une clé API personnelle (Paramètres › Recherche).	PARC needs a personal API key (Settings › Lookup).
+POTA et WWFF changent souvent : une mise à jour par mois est conseillée.	POTA and WWFF change often: an update every month is advised.
+Pays des indicatifs (DXCC) et drapeaux	Callsign countries (DXCC) and flags
+Programme	Program
+Recherche de {} indicatifs…	Looking up {} callsigns…
+Recherche terminée : {} QSO complétés	Lookup done: {} QSOs completed
+Revenir au trafic courant (sans opération)	Back to normal operating (no operation)
+Référence(s)	Reference(s)
+Références	References
+Ses {} QSO restent dans le carnet, avec leurs références.	Its {} QSOs stay in the log, with their references.
+Supprimer l'opération	Delete operation
+Supprimer l'opération en cours…	Delete the current operation…
+Supprimer l'opération « {} » ?	Delete operation “{}”?
+Titre	Title
+Tous ces QSO ont déjà nom, QTH et locator	All these QSOs already have name, QTH and locator
+Tout télécharger	Download all
+Trafic courant	Normal operating
+Trafic courant (sans opération) · {} QSO	Normal operating (no operation) · {} QSOs
+Télécharger	Download
+Téléchargez les listes à la maison : elles servent ensuite sur le terrain, sans réseau.	Download the lists at home: they then work in the field, without network.
+Validation : {} QSO. 	Validation: {} QSOs. 
+activation validée	activation valid
+ajouter /P	add /P
+de l'opération	of the operation
+de la sélection ou de la vue	of the selection or view
+ex. POTA FR-2477 Parc du Paradou	e.g. POTA FR-2477 Parc du Paradou
+ex. {} ; plusieurs : séparées par des virgules	e.g. {}; several: separated by commas
+identifiant Cabrillo, ex. CQ-WPX-SSB	Cabrillo identifier, e.g. CQ-WPX-SSB
+intégrés au logiciel	built into the software
+multi-opérateur : F4JCF F4ABC F5XYZ	multi-operator: F4JCF F4ABC F5XYZ
+numéro de série (001, 002…)	serial number (001, 002…)
+partie fixe, ex. 06	fixed part, e.g. 06
+saisie manuelle	manual entry
+sans opération · {} QSO au carnet	no operation · {} QSOs in the log
+{} : {} références importées	{}: {} references imported
+{} QSO ·	{} QSOs ·
+{} entités	{} entities
+Échange envoyé	Exchange sent
+🌐 Données hors ligne	🌐 Offline data
+👥 Opérations	👥 Operations
++ Image / logo…	+ Picture / logo…
++ Texte	+ Text
+Afficher le tableau des QSO	Show the QSO table
+Alignement	Alignment
+Au premier plan	To front
+Aucun QSO : aperçu avec un QSO d'exemple	No QSO: preview with a sample QSO
+Carnet (sélection ou vue) : {} QSO	Log (selection or view): {} QSOs
+Carte {} / {}  —  {} ({} QSO)	Card {} / {}  —  {} ({} QSOs)
+Carte {} × {} mm, exportée à 300 dpi ({} × {} px).	Card {} × {} mm, exported at 300 dpi ({} × {} px).
+Cartes QSL	QSL cards
+Centre	Center
+Cette carte s'ouvre d'office et sert à QSL › Cartes QSL avec le modèle par défaut	This card opens by default and is used by QSL › QSL cards with the default template
+Changer l'image…	Change picture…
+Chasse fixe	Monospace
+Choisissez un élément dans la liste ou sur l'aperçu.	Choose an element in the list or on the preview.
+Cliquez sur un élément pour le choisir, faites-le glisser pour le déplacer.	Click an element to select it, drag it to move it.
+Droite	Right
+Dégradé	Gradient
+Enregistrer le modèle	Save template
+Enregistrer sous…	Save as…
+Exporter en PDF à imprimer ({} carte{})…	Export to PDF for printing ({} card{})…
+Exporter en images PNG…	Export as PNG images…
+Fichier {} : {} QSO	File {}: {} QSOs
+Filets / en-tête	Rules / header
+Fond	Background
+Format (mm)	Size (mm)
+Gauche	Left
+Gras	Bold
+Image : {}	Picture: {}
+Images	Pictures
+Largeur	Width
+Marquer « QSL papier envoyée » après l'export	Mark “paper QSL sent” after export
+Mes modèles	My templates
+Modèle QSL	QSL template
+Modèle d'origine	Original template
+Modèle enregistré : {}	Template saved: {}
+Modèle illisible	Unreadable template
+Modèle « {} » enregistré	Template “{}” saved
+Modèle « {} » supprimé	Template “{}” deleted
+Ombre	Shadow
+Ouvrir un fichier ADIF…	Open an ADIF file…
+Ouvrir…	Open…
+Photo de fond…	Background photo…
+QSO par carte	QSOs per card
+Retirer la photo	Remove photo
+Revenir au carnet	Back to the log
+Seulement les QSL papier à envoyer (demandées)	Only paper QSLs to send (requested)
+Tableau des QSO	QSO table
+Taille	Size
+Taille du texte	Text size
+Texte	Text
+Texte (les champs entre accolades sont remplacés) :	Text (fields in braces are replaced):
+Texte : {}	Text: {}
+Texte en-tête	Header text
+Voile sombre	Dark veil
+nom du modèle, ex. QSL POTA	template name, e.g. QSL POTA
+{} QSO lus dans le fichier	{} QSOs read from the file
+{} cartes enregistrées dans {}	{} cards saved in {}
+{} images enregistrées dans {}	{} pictures saved in {}
+« {} » est la carte QSL par défaut	“{}” is the default QSL card
+Éléments	Elements
+★ Par défaut	★ Default
+★ carte par défaut	★ default card
++ palier	+ level
+Activateurs chassés	Activators hunted
+Année	Year
+Aperçu d'exemple : choisissez une station avec « Diplôme… » dans un classement.	Sample preview: choose a station with “Award…” in a ranking.
+Aucun QSO avec la référence de la station contactée (colonne Chasse) pour ce filtre.	No QSO with the worked station's reference (Hunt column) for this filter.
+Aucun QSO avec votre référence d'activation (colonne Activation) pour ce filtre.	No QSO with your activation reference (Activation column) for this filter.
+Cadre et indicatif	Frame and callsign
+Champs : {} {} {} {} {} {} {} {} {} {} {} {} {}	Fields: {} {} {} {} {} {} {} {} {} {} {} {} {}
+Changer…	Change…
+Classement enregistré : {}	Ranking saved: {}
+Couleurs	Colors
+Diplôme enregistré : {}	Award saved: {}
+Diplômes	Awards
+Diplôme…	Award…
+Enregistrer en PDF…	Save as PDF…
+Enregistrer en PNG…	Save as PNG…
+Exemple	Sample
+Exporter (CSV)…	Export (CSV)…
+Filet, sous-titre et sceau	Rule, subtitle and seal
+Fond (bas)	Background (bottom)
+Fond (haut)	Background (top)
+Indicatif signataire (vide : celui du profil)	Signing callsign (empty: the profile's)
+Mes chasseurs	My hunters
+Nouveau	New
+Palier du diplôme	Award level
+Paliers (à partir de…)	Levels (from…)
+Par bande	By band
+Par mode	By mode
+Photo de fond	Background photo
+Période	Period
+QSL reçues : papier {}, LoTW {}, eQSL {}	QSLs received: paper {}, LoTW {}, eQSL {}
+Rang	Rank
+Revenir au modèle d'origine	Back to the original template
+Sous-titre (activateurs)	Subtitle (activators)
+Sous-titre (chasseurs)	Subtitle (hunters)
+Statistiques	Statistics
+Texte (activateurs)	Text (activators)
+Texte (chasseurs)	Text (hunters)
+Tous les	Every
+Toutes	All
+Un diplôme par page, pour chaque station du classement (filtres programme et année) qui atteint ce palier	One award per page, for each station of the ranking (program and year filters) reaching this level
+Voile	Veil
+Vous avez chassé {} activateurs. Classement par nombre de références différentes contactées.	You hunted {} activators. Ranked by number of different references worked.
+Vue actuelle : {} QSO, {} indicatifs différents	Current view: {} QSOs, {} different callsigns
+dès le palier	from level
+prochain n° {}	next # {}
+{} diplômes enregistrés : {}	{} awards saved: {}
+{} stations vous ont contacté pendant vos activations. Classement par nombre d'activations différentes (jour + référence).	{} stations worked you during your activations. Ranked by number of different activations (day + reference).
+ROS (SWR)	SWR
+{} — {} ({} – {} MHz)	{} — {} ({} – {} MHz)
+{} QSO	{} QSOs

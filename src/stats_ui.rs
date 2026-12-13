@@ -147,7 +147,7 @@ impl super::App {
         }
         let mut open = true;
         let mut st = std::mem::take(&mut self.stats);
-        egui::Window::new("Statistiques")
+        egui::Window::new(crate::i18n::tr("Statistiques"))
             .open(&mut open)
             .default_size([900.0, 560.0])
             .min_width(820.0)
@@ -156,7 +156,7 @@ impl super::App {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     for (i, t) in ["Général", "Mes chasseurs", "Activateurs chassés", "Diplômes"].iter().enumerate() {
-                        ui.selectable_value(&mut st.tab, i, *t);
+                        ui.selectable_value(&mut st.tab, i, crate::i18n::tr(*t));
                     }
                 });
                 ui.separator();
@@ -185,17 +185,17 @@ impl super::App {
             lr += matches!(e("LOTW_QSL_RCVD"), "Y" | "V") as usize;
             er += matches!(e("EQSL_QSL_RCVD"), "Y" | "V") as usize;
         }
-        ui.label(format!("Vue actuelle : {} QSO, {} indicatifs différents", self.view.len(), calls.len()));
-        ui.label(format!("QSL reçues : papier {pr}, LoTW {lr}, eQSL {er}"));
+        ui.label(crate::i18n::tr(format!("Vue actuelle : {} QSO, {} indicatifs différents", self.view.len(), calls.len())));
+        ui.label(crate::i18n::tr(format!("QSL reçues : papier {pr}, LoTW {lr}, eQSL {er}")));
         ui.separator();
         ui.columns(2, |c| {
-            c[0].strong("Par bande");
+            c[0].strong(crate::i18n::tr("Par bande"));
             for (b, n) in &by_band {
-                c[0].label(format!("{b:>6} : {n}"));
+                c[0].label(crate::i18n::tr(format!("{b:>6} : {n}")));
             }
-            c[1].strong("Par mode");
+            c[1].strong(crate::i18n::tr("Par mode"));
             for (m, n) in &by_mode {
-                c[1].label(format!("{m:>6} : {n}"));
+                c[1].label(crate::i18n::tr(format!("{m:>6} : {n}")));
             }
         });
     }
@@ -204,22 +204,22 @@ impl super::App {
         // filtres : programme et année
         let years: BTreeSet<String> = self.qsos.iter().filter_map(|q| q.start.get(..4).map(|s| s.to_string())).collect();
         ui.horizontal(|ui| {
-            ui.label("Programme");
+            ui.label(crate::i18n::tr("Programme"));
             egui::ComboBox::from_id_salt("st_prog")
-                .selected_text(if st.prog.is_empty() { "Tous" } else { st.prog.as_str() })
+                .selected_text(crate::i18n::tr(if st.prog.is_empty() { "Tous" } else { st.prog.as_str() }))
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut st.prog, String::new(), "Tous");
+                    ui.selectable_value(&mut st.prog, String::new(), crate::i18n::tr("Tous"));
                     for p in refs::PROGRAMS {
-                        ui.selectable_value(&mut st.prog, p.key.to_string(), p.key);
+                        ui.selectable_value(&mut st.prog, p.key.to_string(), crate::i18n::tr(p.key));
                     }
                 });
-            ui.label("Année");
+            ui.label(crate::i18n::tr("Année"));
             egui::ComboBox::from_id_salt("st_year")
-                .selected_text(if st.year.is_empty() { "Toutes" } else { st.year.as_str() })
+                .selected_text(crate::i18n::tr(if st.year.is_empty() { "Toutes" } else { st.year.as_str() }))
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut st.year, String::new(), "Toutes");
+                    ui.selectable_value(&mut st.year, String::new(), crate::i18n::tr("Toutes"));
                     for y in years.iter().rev() {
-                        ui.selectable_value(&mut st.year, y.clone(), y);
+                        ui.selectable_value(&mut st.year, y.clone(), crate::i18n::tr(y));
                     }
                 });
         });
@@ -251,10 +251,10 @@ impl super::App {
                     list.len()
                 ),
             };
-            ui.label(RichText::new(txt).color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr(txt)).color(theme::MUTED()));
         });
         ui.horizontal(|ui| {
-            if ui.button("Exporter (CSV)…").clicked() {
+            if ui.button(crate::i18n::tr("Exporter (CSV)…")).clicked() {
                 let name = if kind == Kind::Chaser { "chasseurs.csv" } else { "activateurs.csv" };
                 if let Some(p) = rfd::FileDialog::new().add_filter("CSV", &["csv"]).set_file_name(name).save_file() {
                     st.msg = match std::fs::write(&p, csv(&list, kind)) {
@@ -264,15 +264,15 @@ impl super::App {
                 }
             }
             if !st.msg.is_empty() {
-                ui.label(RichText::new(&st.msg).small().color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr(&st.msg)).small().color(theme::MUTED()));
             }
         });
         if list.is_empty() {
             ui.add_space(10.0);
-            ui.label(match kind {
+            ui.label(crate::i18n::tr(match kind {
                 Kind::Chaser => "Aucun QSO avec votre référence d'activation (colonne Activation) pour ce filtre.",
                 Kind::Activator => "Aucun QSO avec la référence de la station contactée (colonne Chasse) pour ce filtre.",
-            });
+            }));
             return;
         }
         let mut pick: Option<Recipient> = None;
@@ -290,7 +290,7 @@ impl super::App {
             .header(22.0, |mut h| {
                 for t in ["Rang", "Indicatif", "Nom", cnt_title, "QSO", "Références", "Période", ""] {
                     h.col(|ui| {
-                        ui.strong(t);
+                        ui.strong(crate::i18n::tr(t));
                     });
                 }
             })
@@ -304,38 +304,38 @@ impl super::App {
                             1 | 2 => theme::CYAN(),
                             _ => theme::MUTED(),
                         };
-                        ui.colored_label(medal, format!("{}", i + 1));
+                        ui.colored_label(medal, crate::i18n::tr(format!("{}", i + 1)));
                     });
                     row.col(|ui| {
-                        ui.strong(&r.call);
+                        ui.strong(crate::i18n::tr(&r.call));
                     });
                     row.col(|ui| {
-                        ui.label(&r.name);
+                        ui.label(crate::i18n::tr(&r.name));
                     });
                     row.col(|ui| {
                         let lvl = tpl.level(r.count);
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(format!("{}", r.count)).strong());
+                            ui.label(RichText::new(crate::i18n::tr(format!("{}", r.count))).strong());
                             if !lvl.is_empty() {
-                                ui.label(RichText::new(lvl).small().color(theme::ORANGE())).on_hover_text("Palier du diplôme");
+                                ui.label(RichText::new(crate::i18n::tr(lvl)).small().color(theme::ORANGE())).on_hover_text(crate::i18n::tr("Palier du diplôme"));
                             }
                         });
                     });
                     row.col(|ui| {
-                        ui.label(r.qsos.to_string());
+                        ui.label(crate::i18n::tr(r.qsos.to_string()));
                     });
                     row.col(|ui| {
-                        ui.label(r.refs.join(", ")).on_hover_text(format!("{} : {}", r.programs.join(", "), r.refs.join(", ")));
+                        ui.label(crate::i18n::tr(r.refs.join(", "))).on_hover_text(crate::i18n::tr(format!("{} : {}", r.programs.join(", "), r.refs.join(", "))));
                     });
                     row.col(|ui| {
-                        ui.label(format!(
+                        ui.label(crate::i18n::tr(format!(
                             "{} – {}",
                             crate::ops_ui::fr_date(r.first.get(..10).unwrap_or("")),
                             crate::ops_ui::fr_date(r.last.get(..10).unwrap_or(""))
-                        ));
+                        )));
                     });
                     row.col(|ui| {
-                        if ui.small_button("Diplôme…").clicked() {
+                        if ui.small_button(crate::i18n::tr("Diplôme…")).clicked() {
                             pick = Some(r.clone());
                         }
                     });
@@ -364,16 +364,16 @@ impl super::App {
         });
         ui.horizontal(|ui| {
             if st.sel.is_some() {
-                ui.label(RichText::new(format!(
+                ui.label(RichText::new(crate::i18n::tr(format!(
                     "{} : {} {}, {} QSO",
                     sel.call,
                     sel.count,
                     if sel.kind == Kind::Chaser { "activations" } else { "références" },
                     sel.qsos
-                ))
+                )))
                 .strong());
             } else {
-                ui.label(RichText::new("Aperçu d'exemple : choisissez une station avec « Diplôme… » dans un classement.").color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("Aperçu d'exemple : choisissez une station avec « Diplôme… » dans un classement.")).color(theme::MUTED()));
             }
         });
         ui.horizontal_top(|ui| {
@@ -382,7 +382,7 @@ impl super::App {
                 ui.set_width(330.0);
                 egui::ScrollArea::vertical().id_salt("aw_set").max_height(440.0).show(ui, |ui| {
                     let line = |ui: &mut egui::Ui, l: &str, v: &mut String, multi: bool| {
-                        ui.label(RichText::new(l).small().color(theme::MUTED()));
+                        ui.label(RichText::new(crate::i18n::tr(l)).small().color(theme::MUTED()));
                         if multi {
                             ui.add(egui::TextEdit::multiline(v).desired_rows(3).desired_width(310.0));
                         } else {
@@ -403,12 +403,12 @@ impl super::App {
                     line(ui, "Signature", &mut tpl.signature, false);
                     line(ui, "Indicatif signataire (vide : celui du profil)", &mut tpl.mycall, false);
                     ui.label(
-                        RichText::new("Champs : {CALL} {NAME} {COUNT} {QSO} {NREFS} {REFS} {PROGRAM} {FIRST} {LAST} {LEVEL} {MYCALL} {DATE} {NUM}")
+                        RichText::new(crate::i18n::tr("Champs : {CALL} {NAME} {COUNT} {QSO} {NREFS} {REFS} {PROGRAM} {FIRST} {LAST} {LEVEL} {MYCALL} {DATE} {NUM}"))
                             .small()
                             .color(theme::MUTED()),
                     );
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Paliers (à partir de…)").small().color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr("Paliers (à partir de…)")).small().color(theme::MUTED()));
                     let mut del = None;
                     for (i, (n, name)) in tpl.levels.iter_mut().enumerate() {
                         ui.horizontal(|ui| {
@@ -422,29 +422,29 @@ impl super::App {
                     if let Some(i) = del {
                         tpl.levels.remove(i);
                     }
-                    if ui.small_button("+ palier").clicked() {
+                    if ui.small_button(crate::i18n::tr("+ palier")).clicked() {
                         let n = tpl.levels.iter().map(|x| x.0).max().unwrap_or(0) * 2;
                         tpl.levels.push((n.max(1), "Nouveau".into()));
                     }
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        ui.label("Couleurs");
-                        ui.color_edit_button_srgb(&mut tpl.bg_top).on_hover_text("Fond (haut)");
-                        ui.color_edit_button_srgb(&mut tpl.bg_bottom).on_hover_text("Fond (bas)");
-                        ui.color_edit_button_srgb(&mut tpl.frame).on_hover_text("Cadre et indicatif");
-                        ui.color_edit_button_srgb(&mut tpl.accent).on_hover_text("Filet, sous-titre et sceau");
-                        ui.color_edit_button_srgb(&mut tpl.text).on_hover_text("Texte");
+                        ui.label(crate::i18n::tr("Couleurs"));
+                        ui.color_edit_button_srgb(&mut tpl.bg_top).on_hover_text(crate::i18n::tr("Fond (haut)"));
+                        ui.color_edit_button_srgb(&mut tpl.bg_bottom).on_hover_text(crate::i18n::tr("Fond (bas)"));
+                        ui.color_edit_button_srgb(&mut tpl.frame).on_hover_text(crate::i18n::tr("Cadre et indicatif"));
+                        ui.color_edit_button_srgb(&mut tpl.accent).on_hover_text(crate::i18n::tr("Filet, sous-titre et sceau"));
+                        ui.color_edit_button_srgb(&mut tpl.text).on_hover_text(crate::i18n::tr("Texte"));
                     });
                     let img_pick = |ui: &mut egui::Ui, l: &str, v: &mut String| {
                         ui.horizontal(|ui| {
-                            ui.label(l);
-                            if ui.button(if v.is_empty() { "Choisir…" } else { "Changer…" }).clicked() {
+                            ui.label(crate::i18n::tr(l));
+                            if ui.button(crate::i18n::tr(if v.is_empty() { "Choisir…" } else { "Changer…" })).clicked() {
                                 if let Some(p) = rfd::FileDialog::new().add_filter("Image", &["png", "jpg", "jpeg", "bmp", "webp"]).pick_file() {
                                     *v = p.display().to_string();
                                 }
                             }
                             if !v.is_empty() {
-                                ui.label(RichText::new(std::path::Path::new(v.as_str()).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()).small());
+                                ui.label(RichText::new(crate::i18n::tr(std::path::Path::new(v.as_str()).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default())).small());
                                 if ui.small_button("x").clicked() {
                                     v.clear();
                                 }
@@ -454,12 +454,12 @@ impl super::App {
                     img_pick(ui, "Photo de fond", &mut tpl.bg_image);
                     if !tpl.bg_image.is_empty() {
                         ui.horizontal(|ui| {
-                            ui.label("Voile");
+                            ui.label(crate::i18n::tr("Voile"));
                             ui.add(egui::Slider::new(&mut tpl.bg_veil, 0..=255));
                         });
                     }
                     img_pick(ui, "Logo", &mut tpl.logo);
-                    if ui.small_button("Revenir au modèle d'origine").clicked() {
+                    if ui.small_button(crate::i18n::tr("Revenir au modèle d'origine")).clicked() {
                         let n = tpl.next_num;
                         tpl = award::Template { next_num: n, ..Default::default() };
                     }
@@ -493,7 +493,7 @@ impl super::App {
                             };
                         }
                     }
-                    if ui.add_enabled(real, egui::Button::new("Enregistrer en PNG…")).clicked() {
+                    if ui.add_enabled(real, egui::Button::new(crate::i18n::tr("Enregistrer en PNG…"))).clicked() {
                         if let Some(p) = rfd::FileDialog::new().add_filter("PNG", &["png"]).set_file_name(format!("{}.png", award::file_name(&sel))).save_file() {
                             let img = st.renderer.render(&tpl, &sel, &mycall, tpl.next_num, 3508);
                             st.msg = match img.save(&p) {
@@ -505,7 +505,7 @@ impl super::App {
                             };
                         }
                     }
-                    ui.label(RichText::new(format!("prochain n° {:04}", tpl.next_num)).small().color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr(format!("prochain n° {:04}", tpl.next_num))).small().color(theme::MUTED()));
                 });
                 // tous les diplômes d'un classement
                 ui.horizontal(|ui| {
@@ -514,15 +514,15 @@ impl super::App {
                     if st.batch_min == 0 {
                         st.batch_min = lv.get(1).or(lv.first()).map(|x| x.0).unwrap_or(1);
                     }
-                    ui.label("Tous les");
+                    ui.label(crate::i18n::tr("Tous les"));
                     let kname = if sel.kind == Kind::Chaser { "chasseurs" } else { "activateurs" };
-                    ui.label(kname);
-                    ui.label("dès le palier");
+                    ui.label(crate::i18n::tr(kname));
+                    ui.label(crate::i18n::tr("dès le palier"));
                     egui::ComboBox::from_id_salt("aw_min")
-                        .selected_text(lv.iter().find(|x| x.0 == st.batch_min).map(|x| x.1.clone()).unwrap_or_else(|| st.batch_min.to_string()))
+                        .selected_text(crate::i18n::tr(lv.iter().find(|x| x.0 == st.batch_min).map(|x| x.1.clone()).unwrap_or_else(|| st.batch_min.to_string())))
                         .show_ui(ui, |ui| {
                             for (n, name) in &lv {
-                                ui.selectable_value(&mut st.batch_min, *n, format!("{name} ({n})"));
+                                ui.selectable_value(&mut st.batch_min, *n, crate::i18n::tr(format!("{name} ({n})")));
                             }
                         });
                     let all: Vec<Recipient> = st
@@ -534,8 +534,8 @@ impl super::App {
                         .filter(|r| r.count >= st.batch_min)
                         .collect();
                     if ui
-                        .add_enabled(!all.is_empty(), egui::Button::new(format!("PDF ({})…", all.len())))
-                        .on_hover_text("Un diplôme par page, pour chaque station du classement (filtres programme et année) qui atteint ce palier")
+                        .add_enabled(!all.is_empty(), egui::Button::new(crate::i18n::tr(format!("PDF ({})…", all.len()))))
+                        .on_hover_text(crate::i18n::tr("Un diplôme par page, pour chaque station du classement (filtres programme et année) qui atteint ce palier"))
                         .clicked()
                     {
                         if let Some(p) = rfd::FileDialog::new().add_filter("PDF", &["pdf"]).set_file_name(format!("Diplomes_{kname}.pdf")).save_file() {
@@ -555,7 +555,7 @@ impl super::App {
                     }
                 });
                 if !st.msg.is_empty() {
-                    ui.label(RichText::new(&st.msg).small().color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr(&st.msg)).small().color(theme::MUTED()));
                 }
             });
         });

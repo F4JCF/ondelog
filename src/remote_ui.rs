@@ -24,15 +24,15 @@ fn dev_combo(ui: &mut egui::Ui, id: &str, val: &mut String, off: Option<&mut boo
         val.clone()
     };
     let mut choice: Option<(bool, String)> = None;
-    egui::ComboBox::from_id_salt(id).width(300.0).selected_text(cur).show_ui(ui, |ui| {
-        if ui.selectable_label(off_now || (!has_default && val.is_empty()), none_label).clicked() {
+    egui::ComboBox::from_id_salt(id).width(300.0).selected_text(crate::i18n::tr(cur)).show_ui(ui, |ui| {
+        if ui.selectable_label(off_now || (!has_default && val.is_empty()), crate::i18n::tr(none_label)).clicked() {
             choice = Some((true, val.clone()));
         }
-        if has_default && ui.selectable_label(!off_now && val.is_empty(), "Par défaut").clicked() {
+        if has_default && ui.selectable_label(!off_now && val.is_empty(), crate::i18n::tr("Par défaut")).clicked() {
             choice = Some((false, String::new()));
         }
         for d in devs {
-            if ui.selectable_label(!off_now && val == d, d).clicked() {
+            if ui.selectable_label(!off_now && val == d, crate::i18n::tr(d)).clicked() {
                 choice = Some((false, d.clone()));
             }
         }
@@ -68,80 +68,80 @@ impl App {
         let rig_msg = self.shared.status(|x| x.rig_msg.clone());
         let mut open = true;
         let (ins, outs) = (self.remote_ui.ins.clone(), self.remote_ui.outs.clone());
-        egui::Window::new("🌐 Accès à distance").open(&mut open).default_width(620.0).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🌐 Accès à distance")).open(&mut open).default_width(620.0).show(ctx, |ui| {
             theme::section(ui, "Ce PC est relié au poste (station)");
             egui::Grid::new("remsrv").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-                ui.label("Port TCP");
+                ui.label(crate::i18n::tr("Port TCP"));
                 ui.add(egui::DragValue::new(&mut ns.remote_srv_port).range(1024..=65535));
                 ui.end_row();
-                ui.label("Mot de passe");
-                ui.add(egui::TextEdit::singleline(&mut ns.remote_srv_pass).password(true).hint_text("6 caractères au moins").desired_width(220.0));
+                ui.label(crate::i18n::tr("Mot de passe"));
+                ui.add(egui::TextEdit::singleline(&mut ns.remote_srv_pass).password(true).hint_text(crate::i18n::tr("6 caractères au moins")).desired_width(220.0));
                 ui.end_row();
-                ui.label("Audio venant du poste");
-                ui.checkbox(&mut ns.remote_rx_audio, "Envoyer l'audio reçu (entrée choisie pour le waterfall)");
+                ui.label(crate::i18n::tr("Audio venant du poste"));
+                ui.checkbox(&mut ns.remote_rx_audio, crate::i18n::tr("Envoyer l'audio reçu (entrée choisie pour le waterfall)"));
                 ui.end_row();
-                ui.label("Audio vers le poste");
+                ui.label(crate::i18n::tr("Audio vers le poste"));
                 dev_combo(ui, "remrout", &mut ns.remote_rout, None, &outs, "Pas d'audio (phonie impossible)");
                 ui.end_row();
             });
-            ui.checkbox(&mut ns.remote_srv_on, RichText::new("Autoriser l'accès à distance").strong());
+            ui.checkbox(&mut ns.remote_srv_on, RichText::new(crate::i18n::tr("Autoriser l'accès à distance")).strong());
             if ns.remote_srv_on && ns.remote_rx_audio && !ns.wf_enabled {
-                ui.colored_label(theme::ORANGE(), "Activez le waterfall (Paramètres › Audio) sur l'entrée audio du poste : c'est cet audio qui est envoyé.");
+                ui.colored_label(theme::ORANGE(), crate::i18n::tr("Activez le waterfall (Paramètres › Audio) sur l'entrée audio du poste : c'est cet audio qui est envoyé."));
             }
             match st.1 {
                 Some(p) => {
                     let who = if st.0.is_empty() { "aucun opérateur connecté".to_string() } else { format!("connecté : {}", st.0.join(", ")) };
-                    ui.label(RichText::new(format!("En service sur le port {p} — {who}")).color(theme::GREEN()));
+                    ui.label(RichText::new(crate::i18n::tr(format!("En service sur le port {p} — {who}"))).color(theme::GREEN()));
                     if !self.remote_ui.addrs.is_empty() {
-                        ui.label(RichText::new(format!("Adresse(s) de ce PC sur le réseau local : {}", self.remote_ui.addrs.join(", "))).color(theme::MUTED()));
+                        ui.label(RichText::new(crate::i18n::tr(format!("Adresse(s) de ce PC sur le réseau local : {}", self.remote_ui.addrs.join(", ")))).color(theme::MUTED()));
                     }
                 }
                 None if !st.2.is_empty() => {
-                    ui.colored_label(theme::ORANGE(), &st.2);
+                    ui.colored_label(theme::ORANGE(), crate::i18n::tr(&st.2));
                 }
                 None => {
-                    ui.label(RichText::new("Arrêté").color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr("Arrêté")).color(theme::MUTED()));
                 }
             }
             if !st.3.is_empty() {
-                egui::CollapsingHeader::new("Journal").id_salt("remlog").show(ui, |ui| {
+                egui::CollapsingHeader::new(crate::i18n::tr("Journal")).id_salt("remlog").show(ui, |ui| {
                     egui::ScrollArea::vertical().max_height(110.0).stick_to_bottom(true).show(ui, |ui| {
                         for l in &st.3 {
-                            ui.label(RichText::new(l).small().monospace());
+                            ui.label(RichText::new(crate::i18n::tr(l)).small().monospace());
                         }
                     });
                 });
             }
-            ui.label(RichText::new("Le PTT est coupé si l'opérateur distant se déconnecte, ou si son audio s'arrête plus de 3 secondes pendant l'émission. Pare-feu : autorisez OndeLog (Windows) ou ouvrez le port (Linux : sudo ufw allow 4540).").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("Le PTT est coupé si l'opérateur distant se déconnecte, ou si son audio s'arrête plus de 3 secondes pendant l'émission. Pare-feu : autorisez OndeLog (Windows) ou ouvrez le port (Linux : sudo ufw allow 4540).")).small().color(theme::MUTED()));
             ui.add_space(8.0);
 
             theme::section(ui, "Ce PC pilote une station distante");
             egui::Grid::new("remcli").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-                ui.label("Station");
-                ui.add(egui::TextEdit::singleline(&mut ns.remote_host).hint_text("adresse ou adresse:4540 (IP, nom, adresse VPN)").desired_width(300.0));
+                ui.label(crate::i18n::tr("Station"));
+                ui.add(egui::TextEdit::singleline(&mut ns.remote_host).hint_text(crate::i18n::tr("adresse ou adresse:4540 (IP, nom, adresse VPN)")).desired_width(300.0));
                 ui.end_row();
-                ui.label("Mot de passe");
+                ui.label(crate::i18n::tr("Mot de passe"));
                 ui.add(egui::TextEdit::singleline(&mut ns.remote_pass).password(true).desired_width(220.0));
                 ui.end_row();
-                ui.label("Micro de ce PC");
+                ui.label(crate::i18n::tr("Micro de ce PC"));
                 dev_combo(ui, "remmic", &mut ns.remote_mic, Some(&mut ns.remote_mic_off), &ins, "Pas de micro");
                 ui.end_row();
-                ui.label("Haut-parleurs de ce PC");
+                ui.label(crate::i18n::tr("Haut-parleurs de ce PC"));
                 dev_combo(ui, "remspk", &mut ns.remote_spk, Some(&mut ns.remote_spk_off), &outs, "Pas de son");
                 ui.end_row();
             });
             ui.horizontal(|ui| {
                 if ns.rig_backend == "remote" {
-                    if ui.button("Se déconnecter de la station").clicked() {
+                    if ui.button(crate::i18n::tr("Se déconnecter de la station")).clicked() {
                         ns.rig_backend = self.remote_ui.before.take().unwrap_or("none".into());
                     }
-                    ui.label(RichText::new(&rig_msg).color(if rig_msg.starts_with("Poste connecté") { theme::GREEN() } else { theme::ORANGE() }));
-                } else if ui.add_enabled(!ns.remote_host.trim().is_empty(), egui::Button::new(RichText::new("Se connecter à la station").color(egui::Color32::WHITE)).fill(theme::ACCENT())).clicked() {
+                    ui.label(RichText::new(crate::i18n::tr(&rig_msg)).color(if rig_msg.starts_with("Poste connecté") { theme::GREEN() } else { theme::ORANGE() }));
+                } else if ui.add_enabled(!ns.remote_host.trim().is_empty(), egui::Button::new(RichText::new(crate::i18n::tr("Se connecter à la station")).color(egui::Color32::WHITE)).fill(theme::ACCENT())).clicked() {
                     self.remote_ui.before = Some(ns.rig_backend.clone());
                     ns.rig_backend = "remote".into();
                 }
             });
-            ui.label(RichText::new("Une fois connecté, OndeLog pilote le poste de la station comme s'il était branché ici : fréquence, mode, PTT, CW, satellites. Pour passer par Internet, utilisez de préférence un VPN (WireGuard, Tailscale) plutôt qu'une redirection de port : les échanges ne sont pas chiffrés, seul le mot de passe est protégé.").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("Une fois connecté, OndeLog pilote le poste de la station comme s'il était branché ici : fréquence, mode, PTT, CW, satellites. Pour passer par Internet, utilisez de préférence un VPN (WireGuard, Tailscale) plutôt qu'une redirection de port : les échanges ne sont pas chiffrés, seul le mot de passe est protégé.")).small().color(theme::MUTED()));
         });
         if ns != s {
             ns.save();

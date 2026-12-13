@@ -38,7 +38,7 @@ fn hm(t: DateTime<Utc>) -> String {
 }
 
 fn mhz(hz: f64) -> String {
-    format!("{:.4}", hz / 1e6).replace('.', ",")
+    format!("{:.4}", hz / 1e6).replace('.', crate::i18n::comma())
 }
 
 impl SatUi {
@@ -90,7 +90,7 @@ impl App {
         let name = self.sat_ui.sat(norad).map(|s| s.name.clone()).unwrap_or_default();
         self.sat_ui.status = format!(
             "Suivi de {name} : réception VFO A, émission VFO B (split){}",
-            t.tone.map(|x| format!(", tonalité {x} Hz").replace('.', ",")).unwrap_or_default()
+            t.tone.map(|x| crate::i18n::tr(format!(", tonalité {x} Hz").replace('.', crate::i18n::comma()))).unwrap_or_default()
         );
         self.sat_ui.sat_down = Some(t.center_down());
         self.sat_ui.last_rx = None;
@@ -236,57 +236,57 @@ impl App {
         let mut reload = false;
         let mut open = true;
         let tracking = self.sat_ui.tracking.clone();
-        egui::Window::new("🚀 Satellites").open(&mut open).default_size([720.0, 640.0]).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🚀 Satellites")).open(&mut open).default_size([720.0, 640.0]).show(ctx, |ui| {
             if home.is_none() {
-                ui.colored_label(theme::ORANGE(), "Indiquez le locator de la station (Station › Profils) pour calculer les passages.");
+                ui.colored_label(theme::ORANGE(), crate::i18n::tr("Indiquez le locator de la station (Station › Profils) pour calculer les passages."));
             }
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.sat_ui.filter).hint_text("Filtrer (ISS, SO-50, RS-44…)").desired_width(200.0));
-                ui.checkbox(&mut self.sat_ui.show_all, "Aussi les balises (sans liaison montante)");
-                if ui.button("⟳ Actualiser les données").on_hover_text("Orbites CelesTrak et transpondeurs SatNOGS").clicked() {
+                ui.add(egui::TextEdit::singleline(&mut self.sat_ui.filter).hint_text(crate::i18n::tr("Filtrer (ISS, SO-50, RS-44…)")).desired_width(200.0));
+                ui.checkbox(&mut self.sat_ui.show_all, crate::i18n::tr("Aussi les balises (sans liaison montante)"));
+                if ui.button(crate::i18n::tr("⟳ Actualiser les données")).on_hover_text(crate::i18n::tr("Orbites CelesTrak et transpondeurs SatNOGS")).clicked() {
                     reload = true;
                 }
             });
             egui::Grid::new("satg").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                ui.label("Satellite");
+                ui.label(crate::i18n::tr("Satellite"));
                 let cur = list.iter().find(|x| x.0 == sel).map(|x| format!("{}  ({})", x.1, x.0)).unwrap_or("à choisir".into());
                 ui.add_enabled_ui(tracking.is_none(), |ui| {
-                    egui::ComboBox::from_id_salt("satsel").width(380.0).selected_text(cur).height(400.0).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("satsel").width(380.0).selected_text(crate::i18n::tr(cur)).height(400.0).show_ui(ui, |ui| {
                         for (n, name) in &list {
-                            ui.selectable_value(&mut ns.sat_last, *n, format!("{name}  ({n})"));
+                            ui.selectable_value(&mut ns.sat_last, *n, crate::i18n::tr(format!("{name}  ({n})")));
                         }
                     });
                 });
                 ui.end_row();
-                ui.label("Transpondeur");
+                ui.label(crate::i18n::tr("Transpondeur"));
                 let cur = txs.get(self.sat_ui.tx_idx).map(|t| t.desc.clone()).unwrap_or("—".into());
                 ui.add_enabled_ui(tracking.is_none(), |ui| {
-                    egui::ComboBox::from_id_salt("sattx").width(380.0).selected_text(cur).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("sattx").width(380.0).selected_text(crate::i18n::tr(cur)).show_ui(ui, |ui| {
                         for (i, t) in txs.iter().enumerate() {
-                            ui.selectable_value(&mut self.sat_ui.tx_idx, i, &t.desc);
+                            ui.selectable_value(&mut self.sat_ui.tx_idx, i, crate::i18n::tr(&t.desc));
                         }
                     });
                 });
                 ui.end_row();
             });
             if let Some(t) = txs.get(self.sat_ui.tx_idx) {
-                let mut txt = format!("Descente {} MHz", mhz(t.down as f64));
+                let mut txt = crate::i18n::tr(format!("Descente {} MHz", mhz(t.down as f64)));
                 if let Some(h) = t.down_hi {
-                    txt = format!("Descente {} – {} MHz", mhz(t.down as f64), mhz(h as f64));
+                    txt = crate::i18n::tr(format!("Descente {} – {} MHz", mhz(t.down as f64), mhz(h as f64)));
                 }
                 if let Some(u) = t.up {
                     txt += &match t.up_hi {
-                        Some(h) => format!("   Montée {} – {} MHz", mhz(u as f64), mhz(h as f64)),
-                        None => format!("   Montée {} MHz", mhz(u as f64)),
+                        Some(h) => crate::i18n::tr(format!("   Montée {} – {} MHz", mhz(u as f64), mhz(h as f64))),
+                        None => crate::i18n::tr(format!("   Montée {} MHz", mhz(u as f64))),
                     };
                 }
-                txt += &format!("   {}{}", t.mode, if t.invert { " inversé" } else { "" });
+                txt += &format!("   {}{}", t.mode, if t.invert { crate::i18n::tr(" inversé") } else { String::new() });
                 if let Some(x) = t.tone {
-                    txt += &format!("   CTCSS {x} Hz").replace('.', ",");
+                    txt += &format!("   CTCSS {x} Hz").replace('.', crate::i18n::comma());
                 }
                 if let Some(x) = self.sat_ui.sat(sel) {
                     let age = (now - x.epoch()).num_days();
-                    txt += &format!("   · orbite du {} ({age} j)", x.epoch().format("%d/%m/%Y"));
+                    txt += &crate::i18n::tr(format!("   · orbite du {} ({age} j)", x.epoch().format("%d/%m/%Y")));
                 }
                 ui.label(RichText::new(txt).small().color(theme::MUTED()));
             }
@@ -295,30 +295,30 @@ impl App {
             if let Some(l) = self.sat_ui.live {
                 let vis = l.el > 0.0;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("Azimut {:.0}°   Élévation {:.1}°   Distance {:.0} km   Vitesse radiale {:+.2} km/s", l.az, l.el, l.range_km, l.range_rate / 1000.0).replace('.', ",")).size(15.0).color(theme::TEXT()));
+                    ui.label(RichText::new(crate::i18n::tr(format!("Azimut {:.0}°   Élévation {:.1}°   Distance {:.0} km   Vitesse radiale {:+.2} km/s", l.az, l.el, l.range_km, l.range_rate / 1000.0).replace('.', crate::i18n::comma()))).size(15.0).color(theme::TEXT()));
                     if vis {
-                        ui.label(RichText::new(" VISIBLE ").strong().color(theme::BG()).background_color(theme::GREEN()));
+                        ui.label(RichText::new(crate::i18n::tr(" VISIBLE ")).strong().color(theme::BG()).background_color(theme::GREEN()));
                     }
                 });
                 if let Some(p) = self.sat_ui.passes.1.first() {
                     if !vis && p.aos > now {
                         let m = (p.aos - now).num_seconds();
-                        ui.label(RichText::new(format!("Prochain passage dans {} h {:02} min ({}), élévation max {:.0}°", m / 3600, (m % 3600) / 60, hm(p.aos), p.max_el)).color(theme::CYAN()));
+                        ui.label(RichText::new(crate::i18n::tr(format!("Prochain passage dans {} h {:02} min ({}), élévation max {:.0}°", m / 3600, (m % 3600) / 60, hm(p.aos), p.max_el))).color(theme::CYAN()));
                     }
                 }
                 let t = tracking.as_ref().map(|x| x.1.clone()).or_else(|| txs.get(self.sat_ui.tx_idx).cloned());
                 if let Some(t) = t {
                     let down = if tracking.is_some() { self.sat_ui.sat_down.unwrap_or(t.center_down()) } else { t.center_down() };
                     let rx = sat::doppler(down as f64, l.range_rate);
-                    let mut s = format!("Réception {} MHz ({:+.0} Hz)", mhz(rx), rx - down as f64);
+                    let mut s = crate::i18n::tr(format!("Réception {} MHz ({:+.0} Hz)", mhz(rx), rx - down as f64));
                     if let Some(up) = t.up_for(down) {
                         let tx = sat::uplink(up as f64, l.range_rate);
-                        s += &format!("    Émission {} MHz ({:+.0} Hz)", mhz(tx), tx - up as f64);
+                        s += &crate::i18n::tr(format!("    Émission {} MHz ({:+.0} Hz)", mhz(tx), tx - up as f64));
                     }
                     ui.label(RichText::new(s).size(15.0).color(theme::AMBER()));
                     if tracking.is_some() && t.linear() {
                         ui.horizontal(|ui| {
-                            ui.label("Position dans le transpondeur (au satellite)");
+                            ui.label(crate::i18n::tr("Position dans le transpondeur (au satellite)"));
                             let mut khz = down as f64 / 1e3;
                             let r = ui.add(egui::DragValue::new(&mut khz).range(t.down as f64 / 1e3..=t.down_hi.unwrap_or(t.down) as f64 / 1e3).speed(0.05).fixed_decimals(2).suffix(" kHz"));
                             if r.changed() {
@@ -328,65 +328,65 @@ impl App {
                     }
                 }
             } else if !self.sat_ui.sats.is_empty() && sel != 0 {
-                ui.label(RichText::new("Position indisponible (orbite trop ancienne ?)").color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("Position indisponible (orbite trop ancienne ?)")).color(theme::MUTED()));
             }
             ui.horizontal(|ui| {
                 if tracking.is_some() {
-                    if ui.add(egui::Button::new(RichText::new("■ Arrêter le suivi").color(egui::Color32::WHITE)).fill(theme::RED())).clicked() {
+                    if ui.add(egui::Button::new(RichText::new(crate::i18n::tr("■ Arrêter le suivi")).color(egui::Color32::WHITE)).fill(theme::RED())).clicked() {
                         stop = true;
                     }
                 } else {
                     let ok = txs.get(self.sat_ui.tx_idx).is_some();
-                    if ui.add_enabled(ok, egui::Button::new(RichText::new("▶ Suivre ce satellite").color(egui::Color32::WHITE)).fill(theme::ACCENT()))
-                        .on_hover_text("Règle le poste (VFO A en réception, VFO B en émission, split) et corrige le Doppler chaque seconde. Dans un transpondeur linéaire, tournez le VFO : l'émission suit.")
+                    if ui.add_enabled(ok, egui::Button::new(RichText::new(crate::i18n::tr("▶ Suivre ce satellite")).color(egui::Color32::WHITE)).fill(theme::ACCENT()))
+                        .on_hover_text(crate::i18n::tr("Règle le poste (VFO A en réception, VFO B en émission, split) et corrige le Doppler chaque seconde. Dans un transpondeur linéaire, tournez le VFO : l'émission suit."))
                         .clicked()
                     {
                         start = txs.get(self.sat_ui.tx_idx).cloned().map(|t| (sel, t));
                     }
                 }
-                ui.checkbox(&mut ns.sat_rotor, "Piloter le rotor").on_hover_text("Rotor réglé dans Trafic › Rotor d'antenne ; cochez « azimut + élévation » s'il en a une.");
-                ui.label("Passages au-dessus de");
+                ui.checkbox(&mut ns.sat_rotor, crate::i18n::tr("Piloter le rotor")).on_hover_text(crate::i18n::tr("Rotor réglé dans Trafic › Rotor d'antenne ; cochez « azimut + élévation » s'il en a une."));
+                ui.label(crate::i18n::tr("Passages au-dessus de"));
                 ui.add(egui::DragValue::new(&mut ns.sat_min_el).range(0..=60).suffix("°"));
             });
             if !self.sat_ui.status.is_empty() {
-                ui.label(RichText::new(&self.sat_ui.status).color(theme::CYAN()));
+                ui.label(RichText::new(crate::i18n::tr(&self.sat_ui.status)).color(theme::CYAN()));
             }
             if tracking.is_some() {
-                ui.label(RichText::new("Les QSO enregistrés pendant le suivi portent PROP_MODE = SAT et le nom du satellite (pour LoTW), avec les fréquences de montée et de descente.").small().color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("Les QSO enregistrés pendant le suivi portent PROP_MODE = SAT et le nom du satellite (pour LoTW), avec les fréquences de montée et de descente.")).small().color(theme::MUTED()));
             }
             ui.separator();
-            ui.label(RichText::new("PASSAGES DES 24 PROCHAINES HEURES (heure locale)").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("PASSAGES DES 24 PROCHAINES HEURES (heure locale)")).small().color(theme::MUTED()));
             egui::ScrollArea::vertical().id_salt("satp").max_height(150.0).show(ui, |ui| {
                 egui::Grid::new("satpass").striped(true).num_columns(6).spacing([16.0, 4.0]).show(ui, |ui| {
                     for h in ["Date", "Début", "Fin", "Élév. max", "Azimuts", "Durée"] {
-                        ui.label(RichText::new(h).strong());
+                        ui.label(RichText::new(crate::i18n::tr(h)).strong());
                     }
                     ui.end_row();
                     for p in self.sat_ui.passes.1.iter().take(15) {
                         let d = (p.los - p.aos).num_seconds();
-                        ui.label(p.aos.with_timezone(&Local).format("%d/%m").to_string());
-                        ui.label(if p.ongoing { "en cours".into() } else { hm(p.aos) });
-                        ui.label(hm(p.los));
-                        ui.label(RichText::new(format!("{:.0}°", p.max_el)).color(if p.max_el >= 30.0 { theme::GREEN() } else { theme::TEXT() }));
-                        ui.label(format!("{:.0}° → {:.0}°", p.az_aos, p.az_los));
-                        ui.label(format!("{} min {:02}", d / 60, d % 60));
+                        ui.label(crate::i18n::tr(p.aos.with_timezone(&Local).format("%d/%m").to_string()));
+                        ui.label(crate::i18n::tr(if p.ongoing { "en cours".into() } else { hm(p.aos) }));
+                        ui.label(crate::i18n::tr(hm(p.los)));
+                        ui.label(RichText::new(crate::i18n::tr(format!("{:.0}°", p.max_el))).color(if p.max_el >= 30.0 { theme::GREEN() } else { theme::TEXT() }));
+                        ui.label(crate::i18n::tr(format!("{:.0}° → {:.0}°", p.az_aos, p.az_los)));
+                        ui.label(crate::i18n::tr(format!("{} min {:02}", d / 60, d % 60)));
                         ui.end_row();
                     }
                 });
             });
             ui.separator();
-            ui.label(RichText::new("PROCHAINS PASSAGES, TOUS SATELLITES AVEC LIAISON MONTANTE (12 h)").small().color(theme::MUTED()));
+            ui.label(RichText::new(crate::i18n::tr("PROCHAINS PASSAGES, TOUS SATELLITES AVEC LIAISON MONTANTE (12 h)")).small().color(theme::MUTED()));
             let mut pick = None;
             egui::ScrollArea::vertical().id_salt("satu").max_height(170.0).show(ui, |ui| {
                 egui::Grid::new("satup").striped(true).num_columns(5).spacing([16.0, 4.0]).show(ui, |ui| {
                     for (name, n, p) in self.sat_ui.upcoming.as_ref().map(|u| u.1.as_slice()).unwrap_or(&[]) {
-                        if ui.add_enabled(tracking.is_none(), egui::Button::new(name.as_str()).frame(false)).on_hover_text("Choisir ce satellite").clicked() {
+                        if ui.add_enabled(tracking.is_none(), egui::Button::new(crate::i18n::tr(name.as_str())).frame(false)).on_hover_text(crate::i18n::tr("Choisir ce satellite")).clicked() {
                             pick = Some(*n);
                         }
-                        ui.label(if p.ongoing { "en cours".into() } else { hm(p.aos) });
-                        ui.label(hm(p.los));
-                        ui.label(RichText::new(format!("{:.0}°", p.max_el)).color(if p.max_el >= 30.0 { theme::GREEN() } else { theme::TEXT() }));
-                        ui.label(format!("{:.0}° → {:.0}°", p.az_aos, p.az_los));
+                        ui.label(crate::i18n::tr(if p.ongoing { "en cours".into() } else { hm(p.aos) }));
+                        ui.label(crate::i18n::tr(hm(p.los)));
+                        ui.label(RichText::new(crate::i18n::tr(format!("{:.0}°", p.max_el))).color(if p.max_el >= 30.0 { theme::GREEN() } else { theme::TEXT() }));
+                        ui.label(crate::i18n::tr(format!("{:.0}° → {:.0}°", p.az_aos, p.az_los)));
                         ui.end_row();
                     }
                 });
@@ -394,7 +394,7 @@ impl App {
             if let Some(n) = pick {
                 ns.sat_last = n;
             }
-            ui.label(RichText::new(&self.sat_ui.msg).small().color(theme::MUTED()));
+            ui.label(RichText::new(self.sat_ui.msg.split(" ; ").map(crate::i18n::tr).collect::<Vec<_>>().join(" ; ")).small().color(theme::MUTED()));
         });
         if ns.sat_last != s.sat_last {
             self.sat_ui.tx_idx = 0;

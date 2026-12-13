@@ -184,7 +184,7 @@ impl App {
         let mut open = true;
         let mut recall: Option<Mem> = None;
         let mut changed = false;
-        egui::Window::new("💾 Mémoires et scan").open(&mut open).default_size([760.0, 620.0]).max_width(900.0).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("💾 Mémoires et scan")).open(&mut open).default_size([760.0, 620.0]).max_width(900.0).resizable(true).show(ctx, |ui| {
             ui.set_min_width(700.0);
             let h = 260.0;
             let n = self.mem.list.len();
@@ -206,7 +206,7 @@ impl App {
                 .header(22.0, |mut hd| {
                     for t in ["Canal", "Nom", "Fréquence", "Mode", "Relais", "Tonalité"] {
                         hd.col(|ui| {
-                            ui.label(RichText::new(t).strong());
+                            ui.label(RichText::new(crate::i18n::tr(t)).strong());
                         });
                     }
                 })
@@ -217,12 +217,12 @@ impl App {
                         let m = &mut self.mem.list[i];
                         let before = m.clone();
                         row.col(|ui| {
-                            let r = ui.add(egui::Label::new(RichText::new(format!("▶ {:>3}", m.ch)).monospace().color(if m.dirty { theme::AMBER() } else { theme::TEXT() })).sense(egui::Sense::click()).selectable(false));
+                            let r = ui.add(egui::Label::new(RichText::new(crate::i18n::tr(format!("▶ {:>3}", m.ch))).monospace().color(if m.dirty { theme::AMBER() } else { theme::TEXT() })).sense(egui::Sense::click()).selectable(false));
                             if r.clicked() {
                                 self.mem.sel = Some(i);
                                 recall = Some(m.clone());
                             }
-                            r.on_hover_text("Clic : rappeler la mémoire sur le poste");
+                            r.on_hover_text(crate::i18n::tr("Clic : rappeler la mémoire sur le poste"));
                         });
                         row.col(|ui| {
                             ui.add(egui::TextEdit::singleline(&mut m.name).desired_width(f32::INFINITY));
@@ -247,9 +247,9 @@ impl App {
                             }
                         });
                         row.col(|ui| {
-                            egui::ComboBox::from_id_salt(("mm", i)).width(80.0).selected_text(&m.mode).show_ui(ui, |ui| {
+                            egui::ComboBox::from_id_salt(("mm", i)).width(80.0).selected_text(crate::i18n::tr(&m.mode)).show_ui(ui, |ui| {
                                 for md in mem::MODES {
-                                    ui.selectable_value(&mut m.mode, md.to_string(), *md);
+                                    ui.selectable_value(&mut m.mode, md.to_string(), crate::i18n::tr(*md));
                                 }
                             });
                         });
@@ -259,14 +259,14 @@ impl App {
                                 "-" => format!("−{} kHz", m.offset / 1000),
                                 _ => "simplex".into(),
                             };
-                            egui::ComboBox::from_id_salt(("ms", i)).width(100.0).selected_text(label).show_ui(ui, |ui| {
-                                ui.selectable_value(&mut m.shift, String::new(), "simplex");
-                                ui.selectable_value(&mut m.shift, "-".into(), "− (décalage négatif)");
-                                ui.selectable_value(&mut m.shift, "+".into(), "+ (décalage positif)");
+                            egui::ComboBox::from_id_salt(("ms", i)).width(100.0).selected_text(crate::i18n::tr(label)).show_ui(ui, |ui| {
+                                ui.selectable_value(&mut m.shift, String::new(), crate::i18n::tr("simplex"));
+                                ui.selectable_value(&mut m.shift, "-".into(), crate::i18n::tr("− (décalage négatif)"));
+                                ui.selectable_value(&mut m.shift, "+".into(), crate::i18n::tr("+ (décalage positif)"));
                                 ui.separator();
                                 let mut k = (m.offset / 1000) as u32;
                                 ui.horizontal(|ui| {
-                                    ui.label("Décalage");
+                                    ui.label(crate::i18n::tr("Décalage"));
                                     if ui.add(egui::DragValue::new(&mut k).range(0..=10_000).suffix(" kHz")).changed() {
                                         m.offset = k as u64 * 1000;
                                     }
@@ -274,16 +274,16 @@ impl App {
                             });
                         });
                         row.col(|ui| {
-                            egui::ComboBox::from_id_salt(("mt", i)).width(70.0).selected_text(if m.tone_mode.is_empty() { "aucune" } else { &m.tone_mode }).show_ui(ui, |ui| {
-                                ui.selectable_value(&mut m.tone_mode, String::new(), "aucune");
-                                ui.selectable_value(&mut m.tone_mode, "Tone".into(), "Tone (émission)");
-                                ui.selectable_value(&mut m.tone_mode, "TSQ".into(), "TSQ (émission et réception)");
-                                ui.selectable_value(&mut m.tone_mode, "DCS".into(), "DCS");
+                            egui::ComboBox::from_id_salt(("mt", i)).width(70.0).selected_text(crate::i18n::tr(if m.tone_mode.is_empty() { "aucune" } else { &m.tone_mode })).show_ui(ui, |ui| {
+                                ui.selectable_value(&mut m.tone_mode, String::new(), crate::i18n::tr("aucune"));
+                                ui.selectable_value(&mut m.tone_mode, "Tone".into(), crate::i18n::tr("Tone (émission)"));
+                                ui.selectable_value(&mut m.tone_mode, "TSQ".into(), crate::i18n::tr("TSQ (émission et réception)"));
+                                ui.selectable_value(&mut m.tone_mode, "DCS".into(), crate::i18n::tr("DCS"));
                             });
                             if m.tone_mode == "Tone" || m.tone_mode == "TSQ" {
-                                egui::ComboBox::from_id_salt(("mf", i)).width(60.0).selected_text(format!("{:.1}", m.tone)).show_ui(ui, |ui| {
+                                egui::ComboBox::from_id_salt(("mf", i)).width(60.0).selected_text(crate::i18n::tr(format!("{:.1}", m.tone))).show_ui(ui, |ui| {
                                     for t in mem::CTCSS {
-                                        ui.selectable_value(&mut m.tone, *t, format!("{t:.1} Hz"));
+                                        ui.selectable_value(&mut m.tone, *t, crate::i18n::tr(format!("{t:.1} Hz")));
                                     }
                                 });
                             }
@@ -299,7 +299,7 @@ impl App {
                     });
                 });
             if n == 0 {
-                ui.label(RichText::new("Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Clic sur le numéro ou la ligne : rappeler la mémoire sur le poste.").color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Clic sur le numéro ou la ligne : rappeler la mémoire sur le poste.")).color(theme::MUTED()));
             }
             });
             ui.add_space(4.0);
@@ -313,22 +313,22 @@ impl App {
             };
             ui.horizontal(|ui| {
                 let can = on_rig && rig_on && !self.mem.busy;
-                if ui.add_enabled(can, egui::Button::new("Lire les mémoires du poste").min_size(egui::vec2(w, 26.0))).on_disabled_hover_text(tip).clicked() {
+                if ui.add_enabled(can, egui::Button::new(crate::i18n::tr("Lire les mémoires du poste")).min_size(egui::vec2(w, 26.0))).on_disabled_hover_text(crate::i18n::tr(tip)).clicked() {
                     self.mem.busy = true;
                     self.shared.status(|st| st.mem_msg = "Lecture des mémoires…".into());
                     self.shared.rig_cmd(RigCmd::MemRead { group: self.mem.group });
                 }
                 let dirty: Vec<Mem> = self.mem.list.iter().filter(|m| m.dirty).cloned().collect();
                 if ui
-                    .add_enabled(can && !dirty.is_empty(), egui::Button::new(format!("Écrire dans le poste ({})", dirty.len())).min_size(egui::vec2(w, 26.0)))
-                    .on_hover_text("Écrit les canaux modifiés (en orange), puis les relit pour vérifier. Les mémoires du poste sont sauvegardées en CSV à chaque lecture.")
+                    .add_enabled(can && !dirty.is_empty(), egui::Button::new(crate::i18n::tr(format!("Écrire dans le poste ({})", dirty.len()))).min_size(egui::vec2(w, 26.0)))
+                    .on_hover_text(crate::i18n::tr("Écrit les canaux modifiés (en orange), puis les relit pour vérifier. Les mémoires du poste sont sauvegardées en CSV à chaque lecture."))
                     .clicked()
                 {
                     self.mem.busy = true;
                     self.shared.status(|st| st.mem_msg = "Écriture des mémoires…".into());
                     self.shared.rig_cmd(RigCmd::MemWrite { group: self.mem.group, mems: dirty, template: self.mem.template.clone() });
                 }
-                if ui.add(egui::Button::new("Ajouter un canal").min_size(egui::vec2(w, 26.0))).clicked() {
+                if ui.add(egui::Button::new(crate::i18n::tr("Ajouter un canal")).min_size(egui::vec2(w, 26.0))).clicked() {
                     let ch = self.mem.list.iter().map(|m| m.ch).max().unwrap_or(0) + 1;
                     let (hz, mode) = self
                         .shared
@@ -355,7 +355,7 @@ impl App {
                 }
             });
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::new("Importer CSV…").min_size(egui::vec2(w, 26.0))).clicked() {
+                if ui.add(egui::Button::new(crate::i18n::tr("Importer CSV…")).min_size(egui::vec2(w, 26.0))).clicked() {
                     if let Some(p) = rfd::FileDialog::new().add_filter("CSV", &["csv", "CSV", "txt"]).pick_file() {
                         match std::fs::read(&p).map_err(|e| e.to_string()).and_then(|b| mem::from_csv(&b)) {
                             Ok(v) => {
@@ -376,7 +376,7 @@ impl App {
                         }
                     }
                 }
-                if ui.add(egui::Button::new("Exporter CSV…").min_size(egui::vec2(w, 26.0))).clicked() {
+                if ui.add(egui::Button::new(crate::i18n::tr("Exporter CSV…")).min_size(egui::vec2(w, 26.0))).clicked() {
                     if let Some(p) = rfd::FileDialog::new().set_file_name("memoires.csv").add_filter("CSV", &["csv"]).save_file() {
                         match mem::to_csv(&self.mem.list).and_then(|b| std::fs::write(&p, b).map_err(|e| e.to_string())) {
                             Ok(()) => self.toast(format!("Exporté : {}", p.display())),
@@ -384,7 +384,7 @@ impl App {
                         }
                     }
                 }
-                if ui.add_enabled(self.mem.sel.is_some(), egui::Button::new("Retirer le canal de la liste").min_size(egui::vec2(w, 26.0))).on_hover_text("Le retire de la liste du PC ; le poste n'est pas modifié").clicked() {
+                if ui.add_enabled(self.mem.sel.is_some(), egui::Button::new(crate::i18n::tr("Retirer le canal de la liste")).min_size(egui::vec2(w, 26.0))).on_hover_text(crate::i18n::tr("Le retire de la liste du PC ; le poste n'est pas modifié")).clicked() {
                     if let Some(i) = self.mem.sel.take() {
                         if i < self.mem.list.len() {
                             self.mem.list.remove(i);
@@ -394,42 +394,42 @@ impl App {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} canaux", self.mem.list.len())).small().color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr(format!("{} canaux", self.mem.list.len()))).small().color(theme::MUTED()));
                 if matches!(s.cat_model.as_str(), "ic705" | "ic905" | "ic9700") {
-                    ui.label(if s.cat_model == "ic9700" { "Bande (1 = 144, 2 = 430, 3 = 1200)" } else { "Groupe" });
+                    ui.label(crate::i18n::tr(if s.cat_model == "ic9700" { "Bande (1 = 144, 2 = 430, 3 = 1200)" } else { "Groupe" }));
                     ui.add(egui::DragValue::new(&mut self.mem.group).range(if s.cat_model == "ic9700" { 1..=3 } else { 0..=99 }));
                 }
                 if !msg.is_empty() {
-                    ui.label(RichText::new(&msg).small().color(if self.mem.busy { theme::AMBER() } else { theme::MUTED() }));
+                    ui.label(RichText::new(crate::i18n::tr(&msg)).small().color(if self.mem.busy { theme::AMBER() } else { theme::MUTED() }));
                 }
             });
             ui.separator();
-            ui.label(RichText::new("Scan").strong().color(theme::ORANGE()));
+            ui.label(RichText::new(crate::i18n::tr("Scan")).strong().color(theme::ORANGE()));
             egui::Grid::new("scan").num_columns(4).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Source");
-                egui::ComboBox::from_id_salt("ssrc").width(220.0).selected_text(if self.mem.scan_src == 0 { "Mémoires du tableau" } else { "Plage de fréquences" }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.mem.scan_src, 0, "Mémoires du tableau");
-                    ui.selectable_value(&mut self.mem.scan_src, 1, "Plage de fréquences");
+                ui.label(crate::i18n::tr("Source"));
+                egui::ComboBox::from_id_salt("ssrc").width(220.0).selected_text(crate::i18n::tr(if self.mem.scan_src == 0 { "Mémoires du tableau" } else { "Plage de fréquences" })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.mem.scan_src, 0, crate::i18n::tr("Mémoires du tableau"));
+                    ui.selectable_value(&mut self.mem.scan_src, 1, crate::i18n::tr("Plage de fréquences"));
                 });
-                ui.label("Seuil");
-                egui::ComboBox::from_id_salt("sthr").width(80.0).selected_text(THRESHOLDS[self.mem.thr].0).show_ui(ui, |ui| {
+                ui.label(crate::i18n::tr("Seuil"));
+                egui::ComboBox::from_id_salt("sthr").width(80.0).selected_text(crate::i18n::tr(THRESHOLDS[self.mem.thr].0)).show_ui(ui, |ui| {
                     for (i, (t, _)) in THRESHOLDS.iter().enumerate() {
-                        ui.selectable_value(&mut self.mem.thr, i, *t);
+                        ui.selectable_value(&mut self.mem.thr, i, crate::i18n::tr(*t));
                     }
                 });
                 ui.end_row();
-                ui.add_enabled(self.mem.scan_src == 1, egui::Label::new("De (MHz)"));
+                ui.add_enabled(self.mem.scan_src == 1, egui::Label::new(crate::i18n::tr("De (MHz)")));
                 ui.add_enabled(self.mem.scan_src == 1, egui::TextEdit::singleline(&mut self.mem.from).desired_width(120.0));
-                ui.label("Écoute");
+                ui.label(crate::i18n::tr("Écoute"));
                 ui.add(egui::DragValue::new(&mut self.mem.listen).range(1..=60).suffix(" s"));
                 ui.end_row();
-                ui.add_enabled(self.mem.scan_src == 1, egui::Label::new("À (MHz)"));
+                ui.add_enabled(self.mem.scan_src == 1, egui::Label::new(crate::i18n::tr("À (MHz)")));
                 ui.add_enabled(self.mem.scan_src == 1, egui::TextEdit::singleline(&mut self.mem.to).desired_width(120.0));
-                ui.add_enabled(self.mem.scan_src == 1, egui::Label::new("Pas"));
+                ui.add_enabled(self.mem.scan_src == 1, egui::Label::new(crate::i18n::tr("Pas")));
                 ui.add_enabled_ui(self.mem.scan_src == 1, |ui| {
-                    egui::ComboBox::from_id_salt("sstep").width(90.0).selected_text(STEPS[self.mem.step].0).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("sstep").width(90.0).selected_text(crate::i18n::tr(STEPS[self.mem.step].0)).show_ui(ui, |ui| {
                         for (i, (t, _)) in STEPS.iter().enumerate() {
-                            ui.selectable_value(&mut self.mem.step, i, *t);
+                            ui.selectable_value(&mut self.mem.step, i, crate::i18n::tr(*t));
                         }
                     });
                 });
@@ -444,9 +444,9 @@ impl App {
                     }
                     if let Some((hz, _, name)) = cur {
                         let state = if holding { "arrêt sur signal" } else { "recherche" };
-                        ui.label(RichText::new(format!("{}  {name}  · {state}", mem::fmt_hz(hz))).monospace().color(if holding { theme::GREEN() } else { theme::CYAN() }));
+                        ui.label(RichText::new(crate::i18n::tr(format!("{}  {name}  · {state}", mem::fmt_hz(hz)))).monospace().color(if holding { theme::GREEN() } else { theme::CYAN() }));
                     }
-                } else if ui.add_enabled(rig_on, egui::Button::new("Démarrer le scan")).on_disabled_hover_text("Le poste n'est pas connecté").on_hover_text("Le scan s'arrête sur un signal au-dessus du seuil, l'écoute tant qu'il est là, puis repart après la durée d'écoute").clicked() {
+                } else if ui.add_enabled(rig_on, egui::Button::new(crate::i18n::tr("Démarrer le scan"))).on_disabled_hover_text(crate::i18n::tr("Le poste n'est pas connecté")).on_hover_text(crate::i18n::tr("Le scan s'arrête sur un signal au-dessus du seuil, l'écoute tant qu'il est là, puis repart après la durée d'écoute")).clicked() {
                     let list: Vec<(u64, Option<String>, String)> = if self.mem.scan_src == 0 {
                         self.mem.list.iter().map(|m| (m.hz, Some(m.rig_mode().to_string()), format!("{} {}", m.ch, m.name))).collect()
                     } else {

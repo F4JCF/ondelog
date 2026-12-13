@@ -435,7 +435,7 @@ pub fn describe(hz: u64) -> Option<(String, [u8; 3])> {
                     lo as f64 / 1e6,
                     hi as f64 / 1e6
                 )
-                .replace('.', ","),
+                .replace('.', if crate::i18n::en() { "." } else { "," }),
                 col,
             )
         }

@@ -1,3 +1,10 @@
+## OndeLog 0.27.0
+
+**Nouveautés**
+
+- **Interface en anglais** : Affichage › Langue / Language (ou Paramètres › Général). Changement immédiat, sans redémarrage, gardé par PC. Menus, fenêtres, messages et bulles d'aide sont traduits ; les QSO, fichiers ADIF/Cabrillo, cartes QSL et diplômes ne changent pas.
+- Mode d'emploi mis à jour (chapitre 4). Il reste en français.
+
 ## OndeLog 0.26.0
 
 **Nouveautés**
