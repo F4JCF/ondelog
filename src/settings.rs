@@ -102,6 +102,8 @@ pub struct Settings {
     pub clublog_password: String,
     pub clublog_call: String,
     pub clublog_api: String,
+    /// jeton de la nouvelle API Club Log (cl_…)
+    pub clublog_token: String,
     /// concours : opérateur au micro sur ce PC et numéro d'émetteur (multi-opérateur)
     pub contest_op: String,
     pub contest_tx: String,
@@ -216,6 +218,7 @@ impl Default for Settings {
             clublog_password: String::new(),
             clublog_call: String::new(),
             clublog_api: String::new(),
+            clublog_token: String::new(),
             contest_op: String::new(),
             contest_tx: "0".into(),
             rot_backend: "none".into(),

@@ -239,26 +239,56 @@ pub fn default_tqsl() -> String {
     }
 }
 
+/// Club Log : nouvelle API (jeton « cl_… » créé dans Settings › API), envoi d'un fichier ADIF
 pub fn clublog_upload(cfg: &Settings, adif: &str) -> Result<String, String> {
-    if cfg.clublog_email.trim().is_empty() || cfg.clublog_call.trim().is_empty() {
-        return Err("compte Club Log non renseigné (Paramètres › QSL en ligne)".into());
+    let token = cfg.clublog_token.trim();
+    let call = cfg.clublog_call.trim().to_uppercase();
+    if token.is_empty() || call.is_empty() {
+        return Err("jeton ou indicatif Club Log non renseigné (Paramètres › QSL en ligne)".into());
     }
-    if cfg.clublog_api.trim().is_empty() {
-        return Err("clé API Club Log manquante (à demander sur clublog.org, Settings › API Keys)".into());
+    let ua = format!("OndeLog/{} ({call})", crate::updater::VERSION);
+    let a = ureq::AgentBuilder::new().timeout(Duration::from_secs(120)).user_agent(&ua).build();
+    let (ct, body) = multipart(&[], "file", "ondelog.adi", adif.as_bytes());
+    let url = format!("https://clublog.org/api/v1/logs/{call}/uploads");
+    let res = a
+        .post(&url)
+        .set("Authorization", &format!("Bearer {token}"))
+        .set("Content-Type", &ct)
+        .send_bytes(&body);
+    let j: serde_json::Value = match res {
+        Ok(r) => serde_json::from_str(&r.into_string().unwrap_or_default()).unwrap_or_default(),
+        Err(ureq::Error::Status(code, r)) => {
+            let j: serde_json::Value = serde_json::from_str(&r.into_string().unwrap_or_default()).unwrap_or_default();
+            let m = j["message"].as_str().unwrap_or("").to_string();
+            return Err(match code {
+                401 => "jeton Club Log refusé (vérifiez-le dans Settings › API)".into(),
+                403 => format!("l'indicatif {call} n'est pas sur ce compte Club Log"),
+                409 => "ce fichier a déjà été envoyé ces 3 derniers jours".into(),
+                429 => "trop de demandes, réessayez dans quelques minutes".into(),
+                c => format!("Club Log a répondu {c} {m}"),
+            });
+        }
+        Err(e) => return Err(e.to_string()),
+    };
+    // l'import se fait en file d'attente : on suit son avancement un moment
+    let id = j["upload_id"].as_str().map(|s| s.to_string()).or_else(|| j["upload_id"].as_i64().map(|n| n.to_string()));
+    let Some(id) = id else {
+        return Ok("fichier reçu par Club Log".into());
+    };
+    for _ in 0..12 {
+        std::thread::sleep(Duration::from_secs(5));
+        let r = a
+            .get(&format!("https://clublog.org/api/v1/logs/{call}/uploads/{id}"))
+            .set("Authorization", &format!("Bearer {token}"))
+            .call();
+        if let Ok(r) = r {
+            let v: serde_json::Value = serde_json::from_str(&r.into_string().unwrap_or_default()).unwrap_or_default();
+            if v["status"].as_str() == Some("finished") {
+                return Ok("fichier importé par Club Log".into());
+            }
+        }
     }
-    let r = post_multipart(
-        "https://clublog.org/putlogs.php",
-        &[
-            ("email", cfg.clublog_email.trim()),
-            ("password", &cfg.clublog_password),
-            ("callsign", &cfg.clublog_call.trim().to_uppercase()),
-            ("api", cfg.clublog_api.trim()),
-            ("clear", "0"),
-        ],
-        "file",
-        adif,
-    )?;
-    Ok(strip_html(&r).chars().take(160).collect::<String>())
+    Ok("fichier reçu par Club Log, import en cours chez eux".into())
 }
 
 /// Lance un envoi en arrière-plan
@@ -505,7 +535,7 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).password(true));
     };
     let tx = |ui: &mut egui::Ui, v: &mut String, hint: &str| {
-        ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).hint_text(hint));
+        ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).hint_text(RichText::new(hint).italics().color(egui::Color32::from_gray(110))));
     };
     theme::section(ui, "LoTW (ARRL)");
     egui::Grid::new("q_lotw").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
@@ -526,10 +556,10 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         });
         ui.end_row();
         ui.label("Lieu de station TQSL");
-        tx(ui, &mut s.tqsl_location, "nom exact, ex. Domicile");
+        tx(ui, &mut s.tqsl_location, "nom exact du lieu dans TQSL");
         ui.end_row();
     });
-    ui.label(RichText::new("L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » et recopiez son nom ici. Le mot de passe LoTW (site web) sert à télécharger les confirmations.").small().color(theme::MUTED));
+    ui.label(RichText::new("L'envoi passe par TQSL (gratuit, ARRL) avec votre certificat : créez d'abord dans TQSL un « lieu de station » (Station › Add Station Location) et recopiez son nom exact ici : sans lui, l'envoi est refusé. Le mot de passe LoTW (site web) sert à télécharger les confirmations.").small().color(theme::MUTED));
     ui.add_space(6.0);
     theme::section(ui, "eQSL");
     egui::Grid::new("q_eqsl").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
@@ -546,20 +576,14 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
     ui.add_space(6.0);
     theme::section(ui, "Club Log");
     egui::Grid::new("q_cl").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-        ui.label("E-mail du compte");
-        tx(ui, &mut s.clublog_email, "");
-        ui.end_row();
-        ui.label("Mot de passe");
-        pw(ui, &mut s.clublog_password);
-        ui.end_row();
         ui.label("Indicatif du log");
         tx(ui, &mut s.clublog_call, "F4XXX");
         ui.end_row();
-        ui.label("Clé API");
-        tx(ui, &mut s.clublog_api, "à demander sur clublog.org");
+        ui.label("Jeton (token)");
+        pw(ui, &mut s.clublog_token);
         ui.end_row();
     });
-    ui.label(RichText::new("Club Log demande une clé API, à obtenir gratuitement sur clublog.org (Settings › API Keys / Helpdesk).").small().color(theme::MUTED));
+    ui.label(RichText::new("Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.").small().color(theme::MUTED));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new(format!(
