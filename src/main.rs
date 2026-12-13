@@ -4,6 +4,7 @@ mod adif;
 mod audio;
 mod backup;
 mod bandplan;
+mod award;
 mod bands;
 mod carte;
 mod carte_ui;
@@ -33,6 +34,7 @@ mod shared;
 mod solar;
 mod spots;
 mod spots_ui;
+mod stats_ui;
 mod sync;
 mod theme;
 mod updater;
@@ -45,7 +47,7 @@ use egui::{Align, Color32, Key, Layout, RichText};
 use egui_extras::{Column, TableBuilder};
 use settings::Settings;
 use shared::Shared;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
@@ -358,6 +360,7 @@ struct App {
     settings_win: Option<Settings>,
     profiles_win: Option<(Option<usize>, Profile)>,
     stats_win: bool,
+    stats: stats_ui::StatsUi,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -487,6 +490,7 @@ impl App {
             settings_win: None,
             profiles_win: None,
             stats_win: false,
+            stats: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -2618,44 +2622,7 @@ impl App {
                 });
         }
 
-        if self.stats_win {
-            let mut open = true;
-            egui::Window::new("Statistiques")
-                .open(&mut open)
-                .show(ctx, |ui| {
-                    let mut by_band: BTreeMap<&str, usize> = BTreeMap::new();
-                    let mut by_mode: BTreeMap<&str, usize> = BTreeMap::new();
-                    let mut calls = std::collections::HashSet::new();
-                    let (mut pr, mut lr, mut er) = (0, 0, 0);
-                    for &i in &self.view {
-                        let q = &self.qsos[i];
-                        *by_band.entry(q.band.as_str()).or_default() += 1;
-                        *by_mode.entry(q.mode.as_str()).or_default() += 1;
-                        calls.insert(q.call.as_str());
-                        pr += matches!(ex(q, "QSL_RCVD"), "Y" | "V") as usize;
-                        lr += matches!(ex(q, "LOTW_QSL_RCVD"), "Y" | "V") as usize;
-                        er += matches!(ex(q, "EQSL_QSL_RCVD"), "Y" | "V") as usize;
-                    }
-                    ui.label(format!(
-                        "Vue actuelle : {} QSO, {} indicatifs différents",
-                        self.view.len(),
-                        calls.len()
-                    ));
-                    ui.label(format!("QSL reçues : papier {pr}, LoTW {lr}, eQSL {er}"));
-                    ui.separator();
-                    ui.columns(2, |c| {
-                        c[0].strong("Par bande");
-                        for (b, n) in &by_band {
-                            c[0].label(format!("{b:>6} : {n}"));
-                        }
-                        c[1].strong("Par mode");
-                        for (m, n) in &by_mode {
-                            c[1].label(format!("{m:>6} : {n}"));
-                        }
-                    });
-                });
-            self.stats_win = open;
-        }
+        self.stats_window(ctx);
 
         if let Some((idx, mut p)) = self.profiles_win.take() {
             let mut keep = true;

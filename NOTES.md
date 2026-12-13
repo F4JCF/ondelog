@@ -1,9 +1,10 @@
-## OndeLog 0.18.0
+## OndeLog 0.19.0
 
 **Nouveautés**
 
-- **Photo de la station** sous les boutons Enregistrer / Effacer, dans un cadre, dès que la recherche d'indicatif la trouve (QRZ.com avec abonnement XML, HamQTH). Désactivable dans Paramètres › Recherche.
-- **Ligne « Activation » sous le locator** : si la station tapée est spotée en activation (POTA, WWFF, SOTA, WWBOTA), son programme et sa référence se remplissent tout seuls, avec la mention « En activation d'après les spots ». Le QSO arrive ainsi dans la colonne Chasse.
-- Mode d'emploi mis à jour (chapitres 6 et 27).
-
-Rappel 0.17.0 : concours (contest), multi-opérateur et export Cabrillo (chapitre 10).
+- **Statistiques** (Station › Statistiques), nouveaux onglets :
+  - **Mes chasseurs** : classement des stations qui vous ont contacté pendant vos activations (nombre d'activations différentes, QSO, références, période, palier) ;
+  - **Activateurs chassés** : classement des activateurs que vous avez contactés (nombre de références) ;
+  - filtres par programme et par année, export CSV.
+- **Diplômes** : bouton « Diplôme… » sur chaque ligne. Modèle entièrement personnalisable (titre, textes avec champs {CALL}, {COUNT}, {REFS}…, signature, couleurs, photo de fond, logo, paliers Mention / Bronze / Argent / Or / Platine), numérotation automatique, export PDF ou PNG en 300 dpi, et un PDF groupé pour toutes les stations qui atteignent un palier.
+- Mode d'emploi : nouveau chapitre 24 « Statistiques, classements et diplômes ».
