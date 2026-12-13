@@ -7,6 +7,7 @@ Il intègre les composants suivants, chacun sous sa propre licence.
 
 - Table des pays DXCC : dérivée de k0swe/dxcc-json (Apache-2.0).
 - Drapeaux : lipis/flag-icons (MIT).
+- Fond de carte : Natural Earth (domaine public). Positions des pays DXCC : cty.dat de Jim Reisert AD1C (country-files.com).
 - Polices Inter (Rasmus Andersson) et JetBrains Mono (JetBrains) : SIL Open Font License 1.1.
 - Icône « Call Book » : © F4JCF.
 - SSTV : réception par slowrx (portage Rust de slowrx d'Oona Räisänen, MIT), émission par sstv (MIT) ; voir plus bas.
@@ -64,7 +65,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Bibliothèques Rust
 
-- MIT License : 263 composant(s)
+- MIT License : 264 composant(s)
 - ISC License : 24 composant(s)
 - Unicode License v3 : 19 composant(s)
 - Apache License 2.0 : 16 composant(s)
@@ -1636,7 +1637,7 @@ insights.
 ------------------------------------------------------------------------
 ### GNU General Public License v3.0 or later
 
-Utilisée par : ondelog 0.12.0
+Utilisée par : ondelog 0.14.0
 
 ```
                     GNU GENERAL PUBLIC LICENSE
@@ -3298,7 +3299,7 @@ DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------
 ### MIT License
 
-Utilisée par : cfg-if 1.0.5, scoped-tls 1.0.1
+Utilisée par : cfg-if 1.0.5, scoped-tls 1.0.1, socket2 0.5.10
 
 ```
 Copyright (c) 2014 Alex Crichton

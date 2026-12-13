@@ -145,6 +145,31 @@ pub fn grid_to_latlon(g: &str) -> Option<(f64, f64)> {
     Some((lat, lon))
 }
 
+/// Point subsolaire (latitude, longitude en degrés) : là où le soleil est au zénith
+pub fn subsolar(t: chrono::DateTime<chrono::Utc>) -> (f64, f64) {
+    use chrono::{Datelike, Timelike};
+    let doy = t.ordinal() as f64;
+    let hours = t.hour() as f64 + t.minute() as f64 / 60.0 + t.second() as f64 / 3600.0;
+    let g = 2.0 * std::f64::consts::PI / 365.0 * (doy - 1.0 + (hours - 12.0) / 24.0);
+    let decl = 0.006918 - 0.399912 * g.cos() + 0.070257 * g.sin() - 0.006758 * (2.0 * g).cos()
+        + 0.000907 * (2.0 * g).sin()
+        - 0.002697 * (3.0 * g).cos()
+        + 0.00148 * (3.0 * g).sin();
+    let eqt = 229.18
+        * (0.000075 + 0.001868 * g.cos()
+            - 0.032077 * g.sin()
+            - 0.014615 * (2.0 * g).cos()
+            - 0.040849 * (2.0 * g).sin());
+    let mut lon = (720.0 - hours * 60.0 - eqt) / 4.0;
+    while lon > 180.0 {
+        lon -= 360.0;
+    }
+    while lon < -180.0 {
+        lon += 360.0;
+    }
+    (decl.to_degrees(), lon)
+}
+
 /// Hauteur du soleil (degrés) au lieu donné, à l'instant donné (précision ~1°, suffisante pour jour/nuit)
 pub fn sun_elevation(lat: f64, lon: f64, t: chrono::DateTime<chrono::Utc>) -> f64 {
     use chrono::{Datelike, Timelike};

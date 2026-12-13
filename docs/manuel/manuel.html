@@ -63,6 +63,8 @@
   <li><a href="#ft8">Modes numériques FT8 et FT4</a></li>
   <li><a href="#rtty">RTTY et PSK31</a></li>
   <li><a href="#sstv">SSTV (images)</a></li>
+  <li><a href="#carte">Carte des QSO et ligne grise</a></li>
+  <li><a href="#wsjtx">Lien avec WSJT-X</a></li>
   <li><a href="#qsl">Gestion des QSL</a></li>
   <li><a href="#cartes">Cartes QSL personnalisées</a></li>
   <li><a href="#synchro">Synchronisation entre PC</a></li>
@@ -102,10 +104,10 @@
 <h2 id="premiers-pas">3. Premiers pas</h2>
 <ol>
   <li><b>Profil de station</b> : au premier lancement, la fiche du profil « Station fixe » s'ouvre. Renseignez votre indicatif, votre locator, votre ville et votre puissance, puis <i>Enregistrer</i>. OndeLog vous demande ensuite la <b>région IARU</b> de la station (voir chapitre 8).</li>
-  <li><b>Poste</b> : <i>Paramètres › Poste (CAT)</i>, choisissez votre modèle, puis cliquez sur <b>Détecter le poste</b> : OndeLog trouve tout seul le bon port et la bonne vitesse (chapitre 21).</li>
-  <li><b>Recherche d'indicatif</b> : <i>Paramètres › Recherche</i>, saisissez vos identifiants QRZ.com, HamQTH ou QRZCQ (chapitre 22).</li>
-  <li><b>Deuxième PC</b> : <i>Paramètres › Synchro</i>, générez une clé sur le premier PC et recopiez-la sur le second (chapitre 19).</li>
-  <li><b>Nextcloud</b> : <i>Paramètres › Nextcloud</i>, indiquez le serveur et un mot de passe d'application (chapitre 20).</li>
+  <li><b>Poste</b> : <i>Paramètres › Poste (CAT)</i>, choisissez votre modèle, puis cliquez sur <b>Détecter le poste</b> : OndeLog trouve tout seul le bon port et la bonne vitesse (chapitre 23).</li>
+  <li><b>Recherche d'indicatif</b> : <i>Paramètres › Recherche</i>, saisissez vos identifiants QRZ.com, HamQTH ou QRZCQ (chapitre 24).</li>
+  <li><b>Deuxième PC</b> : <i>Paramètres › Synchro</i>, générez une clé sur le premier PC et recopiez-la sur le second (chapitre 21).</li>
+  <li><b>Nextcloud</b> : <i>Paramètres › Nextcloud</i>, indiquez le serveur et un mot de passe d'application (chapitre 22).</li>
   <li>Reprenez votre ancien carnet avec <i>Fichier › Importer un fichier ADIF</i>.</li>
 </ol>
 
@@ -301,7 +303,30 @@
   <li><b>Émettre l'image</b> : le PTT passe par le CAT et la barre rouge montre le temps restant. <b>Stop</b> interrompt l'émission.</li>
 </ul>
 
-<h2 id="qsl">17. Gestion des QSL</h2>
+<h2 id="carte" class="pb">17. Carte des QSO et ligne grise</h2>
+<figure><img src="img/carte.jpg" alt=""><figcaption>Affichage › Carte des QSO et ligne grise</figcaption></figure>
+<p>Une carte du monde avec la <b>nuit</b> en temps réel : la zone sombre est la nuit, le dégradé autour est le crépuscule. La <b>ligne grise</b>, bande de crépuscule entre le jour et la nuit, favorise souvent les liaisons lointaines sur les bandes basses. Le soleil marque l'endroit où il est au zénith. L'ombre est recalculée chaque minute.</p>
+<ul>
+  <li><b>Afficher</b> : les QSO de la liste (avec son filtre et sa recherche), ceux d'aujourd'hui, des 30 derniers jours, tout le carnet, ou aucun. Chaque QSO est un point coloré selon la bande (légende en bas). Il est placé sur son <b>locator</b>, ou à défaut au centre de son pays DXCC.</li>
+  <li><b>Tracer les trajets</b> : relie votre station (point cyan, locator du profil) à chaque QSO par le chemin le plus court sur le globe (orthodromie). Sur cette carte à plat, ce chemin apparaît courbé.</li>
+  <li><b>Survol</b> d'un point : indicatif, date, bande et mode des QSO à cet endroit. Ailleurs, les coordonnées et le locator du pointeur s'affichent en haut à droite.</li>
+  <li><b>Clic</b> sur un point : le QSO est choisi et sélectionné dans la liste. Son trajet est tracé en orange, avec en bas la distance, l'<b>azimut</b> pour orienter l'antenne (et celui du chemin long), et ses heures de lever et de coucher du soleil. Sans QSO choisi, c'est l'indicatif en cours de saisie qui est montré.</li>
+  <li><b>Molette</b> : zoom autour du pointeur. <b>Glisser</b> : déplacer. <b>Double-clic</b> ou <b>Monde entier</b> : retour à la vue complète.</li>
+</ul>
+<div class="tip">Les heures de lever et de coucher (en UTC) de votre station et du correspondant aident à viser les ouvertures par la ligne grise sur 160, 80 et 40 m : quand les deux stations sont au crépuscule en même temps.</div>
+
+<h2 id="wsjtx">18. Lien avec WSJT-X</h2>
+<figure><img src="img/wsjtx.jpg" alt=""><figcaption>Paramètres › WSJT-X</figcaption></figure>
+<p>Si vous faites le FT8 avec <b>WSJT-X</b> (ou JTDX, MSHV, JS8Call), chaque QSO que vous y notez arrive tout seul dans le carnet d'OndeLog. Il est complété par le profil de station et l'opération en cours, comme un QSO saisi à la main.</p>
+<ul>
+  <li>Dans OndeLog : <i>Paramètres › WSJT-X</i>, cochez <b>Recevoir les QSO notés dans WSJT-X</b>. L'adresse 127.0.0.1 et le port 2237 conviennent quand tout tourne sur le même PC.</li>
+  <li>Dans WSJT-X : <i>File › Settings</i> (Fichier › Paramètres), onglet <b>Reporting</b>, rubrique <b>UDP Server</b> : la même adresse et le même port (ce sont les réglages d'origine de WSJT-X).</li>
+  <li>La barre d'état en bas montre la fréquence, le mode et le correspondant de WSJT-X (en rouge pendant l'émission). Un message confirme chaque QSO ajouté.</li>
+  <li>Si <b>JTAlert</b> ou <b>GridTracker</b> écoutent déjà le port 2237, mettez une adresse de <b>multidiffusion</b>, par exemple 224.0.0.1, dans WSJT-X et dans OndeLog : tous les programmes reçoivent alors les messages.</li>
+  <li>Un QSO déjà présent au carnet (même indicatif, bande, mode et minute) n'est jamais ajouté deux fois.</li>
+</ul>
+
+<h2 id="qsl">19. Gestion des QSL</h2>
 <p>Le menu <b>QSL</b> agit sur la sélection, ou sur la vue filtrée si rien n'est sélectionné :</p>
 <ul>
   <li>marquer les QSL papier, LoTW ou eQSL comme envoyées ou reçues aujourd'hui ;</li>
@@ -309,9 +334,9 @@
   <li>marquer les QSO envoyés à Club Log ;</li>
   <li><i>Exporter pour LoTW / eQSL / Club Log</i> : créez le fichier ADIF, signez-le avec TQSL pour LoTW ou téléversez-le sur eQSL ou Club Log, puis marquez les QSO comme envoyés.</li>
 </ul>
-<div class="tip">Méthode conseillée : choisissez la vue « QSL papier à envoyer », imprimez les cartes (chapitre 18) avec l'option de marquage automatique, et la file se vide toute seule.</div>
+<div class="tip">Méthode conseillée : choisissez la vue « QSL papier à envoyer », imprimez les cartes (chapitre 20) avec l'option de marquage automatique, et la file se vide toute seule.</div>
 
-<h2 id="cartes" class="pb">18. Cartes QSL personnalisées</h2>
+<h2 id="cartes" class="pb">20. Cartes QSL personnalisées</h2>
 <figure><img src="img/qsl.jpg" alt=""><figcaption>QSL › Créer des cartes QSL personnalisées</figcaption></figure>
 <ul>
   <li><b>QSO</b> : la sélection ou la vue du carnet, ou un fichier ADIF (<i>Ouvrir un fichier ADIF</i>). L'option <i>Seulement les QSL papier à envoyer</i> ne garde que les QSO demandés. Les QSO sont regroupés par indicatif, de 1 à 6 par carte.</li>
@@ -336,7 +361,7 @@
   <li>Le modèle est conservé d'une fois sur l'autre. <i>Enregistrer sous</i> et <i>Ouvrir</i> permettent d'en garder plusieurs.</li>
 </ul>
 
-<h2 id="synchro">19. Synchronisation entre PC</h2>
+<h2 id="synchro">21. Synchronisation entre PC</h2>
 <figure class="small"><img src="img/reglages_synchro.jpg" alt=""><figcaption>Paramètres › Synchro</figcaption></figure>
 <ol>
   <li>Sur le premier PC : <i>Générer</i>, puis <i>Copier</i> la clé.</li>
@@ -346,13 +371,13 @@
 <p>Si le même QSO est modifié sur les deux PC, la modification la plus récente l'emporte. Les suppressions, les profils et les opérations sont aussi synchronisés. Un PC qui n'a pas la clé ne peut ni lire ni modifier votre carnet.</p>
 <div class="note"><b>Pare-feu</b> : sous Windows, autorisez OndeLog pour les réseaux <b>privés</b> et vérifiez que votre réseau domestique est déclaré « privé ». Sous Linux Mint, si le pare-feu est actif, ouvrez le port 47821 : <code>sudo ufw allow 47821</code>.</div>
 
-<h2 id="nextcloud">20. Sauvegarde Nextcloud</h2>
+<h2 id="nextcloud">22. Sauvegarde Nextcloud</h2>
 <figure class="small"><img src="img/reglages_nextcloud.jpg" alt=""><figcaption>Paramètres › Nextcloud</figcaption></figure>
 <p>Renseignez l'adresse du serveur, votre utilisateur et un <b>mot de passe d'application</b>, ainsi que le dossier distant. Le mot de passe d'application se crée dans Nextcloud : Paramètres personnels › Sécurité › Appareils et sessions.</p>
 <p><b>Détection du domicile</b> : si vous renseignez le nom de votre Wi-Fi (bouton <i>Wi-Fi actuel</i>), la sauvegarde ne part que connecté à ce réseau. Un PC en filaire est considéré au domicile dès que le serveur répond.</p>
 <p>À l'arrivée au domicile, s'il y a du nouveau, OndeLog envoie un export ADIF et une copie complète de la base. Ensuite, il en envoie au plus une toutes les 30 minutes tant que vous ajoutez des QSO. Seules les 30 dernières sauvegardes de chaque PC sont gardées. <i>Réseau › Sauvegarder sur Nextcloud maintenant</i> force un envoi.</p>
 
-<h2 id="cat" class="pb">21. Réglage du CAT</h2>
+<h2 id="cat" class="pb">23. Réglage du CAT</h2>
 <figure class="small"><img src="img/reglages_cat.jpg" alt=""><figcaption>Paramètres › Poste (CAT)</figcaption></figure>
 <ul>
   <li><b>CAT direct</b> : choisissez le modèle (Icom, Yaesu, Kenwood, Elecraft, Xiegu…), le port et la vitesse. <b>Détecter le poste</b> essaie tous les ports et toutes les vitesses courantes, puis règle tout seul les bons.</li>
@@ -362,14 +387,14 @@
   <li><b>Marche / arrêt</b> : allumage du poste au lancement d'OndeLog, extinction à la fermeture.</li>
 </ul>
 
-<h2 id="recherche">22. Recherche d'indicatif</h2>
+<h2 id="recherche">24. Recherche d'indicatif</h2>
 <figure class="small"><img src="img/reglages_recherche.jpg" alt=""><figcaption>Paramètres › Recherche</figcaption></figure>
 <p>OndeLog interroge <b>QRZ.com</b>, <b>HamQTH.com</b> et <b>QRZCQ.com</b> dans l'ordre choisi : le premier qui répond remplit le nom, le QTH et le locator. QRZ.com demande un abonnement XML pour les données complètes. HamQTH est gratuit. Laissez vide un service que vous n'utilisez pas.</p>
 
-<h2 id="waterfall">23. Waterfall</h2>
+<h2 id="waterfall">25. Waterfall</h2>
 <p><i>Paramètres › Waterfall</i> : cochez <i>Afficher le waterfall</i> et choisissez l'entrée audio du poste, par exemple « USB Audio CODEC ». La largeur affichée se règle de 1 à 6 kHz. En USB, les graduations indiquent la fréquence réelle.</p>
 
-<h2 id="adif">24. Import, export et ligne de commande</h2>
+<h2 id="adif">26. Import, export et ligne de commande</h2>
 <ul>
   <li><i>Fichier › Importer un fichier ADIF</i> : les doublons (même indicatif, même bande, même mode, même minute) sont ignorés.</li>
   <li><i>Fichier › Exporter tout le carnet</i> ou <i>la sélection / la vue</i>, au format ADIF 3.</li>
@@ -382,7 +407,7 @@
   </li>
 </ul>
 
-<h2 id="donnees">25. Où sont mes données ?</h2>
+<h2 id="donnees">27. Où sont mes données ?</h2>
 <p><i>Fichier › Ouvrir le dossier des données</i>. Sous Windows, c'est <code>%APPDATA%\OndeLog\OndeLog\data</code>. Sous Linux, c'est <code>~/.local/share/ondelog</code>. Le dossier contient :</p>
 <ul>
   <li><code>log.sqlite</code> : votre carnet, vos profils et vos opérations ;</li>
@@ -392,21 +417,22 @@
 </ul>
 <p><b>Mode portable</b> : créez un dossier <code>data</code> à côté du programme, sur une clé USB par exemple. OndeLog y range alors toutes ses données.</p>
 
-<h2 id="depannage">26. Dépannage</h2>
+<h2 id="depannage">28. Dépannage</h2>
 <table>
   <tr><th style="width:35%">Symptôme</th><th>Que faire</th></tr>
   <tr><td>« Poste non connecté »</td><td>Vérifiez le port et la vitesse, ou utilisez <b>Détecter le poste</b>. Fermez tout autre logiciel qui utilise le port (WSJT-X, logiciel du constructeur…). Sous Linux, vérifiez le groupe <code>dialout</code>.</td></tr>
   <tr><td>« Poste muet »</td><td>Le poste ne répond plus : il est éteint, ou la vitesse n'est pas la même dans le poste et dans OndeLog. Sur Icom, l'option Echo Back doit être sur OFF.</td></tr>
-  <tr><td>Les deux PC ne se voient pas</td><td>Même clé des deux côtés ? Même réseau ? Pare-feu ouvert pour les réseaux privés (chapitre 19) ?</td></tr>
+  <tr><td>Les deux PC ne se voient pas</td><td>Même clé des deux côtés ? Même réseau ? Pare-feu ouvert pour les réseaux privés (chapitre 21) ?</td></tr>
   <tr><td>Pas de sauvegarde Nextcloud</td><td>La barre d'état indique la raison. Vérifiez l'adresse, le mot de passe d'application et le nom du Wi-Fi du domicile.</td></tr>
   <tr><td>La recherche d'indicatif ne remplit rien</td><td>Vérifiez les identifiants. Sur QRZ.com, l'abonnement XML est nécessaire pour le nom et le locator.</td></tr>
   <tr><td>« Propagation indisponible »</td><td>hamqsl.com n'est pas joignable : OndeLog réessaie toutes les 5 minutes.</td></tr>
   <tr><td>Aucun décodage FT8 / FT4</td><td>La chute d'eau doit être activée sur la carte son du poste et montrer les signaux. Vérifiez l'heure du PC (à une seconde près) et que le poste est en USB données (bouton <b>Aller</b>).</td></tr>
   <tr><td>Le FT8 n'émet pas</td><td>Choisissez la carte son du poste dans <b>Sortie audio</b>, et sur le poste l'entrée audio USB pour le mode données (IC-7300 : <i>DATA MOD = USB</i> ; FT-991A : menu <i>DATA IN SELECT</i> sur <i>REAR</i>, qui prend le son par l'USB).</td></tr>
+  <tr><td>Les QSO de WSJT-X n'arrivent pas</td><td>La barre d'état doit afficher « WSJT-X : » avec la fréquence. Sinon, vérifiez que l'adresse et le port sont identiques dans WSJT-X (Reporting › UDP Server) et dans <i>Paramètres › WSJT-X</i>. Survolez l'indication pour lire le message : « port indisponible » signifie qu'un autre programme l'occupe (chapitre 18).</td></tr>
   <tr><td>Un téléchargement POTA, SOTA… échoue</td><td>Le message sous la liste donne la raison. Réessayez plus tard, le site est peut-être en maintenance.</td></tr>
 </table>
 
-<h2 id="raccourcis">27. Raccourcis</h2>
+<h2 id="raccourcis">29. Raccourcis</h2>
 <table>
   <tr><th style="width:35%">Touche</th><th>Action</th></tr>
   <tr><td><kbd>Entrée</kbd></td><td>Enregistrer le QSO</td></tr>

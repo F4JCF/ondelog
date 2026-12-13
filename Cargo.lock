@@ -2542,7 +2542,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "ondelog"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "ab_glyph",
  "base64",
@@ -2566,6 +2566,7 @@ dependencies = [
  "serialport",
  "sha2",
  "slowrx",
+ "socket2",
  "sstv",
  "ureq",
  "uuid",
@@ -3443,6 +3444,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd538fb6910ac1099850255cf94a94df6551fbdd602454387d0adb2d1ca6dead"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "socket2"
+version = "0.5.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e22376abed350d73dd1cd119b57ffccad95b4e585a7cda43e286245ce23c0678"
+dependencies = [
+ "libc",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

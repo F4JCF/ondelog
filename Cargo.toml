@@ -1,6 +1,6 @@
 [package]
 name = "ondelog"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2021"
 description = "OndeLog - carnet de trafic radioamateur léger, synchronisé en réseau local et sauvegardé sur Nextcloud"
 license = "GPL-3.0-or-later"
@@ -29,6 +29,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 ab_glyph = "0.2"
 sstv = "0.3"
 slowrx = "0.9"
+socket2 = { version = "0.5", features = ["all"] }
 csv = "1"
 
 [build-dependencies]

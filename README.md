@@ -122,6 +122,14 @@ Trafic › SSTV : réception des images (mode reconnu par l'en-tête VIS : Robot
 redressées et enregistrées en PNG ; émission d'une image choisie ou de la dernière reçue, avec texte incrusté
 ({CALL} {MYCALL} {RST}…). Réception : slowrx (MIT) ; émission : sstv (MIT).
 
+## Carte des QSO et ligne grise
+
+Affichage › Carte des QSO et ligne grise : la nuit et les crépuscules en temps réel, les QSO du carnet (ou du filtre en cours) colorés par bande, les trajets orthodromiques depuis votre locator, le zoom à la molette. Un clic sur un QSO donne distance, azimut (et chemin long) et heures de lever et coucher du soleil des deux côtés.
+
+## Lien avec WSJT-X
+
+Paramètres › WSJT-X : OndeLog écoute les messages UDP de WSJT-X, JTDX, MSHV ou JS8Call (127.0.0.1:2237 par défaut, multidiffusion possible pour partager le port avec JTAlert ou GridTracker). Chaque QSO noté là-bas est ajouté au carnet avec le profil et l'opération en cours, sans doublon ; la barre d'état affiche la fréquence, le mode et le correspondant.
+
 ## Région IARU
 
 Chaque profil de station porte sa région IARU (1, 2 ou 3), demandée à la première utilisation et proposée d'après l'indicatif

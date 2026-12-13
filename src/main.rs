@@ -5,6 +5,8 @@ mod audio;
 mod backup;
 mod bandplan;
 mod bands;
+mod carte;
+mod carte_ui;
 mod cat;
 mod cw;
 mod cw_ui;
@@ -31,6 +33,7 @@ mod spots_ui;
 mod sync;
 mod theme;
 mod updater;
+mod wsjtx;
 
 use db::{Db, Profile, Qso};
 use eframe::egui;
@@ -313,6 +316,8 @@ struct App {
     dig_outs: Vec<String>,
     kbd: kbd_ui::KbdUi,
     sstv: sstv_ui::SstvUi,
+    carte: carte_ui::Carte,
+    wsjtx: Arc<Mutex<wsjtx::State>>,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -374,6 +379,7 @@ impl App {
         audio::start(shared.clone(), wf.clone());
         let lookup = lookup::Lookup::start(shared.clone());
         let spots = spots::Spots::start(shared.clone());
+        let wsjtx = wsjtx::start(shared.clone());
         let mut app = App {
             shared,
             db,
@@ -432,6 +438,8 @@ impl App {
             dig_outs: Vec::new(),
             kbd: Default::default(),
             sstv: Default::default(),
+            carte: Default::default(),
+            wsjtx,
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -751,6 +759,58 @@ impl App {
         }
     }
 
+    /// QSO venu d'un autre programme (WSJT-X…) : complété par le profil, l'opération et le pays, sauf doublon
+    fn log_external(&mut self, mut q: Qso, source: &str) {
+        let minute = |s: &str| s.get(..16).unwrap_or(s).to_string();
+        let dup = self.qsos.iter().any(|x| {
+            !x.deleted && x.call == q.call && x.band.eq_ignore_ascii_case(&q.band) && x.mode == q.mode && minute(&x.start) == minute(&q.start)
+        });
+        if dup {
+            return;
+        }
+        let (call, grid) = (q.station_callsign.clone(), q.my_gridsquare.clone());
+        if let Some(p) = self.active_profile() {
+            p.apply(&mut q);
+        }
+        if let Some(o) = self.active_op() {
+            o.apply(&mut q);
+        }
+        if q.station_callsign.is_empty() {
+            q.station_callsign = call;
+        }
+        if q.my_gridsquare.is_empty() {
+            q.my_gridsquare = grid;
+        }
+        if let Some(e) = dxcc::lookup(&q.call) {
+            q.extra.entry("DXCC".into()).or_insert_with(|| e.dxcc.to_string());
+            q.extra.entry("COUNTRY".into()).or_insert_with(|| e.name.clone());
+            q.extra.entry("CONT".into()).or_insert_with(|| e.continent.clone());
+            if !e.cq.is_empty() {
+                q.extra.entry("CQZ".into()).or_insert_with(|| e.cq.clone());
+            }
+        }
+        q.uuid.clear();
+        let dev = self.device_id();
+        match self.db.save_local(&mut q, &dev) {
+            Ok(_) => {
+                self.toast(format!("{source} : QSO avec {} noté ({} {})", q.call, q.band, q.mode));
+                self.local_changed();
+            }
+            Err(e) => self.toast(format!("{source} : erreur {e}")),
+        }
+    }
+
+    fn wsjtx_poll(&mut self) {
+        let (list, prog) = {
+            let mut g = self.wsjtx.lock().unwrap();
+            let prog = g.status.as_ref().map(|s| s.0.program.clone()).unwrap_or_else(|| "WSJT-X".into());
+            (std::mem::take(&mut g.logged), prog)
+        };
+        for q in list {
+            self.log_external(q, &prog);
+        }
+    }
+
     fn update_many(&mut self, f: impl Fn(&mut Qso)) -> usize {
         let dev = self.device_id();
         let mut list = self.targets();
@@ -960,6 +1020,11 @@ impl App {
                     }
                 });
                 ui.menu_button("Affichage", |ui| {
+                    if ui.button("🗺 Carte des QSO et ligne grise…").clicked() {
+                        ui.close_menu();
+                        self.carte.open = true;
+                    }
+                    ui.separator();
                     let mut s = self.shared.settings();
                     let mut changed = ui.checkbox(&mut s.show_station_panel, "Panneau station (fréquence, vu-mètres, waterfall)").changed();
                     changed |= ui.checkbox(&mut s.show_ops_list, "Liste des opérations (activations)").changed();
@@ -1088,6 +1153,23 @@ impl App {
                             .colored_label(Color32::GRAY, "Poste : —")
                             .on_hover_text(&rig_msg),
                     };
+                }
+                if cfg.wsjtx_on {
+                    ui.separator();
+                    let g = self.wsjtx.lock().unwrap();
+                    match g.status.as_ref().filter(|(_, at)| at.elapsed().as_secs() < 30) {
+                        Some((x, _)) => {
+                            let mut t = format!("{} : {:.3} MHz {}", x.program, x.dial_hz as f64 / 1e6, x.mode);
+                            if !x.dx_call.is_empty() {
+                                t += &format!(" · {}", x.dx_call);
+                            }
+                            let c = if x.transmitting { theme::RED } else { theme::GREEN };
+                            ui.colored_label(c, t).on_hover_text(&g.msg);
+                        }
+                        None => {
+                            ui.colored_label(Color32::GRAY, "WSJT-X : —").on_hover_text(if g.msg.is_empty() { "en attente" } else { &g.msg });
+                        }
+                    }
                 }
                 if let Some((t, at)) = &self.toast {
                     if at.elapsed().as_secs() < 6 {
@@ -2436,7 +2518,7 @@ impl App {
             let mut keep = true;
             egui::Window::new("Paramètres").collapsible(false).resizable(false).fixed_size([600.0, 470.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    for (i, t) in ["Général", "Synchro", "Nextcloud", "Poste (CAT)", "Recherche", "Waterfall"].iter().enumerate() {
+                    for (i, t) in ["Général", "Synchro", "Nextcloud", "Poste (CAT)", "Recherche", "Waterfall", "WSJT-X"].iter().enumerate() {
                         if ui.selectable_label(self.settings_tab == i as u8, RichText::new(*t).strong()).clicked() {
                             self.settings_tab = i as u8;
                         }
@@ -2700,6 +2782,24 @@ impl App {
                         ui.label(RichText::new("La liste des parcs PARC se télécharge avec une clé personnelle, à demander sur parc-community.com (page Contact).").color(theme::MUTED));
                         ui.add_space(8.0);
                         ui.label(RichText::new("QRZ.com : l'accès XML complet nécessite un abonnement XML Data. HamQTH.com : compte gratuit. QRZCQ.com : compte gratuit (certaines données réservées au Premium). Laissez vide un service que vous n'utilisez pas.").color(theme::MUTED));
+                    }
+                    6 => {
+                        theme::section(ui, "Lien avec WSJT-X, JTDX, MSHV ou JS8Call");
+                        ui.checkbox(&mut s.wsjtx_on, "Recevoir les QSO notés dans WSJT-X et les ajouter au carnet");
+                        egui::Grid::new("g6").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+                            ui.label("Adresse UDP");
+                            ui.add_sized([160.0, 22.0], egui::TextEdit::singleline(&mut s.wsjtx_addr));
+                            ui.end_row();
+                            ui.label("Port UDP");
+                            ui.add(egui::DragValue::new(&mut s.wsjtx_port).range(1024..=65535));
+                            ui.end_row();
+                        });
+                        let m = self.wsjtx.lock().unwrap().msg.clone();
+                        if !m.is_empty() {
+                            ui.label(RichText::new(format!("État : {m}")).color(theme::CYAN));
+                        }
+                        ui.add_space(6.0);
+                        ui.label(RichText::new("Dans WSJT-X : Fichier › Paramètres, onglet « Reporting » (Rapports), rubrique « UDP Server » : indiquez la même adresse et le même port (127.0.0.1 et 2237 par défaut). Si JTAlert ou GridTracker utilisent déjà ce port, mettez une adresse de multidiffusion, par exemple 224.0.0.1, dans WSJT-X et ici : chaque programme reçoit alors les messages. Un QSO déjà présent au carnet n'est pas ajouté une seconde fois.").color(theme::MUTED));
                     }
                     _ => {
                         theme::section(ui, "Waterfall");
@@ -3157,6 +3257,8 @@ impl eframe::App for App {
         self.dig_window(ctx);
         self.kbd_window(ctx);
         self.sstv_window(ctx);
+        self.carte_window(ctx);
+        self.wsjtx_poll();
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

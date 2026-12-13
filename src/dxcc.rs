@@ -92,6 +92,22 @@ pub fn lookup(call: &str) -> Option<&'static Entity> {
     None
 }
 
+/// Position approximative (latitude, longitude) d'une entité DXCC (centre du pays, d'après cty.dat)
+pub fn position(dxcc: u32) -> Option<(f64, f64)> {
+    static POS: OnceLock<HashMap<u32, (f64, f64)>> = OnceLock::new();
+    POS.get_or_init(|| {
+        include_str!("../assets/dxcc_pos.tsv")
+            .lines()
+            .filter_map(|l| {
+                let mut f = l.split('\t');
+                Some((f.next()?.parse().ok()?, (f.next()?.parse().ok()?, f.next()?.parse().ok()?)))
+            })
+            .collect()
+    })
+    .get(&dxcc)
+    .copied()
+}
+
 /// Coordonnées UV du drapeau dans l'atlas (largeur, hauteur de l'atlas en pixels)
 pub fn flag_uv(slot: i32, atlas_w: f32, atlas_h: f32) -> Option<eframe::egui::Rect> {
     if slot < 0 {

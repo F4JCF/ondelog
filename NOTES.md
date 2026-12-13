@@ -1,15 +1,18 @@
-## OndeLog 0.13.0
+## OndeLog 0.14.0
 
 **Nouveautés**
 
-- **SSTV** (Trafic › SSTV), les images à balayage lent :
-  - réception avec reconnaissance automatique du mode (Robot 36 et 72, Martin 1 et 2, Scottie 1, 2 et DX, PD 120 et 180) ;
-  - décodeur slowrx : l'image est redressée à la fin de la réception et sort bien même avec un signal faible ;
-  - mode imposé au choix, pour recevoir une image dont l'en-tête s'est perdu dans un évanouissement ;
-  - chaque image reçue est enregistrée en PNG (dossier sstv des données d'OndeLog) ;
-  - émission d'une image au choix, ou de la dernière reçue, avec un texte incrusté ({CALL} DE {MYCALL}…), dans 10 modes ;
-  - boutons de bande vers les fréquences SSTV habituelles (14,230 MHz…).
+- **Carte des QSO et ligne grise** (Affichage › Carte des QSO et ligne grise) :
+  - la nuit et les crépuscules en temps réel sur une carte du monde, avec la position du soleil ;
+  - les QSO du carnet colorés par bande : liste filtrée, aujourd'hui, 30 derniers jours ou tout le carnet ;
+  - les trajets par le chemin le plus court depuis votre locator ;
+  - un clic sur un QSO donne la distance, l'azimut (et le chemin long) et les heures de lever et de coucher du soleil chez vous et chez le correspondant ;
+  - zoom à la molette, déplacement à la souris, coordonnées et locator sous le pointeur.
+- **Lien avec WSJT-X** (Paramètres › WSJT-X), aussi pour JTDX, MSHV et JS8Call :
+  - chaque QSO noté dans WSJT-X arrive au carnet, complété par le profil et l'opération en cours, sans doublon ;
+  - la barre d'état montre la fréquence, le mode et le correspondant de WSJT-X ;
+  - adresse de multidiffusion possible pour partager le port avec JTAlert ou GridTracker.
 
 **Modifications**
 
-- Mode d'emploi : nouveau chapitre « SSTV (images) ».
+- Mode d'emploi : nouveaux chapitres « Carte des QSO et ligne grise » et « Lien avec WSJT-X ».

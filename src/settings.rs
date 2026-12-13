@@ -73,6 +73,13 @@ pub struct Settings {
     /// SSTV : mode d'émission et texte incrusté
     pub sstv_mode: String,
     pub sstv_text: String,
+    /// QSO affichés sur la carte : vue, jour, 30j, tout, aucun
+    pub carte_filtre: String,
+    pub carte_trajets: bool,
+    /// lien UDP avec WSJT-X
+    pub wsjtx_on: bool,
+    pub wsjtx_addr: String,
+    pub wsjtx_port: u16,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -152,6 +159,11 @@ impl Default for Settings {
             kbd_macros: Vec::new(),
             sstv_mode: "Robot 36".into(),
             sstv_text: "{CALL} DE {MYCALL}".into(),
+            carte_filtre: "vue".into(),
+            carte_trajets: false,
+            wsjtx_on: false,
+            wsjtx_addr: "127.0.0.1".into(),
+            wsjtx_port: 2237,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],
