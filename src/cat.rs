@@ -38,6 +38,8 @@ pub enum RigCmd {
     Ptt(bool),
     /// lecture des mémoires du poste (groupe ou bande pour les Icom qui en ont)
     MemRead { group: u32 },
+    /// rappel d'un canal mémoire : le poste passe en mode mémoire sur ce canal (nom affiché)
+    MemSelect { model: String, group: u32, ch: u32 },
     /// écriture de canaux mémoire ; template : un canal lu qui sert de modèle (Icom)
     MemWrite {
         group: u32,
@@ -532,7 +534,9 @@ impl Serial {
                         progress(format!("Lecture des mémoires… {ch}/{hi}"));
                     }
                     if let Ok(r) = self.ask(&format!("MT{ch:03};")) {
-                        if let Some(m) = crate::mem::yaesu_parse(&r[2..]) {
+                        if let Some(mut m) = crate::mem::yaesu_parse(&r[2..]) {
+                            // certains postes ne renvoient pas le bon numéro : on garde celui demandé
+                            m.ch = ch;
                             out.push(m);
                         }
                     }
@@ -741,6 +745,17 @@ impl Serial {
                 std::thread::sleep(Duration::from_millis(80));
                 self.send("KY5;")
             }
+            (Proto::YaesuNew, RigCmd::MemSelect { ch, .. }) => self.send(&format!("MC{ch:03};")),
+            (Proto::Icom, RigCmd::MemSelect { model, group, ch }) => {
+                if model == "ic705" || model == "ic905" {
+                    let g = crate::mem::icom_payload(model, *group, 0);
+                    let _ = self.civ(&[0x08, 0xA0, g[0], g[1]]);
+                }
+                // 08 : passage en mode mémoire, puis 08 + canal (BCD sur 2 octets)
+                let _ = self.civ(&[0x08]);
+                let c = crate::mem::icom_payload("", 0, *ch);
+                self.civ(&[0x08, c[0], c[1]]).map(|_| ())
+            }
             (Proto::YaesuNew, RigCmd::CwMem(n)) => self.send(&format!("KY{};", n.clamp(&1, &5))),
             (Proto::YaesuNew, RigCmd::CwStop) => self.send("TX0;"),
             (
@@ -749,6 +764,7 @@ impl Serial {
                 | RigCmd::CwStop
                 | RigCmd::CwMem(_)
                 | RigCmd::MemRead { .. }
+                | RigCmd::MemSelect { .. }
                 | RigCmd::MemWrite { .. },
             ) => Ok(()),
             (Proto::YaesuOld, RigCmd::Freq(f)) => {
@@ -1046,6 +1062,10 @@ impl Rigctld {
                 .map(|_| ()),
             RigCmd::CwStop => self.q("b \\0", 1).map(|_| ()).or(Ok(())),
             RigCmd::Ptt(on) => self.q(&format!("T {}", *on as u8), 1).map(|_| ()),
+            RigCmd::MemSelect { ch, .. } => {
+                self.q("V MEM", 1)?;
+                self.q(&format!("E {ch}"), 1).map(|_| ())
+            }
             RigCmd::CwMem(_) | RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => Ok(()),
         }
     }

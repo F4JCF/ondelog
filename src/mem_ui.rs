@@ -82,9 +82,19 @@ impl App {
         mem::save(&self.mem.list);
     }
 
+    /// Rappel d'une mémoire : en mode mémoire du poste si elle y est écrite (le poste affiche son nom),
+    /// sinon fréquence et mode réglés sur le VFO
     pub(crate) fn mem_recall(&mut self, m: &Mem) {
-        self.shared.rig_cmd(RigCmd::Freq(m.hz as f64 / 1e6));
-        self.shared.rig_cmd(RigCmd::Mode(m.rig_mode().into()));
+        let s = self.shared.settings();
+        let model = crate::cat::model(&s.cat_model);
+        if s.rig_backend == "cat" && mem::rig_supported(model.proto) && !m.dirty {
+            self.shared.rig_cmd(RigCmd::MemSelect { model: s.cat_model.clone(), group: self.mem.group, ch: m.ch });
+        } else if s.rig_backend == "hamlib" && !m.dirty {
+            self.shared.rig_cmd(RigCmd::MemSelect { model: s.cat_model.clone(), group: self.mem.group, ch: m.ch });
+        } else {
+            self.shared.rig_cmd(RigCmd::Freq(m.hz as f64 / 1e6));
+            self.shared.rig_cmd(RigCmd::Mode(m.rig_mode().into()));
+        }
     }
 
     fn scan_tick(&mut self, ctx: &egui::Context) {
@@ -207,11 +217,12 @@ impl App {
                         let m = &mut self.mem.list[i];
                         let before = m.clone();
                         row.col(|ui| {
-                            let r = ui.add(egui::Label::new(RichText::new(format!("{:>3}", m.ch)).monospace().color(if m.dirty { theme::AMBER } else { theme::TEXT })).sense(egui::Sense::click()).selectable(false));
-                            if r.double_clicked() {
+                            let r = ui.add(egui::Label::new(RichText::new(format!("▶ {:>3}", m.ch)).monospace().color(if m.dirty { theme::AMBER } else { theme::TEXT })).sense(egui::Sense::click()).selectable(false));
+                            if r.clicked() {
+                                self.mem.sel = Some(i);
                                 recall = Some(m.clone());
                             }
-                            r.on_hover_text("Double-clic : rappeler la mémoire");
+                            r.on_hover_text("Clic : rappeler la mémoire sur le poste");
                         });
                         row.col(|ui| {
                             ui.add(egui::TextEdit::singleline(&mut m.name).desired_width(f32::INFINITY));
@@ -283,11 +294,12 @@ impl App {
                         }
                         if row.response().clicked() {
                             self.mem.sel = Some(i);
+                            recall = Some(m.clone());
                         }
                     });
                 });
             if n == 0 {
-                ui.label(RichText::new("Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Double-clic sur le numéro : rappeler la mémoire.").color(theme::MUTED));
+                ui.label(RichText::new("Aucun canal. « Lire les mémoires du poste », « Importer CSV » ou « Ajouter un canal ». Clic sur le numéro ou la ligne : rappeler la mémoire sur le poste.").color(theme::MUTED));
             }
             });
             ui.add_space(4.0);

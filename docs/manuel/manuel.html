@@ -234,14 +234,14 @@
 <figure><img src="img/memoires.jpg" alt=""><figcaption>Trafic › Mémoires du poste et scan</figcaption></figure>
 <p>La fenêtre garde sur le PC une liste de canaux : numéro, nom, fréquence, mode, relais (décalage) et tonalité (Tone, TSQ ou DCS, avec la fréquence CTCSS). Tout se modifie directement dans le tableau. Un canal modifié s'affiche en orange tant qu'il n'est pas écrit dans le poste.</p>
 <ul>
-  <li><b>Double-clic sur le numéro</b> : le poste se place sur la fréquence et le mode de ce canal. Cela marche avec tous les postes, y compris par rigctld.</li>
+  <li><b>Clic sur une ligne</b> (ou sur ▶ et le numéro) : le poste passe en <b>mode mémoire</b> sur ce canal, et affiche son nom (Yaesu et Icom). Un canal ajouté ou modifié mais pas encore écrit dans le poste (en orange), ou un poste d'une autre marque, se règle sur la fréquence et le mode du canal, en VFO.</li>
   <li><b>Lire les mémoires du poste</b> : lit les canaux programmés dans le poste. Les Yaesu récents (FT-991A, FT-891, FTdx…) et les Icom (IC-7300, IC-705, IC-9700…) sont pris en charge en CAT natif. Pour l'IC-705 et l'IC-905, choisissez le groupe de mémoires ; pour l'IC-9700, la bande. À chaque lecture, le contenu du poste est sauvegardé en CSV dans le dossier <code>sauvegardes</code> des données d'OndeLog.</li>
   <li><b>Écrire dans le poste</b> : écrit les canaux modifiés (en orange), puis les relit pour vérifier. Le message indique combien de canaux sont vérifiés. Avec un Icom, lisez d'abord les mémoires : un canal programmé sert de modèle aux réglages qu'OndeLog ne connaît pas.</li>
   <li><b>Ajouter un canal</b> reprend la fréquence et le mode du poste. <b>Retirer le canal de la liste</b> ne touche pas au poste.</li>
   <li><b>Importer / Exporter CSV</b> : colonnes Canal, Nom, Fréquence (MHz), Mode, Relais, Décalage (kHz), Tonalité, CTCSS (Hz), séparées par des points-virgules. À l'import, les colonnes sont reconnues par leur titre (les exports CHIRP sont acceptés pour l'essentiel).</li>
 </ul>
 <h3>Scan</h3>
-<p>Choisissez la source : les <b>mémoires du tableau</b>, ou une <b>plage de fréquences</b> (de, à, pas de 100 Hz à 25 kHz). Réglez le <b>seuil</b> du S-mètre (S1 à S9+20) et la durée d'<b>écoute</b>, puis <b>Démarrer le scan</b>. OndeLog change de fréquence environ deux fois par seconde. Au-dessus du seuil, il s'arrête et écoute tant que le signal est là, puis repart après la durée d'écoute. Le canal en cours s'affiche en vert quand le scan est arrêté sur un signal. Un double-clic sur un canal ou <b>Arrêter le scan</b> l'interrompt.</p>
+<p>Choisissez la source : les <b>mémoires du tableau</b>, ou une <b>plage de fréquences</b> (de, à, pas de 100 Hz à 25 kHz). Réglez le <b>seuil</b> du S-mètre (S1 à S9+20) et la durée d'<b>écoute</b>, puis <b>Démarrer le scan</b>. OndeLog change de fréquence environ deux fois par seconde. Au-dessus du seuil, il s'arrête et écoute tant que le signal est là, puis repart après la durée d'écoute. Le canal en cours s'affiche en vert quand le scan est arrêté sur un signal. Un clic sur un canal ou <b>Arrêter le scan</b> l'interrompt.</p>
 
 <h2 id="ft8" class="pb">14. Modes numériques FT8 et FT4</h2>
 <figure><img src="img/ft8.jpg" alt=""><figcaption>Trafic › Modes numériques (FT8, FT4)</figcaption></figure>
