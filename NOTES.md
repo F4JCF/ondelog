@@ -1,16 +1,9 @@
-## OndeLog 0.15.0
+## OndeLog 0.16.0
 
 **Nouveautés**
 
-- **Messages vocaux** (Trafic › Messages vocaux) :
-  - six messages enregistrés au micro du PC, ou importés depuis un fichier WAV ; silences retirés et niveau égalisé ;
-  - écoute sur le PC, émission sur le poste (PTT par le CAT, son par la sortie audio du poste) ;
-  - appel automatique : émet, écoute le temps choisi, réémet, jusqu'au nombre d'appels choisi ;
-  - boutons pour faire émettre les mémoires vocales enregistrées dans le poste (Yaesu FT-991A…, Icom).
-- Nextcloud : une adresse IP incomplète (3 nombres) est signalée dans les Paramètres ; au survol de « hors domicile », la raison s'affiche.
-
-**Corrections**
-
-- Linux en français : le Wi-Fi du domicile n'était pas reconnu (le système répond « oui » au lieu de « yes »).
-- Synchro : au survol de « aucun autre PC détecté », rappel de la règle de pare-feu à ajouter.
-- Poste absent : message plus clair (« Poste non branché ») au lieu de « No such file or directory ».
+- **Rotor d'antenne** (Trafic › Rotor d'antenne) :
+  - Yaesu GS-232 (G-1000DXC, G-2800, ERC, K3NG et la plupart des interfaces USB), Hy-Gain DCU-1, ou rotctld (Hamlib) pour tous les autres ;
+  - rose des vents : un clic oriente l'antenne, l'aiguille montre la direction réelle ;
+  - direction et distance du correspondant (indicatif saisi ou QSO choisi sur la carte), chemin court ou long en un clic ;
+  - bouton « Antenne vers… » dans la carte des QSO.

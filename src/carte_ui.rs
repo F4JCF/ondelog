@@ -42,7 +42,7 @@ pub struct Carte {
     zoom: f32,
     center: (f64, f64),
     /// QSO choisi sur la carte (index dans App.qsos)
-    picked: Option<usize>,
+    pub picked: Option<usize>,
 }
 
 impl Default for Carte {
@@ -148,7 +148,7 @@ impl Proj {
 }
 
 impl App {
-    fn carte_home(&self) -> Option<(f64, f64)> {
+    pub(crate) fn carte_home(&self) -> Option<(f64, f64)> {
         let g = self.active_profile().map(|p| p.my_gridsquare.clone()).unwrap_or_default();
         crate::solar::grid_to_latlon(&g)
     }
@@ -465,6 +465,14 @@ impl App {
                     );
                 }
                 ui.label(txt);
+                if let Some(h) = home {
+                    if self.shared.settings().rot_backend != "none" {
+                        let az = carte::bearing(h, *t).round();
+                        if crate::rotor_ui::rotate_button(ui, az) {
+                            self.rotor.send(crate::rotor::Cmd::Goto(az));
+                        }
+                    }
+                }
             }
         });
         ui.label(

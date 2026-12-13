@@ -86,6 +86,12 @@ pub struct Settings {
     pub voice_level: f32,
     pub voice_cq_wait: u32,
     pub voice_cq_max: u32,
+    /// rotor : none, gs232, dcu1, rotctld ; port série et vitesse, ou hôte et port de rotctld
+    pub rot_backend: String,
+    pub rot_port: String,
+    pub rot_baud: u32,
+    pub rot_host: String,
+    pub rot_tcp: u16,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -175,6 +181,11 @@ impl Default for Settings {
             voice_level: 0.5,
             voice_cq_wait: 6,
             voice_cq_max: 10,
+            rot_backend: "none".into(),
+            rot_port: String::new(),
+            rot_baud: 9600,
+            rot_host: "127.0.0.1".into(),
+            rot_tcp: 4533,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_order: vec!["qrz".into(), "hamqth".into(), "qrzcq".into()],

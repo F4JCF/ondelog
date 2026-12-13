@@ -25,6 +25,8 @@ mod txaudio;
 mod ops_ui;
 mod qsl;
 mod refs;
+mod rotor;
+mod rotor_ui;
 mod settings;
 mod shared;
 mod solar;
@@ -330,6 +332,8 @@ struct App {
     carte: carte_ui::Carte,
     wsjtx: Arc<Mutex<wsjtx::State>>,
     voice: voice_ui::VoiceUi,
+    rotor: rotor::RotorLink,
+    rotor_ui: rotor_ui::RotorUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -392,6 +396,7 @@ impl App {
         let lookup = lookup::Lookup::start(shared.clone());
         let spots = spots::Spots::start(shared.clone());
         let wsjtx = wsjtx::start(shared.clone());
+        let rotor = rotor::start(shared.clone());
         let mut app = App {
             shared,
             db,
@@ -454,6 +459,8 @@ impl App {
             carte: Default::default(),
             wsjtx,
             voice: Default::default(),
+            rotor,
+            rotor_ui: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -1012,6 +1019,10 @@ impl App {
                         self.voice.open = true;
                         self.voice.outs = txaudio::output_devices();
                         self.voice.ins = audio::input_devices();
+                    }
+                    if ui.button("↻ Rotor d'antenne…").clicked() {
+                        ui.close_menu();
+                        self.rotor_ui.open = true;
                     }
                     if ui.button("💾 Mémoires du poste et scan…").clicked() {
                         ui.close_menu();
@@ -3303,6 +3314,7 @@ impl eframe::App for App {
         self.carte_window(ctx);
         self.wsjtx_poll();
         self.voice_window(ctx);
+        self.rotor_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

@@ -103,6 +103,11 @@ Trafic › CW au clavier : émission par le keyer du poste (CAT) ou par la ligne
 Trafic › Messages vocaux : six messages enregistrés au micro du PC (ou importés en WAV), réécoutés sur le PC, émis sur le poste
 avec le PTT par le CAT, appel CQ automatique (émission, écoute, réémission). Boutons pour les mémoires vocales des Yaesu et Icom.
 
+## Rotor d'antenne
+
+Trafic › Rotor d'antenne : Yaesu GS-232 (et interfaces compatibles), Hy-Gain DCU-1 ou rotctld (Hamlib). Rose des vents
+cliquable, azimut lu en continu, chemin court ou long vers le correspondant en un clic (aussi depuis la carte).
+
 ## Mémoires du poste et scan
 
 Trafic › Mémoires du poste et scan : canaux sur le PC (double-clic pour rappeler), lecture et écriture des mémoires du poste
