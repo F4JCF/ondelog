@@ -967,6 +967,29 @@ pub const THEIR_KEYS: &[&str] = &[
     "SIG", "SIG_INFO", "POTA_REF", "WWFF_REF", "SOTA_REF", "IOTA",
 ];
 
+/// Retrouve (programme, référence) que j'activais à partir des champs ADIF d'un QSO
+pub fn my_ref(extra: &std::collections::BTreeMap<String, String>) -> Option<(String, String)> {
+    let g = |k: &str| extra.get(k).filter(|v| !v.trim().is_empty()).cloned();
+    if let Some(r) = g("MY_POTA_REF") {
+        return Some(("POTA".into(), r));
+    }
+    if let Some(r) = g("MY_WWFF_REF") {
+        return Some(("WWFF".into(), r));
+    }
+    if let Some(r) = g("MY_SOTA_REF") {
+        return Some(("SOTA".into(), r));
+    }
+    if let (Some(s), Some(i)) = (g("MY_SIG"), g("MY_SIG_INFO")) {
+        return Some((s, i));
+    }
+    g("MY_IOTA").map(|r| ("IOTA".into(), r))
+}
+
+/// Texte d'une référence pour la liste : « POTA FR-2477 »
+pub fn ref_label(r: Option<(String, String)>) -> String {
+    r.map(|(p, x)| format!("{} {}", p.to_uppercase(), x.to_uppercase())).unwrap_or_default()
+}
+
 /// Retrouve (programme, référence) contactés à partir des champs ADIF d'un QSO
 pub fn their_ref(extra: &std::collections::BTreeMap<String, String>) -> Option<(String, String)> {
     let g = |k: &str| extra.get(k).filter(|v| !v.is_empty()).cloned();

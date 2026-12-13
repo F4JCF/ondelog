@@ -132,6 +132,8 @@ enum ViewFilter {
     All,
     ActiveProfile,
     ActiveOperation,
+    MyActivations,
+    Chases,
     PaperToSend,
     PaperNotReceived,
     LotwNotSent,
@@ -140,10 +142,12 @@ enum ViewFilter {
 }
 
 impl ViewFilter {
-    const ALL: [ViewFilter; 8] = [
+    const ALL: [ViewFilter; 10] = [
         ViewFilter::All,
         ViewFilter::ActiveProfile,
         ViewFilter::ActiveOperation,
+        ViewFilter::MyActivations,
+        ViewFilter::Chases,
         ViewFilter::PaperToSend,
         ViewFilter::PaperNotReceived,
         ViewFilter::LotwNotSent,
@@ -155,6 +159,8 @@ impl ViewFilter {
             ViewFilter::All => "Tous les QSO",
             ViewFilter::ActiveProfile => "Profil actif uniquement",
             ViewFilter::ActiveOperation => "Opération en cours",
+            ViewFilter::MyActivations => "Mes activations (référence chez moi)",
+            ViewFilter::Chases => "Chasses (référence du correspondant)",
             ViewFilter::PaperToSend => "QSL papier à envoyer (demandée / en file)",
             ViewFilter::PaperNotReceived => "QSL papier envoyée, non reçue",
             ViewFilter::LotwNotSent => "LoTW non envoyés",
@@ -167,6 +173,8 @@ impl ViewFilter {
             ViewFilter::All => true,
             ViewFilter::ActiveProfile => ex(q, "APP_ONDELOG_PROFILE") == profile,
             ViewFilter::ActiveOperation => !op.is_empty() && ex(q, "APP_ONDELOG_OP") == op,
+            ViewFilter::MyActivations => refs::my_ref(&q.extra).is_some(),
+            ViewFilter::Chases => refs::their_ref(&q.extra).is_some(),
             ViewFilter::PaperToSend => matches!(ex(q, "QSL_SENT"), "R" | "Q"),
             ViewFilter::PaperNotReceived => {
                 ex(q, "QSL_SENT") == "Y" && !matches!(ex(q, "QSL_RCVD"), "Y" | "V")
@@ -637,6 +645,8 @@ impl App {
                     || q.start.starts_with(&needle)
                     || q.band.to_uppercase() == needle
                     || q.mode == needle
+                    || refs::ref_label(refs::my_ref(&q.extra)).contains(&needle)
+                    || refs::ref_label(refs::their_ref(&q.extra)).contains(&needle)
             })
             .map(|(i, _)| i)
             .collect();
@@ -1528,7 +1538,7 @@ impl App {
                 ui.label("Rechercher");
                 ui.add(
                     egui::TextEdit::singleline(&mut self.search)
-                        .hint_text("indicatif, nom, locator, date, bande…")
+                        .hint_text("indicatif, nom, locator, référence, date, bande…")
                         .desired_width(220.0),
                 );
                 egui::ComboBox::from_id_salt("filter")
@@ -1572,6 +1582,8 @@ impl App {
                 .column(Column::initial(55.0))
                 .column(Column::initial(40.0))
                 .column(Column::initial(40.0))
+                .column(Column::initial(115.0).clip(true))
+                .column(Column::initial(115.0).clip(true))
                 .column(Column::initial(110.0))
                 .column(Column::initial(65.0))
                 .column(Column::initial(90.0))
@@ -1588,6 +1600,8 @@ impl App {
                         "Mode",
                         "Env.",
                         "Reçu",
+                        "Activation",
+                        "Chasse",
                         "Nom",
                         "Locator",
                         "Station",
@@ -1633,6 +1647,12 @@ impl App {
                         });
                         row.col(|ui| {
                             ui.label(&q.rst_rcvd);
+                        });
+                        row.col(|ui| {
+                            ui.colored_label(theme::ORANGE, refs::ref_label(refs::my_ref(&q.extra)));
+                        });
+                        row.col(|ui| {
+                            ui.colored_label(theme::CYAN, refs::ref_label(refs::their_ref(&q.extra)));
                         });
                         row.col(|ui| {
                             ui.label(&q.name);
