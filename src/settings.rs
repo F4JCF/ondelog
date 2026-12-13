@@ -86,6 +86,9 @@ pub struct Settings {
     pub voice_level: f32,
     pub voice_cq_wait: u32,
     pub voice_cq_max: u32,
+    /// concours : opérateur au micro sur ce PC et numéro d'émetteur (multi-opérateur)
+    pub contest_op: String,
+    pub contest_tx: String,
     /// rotor : none, gs232, dcu1, rotctld ; port série et vitesse, ou hôte et port de rotctld
     pub rot_backend: String,
     pub rot_port: String,
@@ -181,6 +184,8 @@ impl Default for Settings {
             voice_level: 0.5,
             voice_cq_wait: 6,
             voice_cq_max: 10,
+            contest_op: String::new(),
+            contest_tx: "0".into(),
             rot_backend: "none".into(),
             rot_port: String::new(),
             rot_baud: 9600,

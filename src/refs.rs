@@ -922,6 +922,7 @@ pub fn my_fields(program: &str, refs: &str) -> Vec<(&'static str, String)> {
         ],
         "SOTA" => vec![("MY_SOTA_REF", first)],
         "IOTA" => vec![("MY_IOTA", first)],
+        "CONTEST" => vec![("CONTEST_ID", first)],
         _ => vec![("MY_SIG", program.into()), ("MY_SIG_INFO", first)],
     }
 }
@@ -962,6 +963,7 @@ pub const MY_KEYS: &[&str] = &[
     "MY_WWFF_REF",
     "MY_SOTA_REF",
     "MY_IOTA",
+    "CONTEST_ID",
 ];
 pub const THEIR_KEYS: &[&str] = &[
     "SIG", "SIG_INFO", "POTA_REF", "WWFF_REF", "SOTA_REF", "IOTA",

@@ -8,6 +8,7 @@ mod bands;
 mod carte;
 mod carte_ui;
 mod cat;
+mod contest;
 mod cw;
 mod cw_ui;
 mod db;
@@ -204,6 +205,10 @@ struct Form {
     /// référence de la station contactée (point à point)
     p2p_prog: String,
     p2p_ref: String,
+    /// concours : échange envoyé (rempli tout seul tant que stx_auto) et reçu
+    stx: String,
+    srx: String,
+    stx_auto: bool,
 }
 
 impl Form {
@@ -223,6 +228,9 @@ impl Form {
             focus_call: true,
             p2p_prog: String::new(),
             p2p_ref: String::new(),
+            stx: String::new(),
+            srx: String::new(),
+            stx_auto: true,
         }
     }
     /// Prépare le QSO suivant en gardant fréquence, bande, mode et puissance
@@ -242,6 +250,8 @@ impl Form {
         };
         self.q = keep;
         self.p2p_ref.clear();
+        self.srx.clear();
+        self.stx_auto = true;
         self.auto_time = true;
         self.editing = false;
         self.focus_call = true;
@@ -258,6 +268,9 @@ impl Form {
         self.time = t.to_string();
         self.auto_time = false;
         self.editing = true;
+        self.stx = contest::exchange(q, true);
+        self.srx = contest::exchange(q, false);
+        self.stx_auto = false;
         let (p, r) = refs::their_ref(&q.extra).unwrap_or_default();
         self.p2p_prog = p;
         self.p2p_ref = r;
@@ -593,6 +606,29 @@ impl App {
         self.ops.iter().find(|o| o.uuid == id)
     }
 
+    /// Concours en cours pour le formulaire : l'opération du QSO modifié, sinon l'opération active
+    fn form_contest(&self) -> Option<&db::Operation> {
+        let o = if self.form.editing {
+            let id = ex(&self.form.q, "APP_ONDELOG_OP");
+            self.ops.iter().find(|o| o.uuid == id)
+        } else {
+            self.active_op()
+        };
+        o.filter(|o| contest::is_contest(o))
+    }
+
+    /// Échange envoyé automatique : numéro de série suivant et/ou partie fixe
+    fn auto_stx(&self, o: &db::Operation) -> String {
+        let mut v = vec![];
+        if o.contest.serial {
+            v.push(format!("{:03}", contest::next_serial(&self.qsos, &o.uuid)));
+        }
+        if !o.contest.exch.trim().is_empty() {
+            v.push(o.contest.exch.trim().to_uppercase());
+        }
+        v.join(" ")
+    }
+
     fn set_active_op(&mut self, id: &str) {
         let mut s = self.shared.settings.write().unwrap();
         s.active_op = id.to_string();
@@ -760,6 +796,23 @@ impl App {
                 .or_insert_with(|| e.continent.clone());
             if !e.cq.is_empty() {
                 q.extra.entry("CQZ".into()).or_insert_with(|| e.cq.clone());
+            }
+        }
+        // concours : échange et opérateur au micro
+        if let Some(o) = self.form_contest().cloned() {
+            if !self.form.editing && self.form.stx_auto {
+                self.form.stx = self.auto_stx(&o);
+            }
+            contest::put_exchange(&mut q, &self.form.stx, &self.form.srx);
+            if !self.form.editing {
+                let st = self.shared.settings();
+                let who = st.contest_op.trim().to_uppercase();
+                if !who.is_empty() {
+                    q.extra.insert("OPERATOR".into(), who);
+                }
+                if o.contest.cat_transmitter == "TWO" || !st.contest_tx.trim().is_empty() {
+                    q.extra.insert("APP_ONDELOG_TX".into(), st.contest_tx.trim().to_string());
+                }
             }
         }
         let dev = self.device_id();
@@ -1317,6 +1370,23 @@ impl App {
             lookup_ok && lookup_res.is_none() && self.lookup_requested.contains(&cur_call);
         let flags = (self.flags.id(), self.flags.size_vec2());
 
+        // concours : échange automatique, doublon, opérateur de ce PC
+        let cont = self.form_contest().cloned();
+        let mut dupe_of: Option<String> = None;
+        if let Some(o) = &cont {
+            if !self.form.editing && self.form.stx_auto {
+                self.form.stx = self.auto_stx(o);
+            }
+            let except = if self.form.editing { self.form.q.uuid.clone() } else { String::new() };
+            dupe_of = contest::dupe(&self.qsos, &o.uuid, &self.form.q.call, &self.form.q.band, &self.form.q.mode, &except)
+                .map(|q| format!("{} UTC, {} {}", q.start.get(11..16).unwrap_or(""), q.band, q.mode));
+        }
+        let (mut c_op, mut c_tx) = {
+            let st = self.shared.settings();
+            (st.contest_op, st.contest_tx)
+        };
+        let (c_op0, c_tx0) = (c_op.clone(), c_tx.clone());
+
         let rig_on = self.last_rig.is_some();
         let mut qsy_to: Option<f64> = None;
         egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).show(ctx, |ui| {
@@ -1342,6 +1412,9 @@ impl App {
                 }
                 if call.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                     save = true;
+                }
+                if let Some(d) = &dupe_of {
+                    ui.label(RichText::new(format!("DOUBLON : déjà contacté dans ce concours ({d})")).strong().color(theme::RED));
                 }
                 // Pays + drapeau + résultat de la recherche
                 if let Some(e) = dxcc::lookup(&f.q.call) {
@@ -1453,6 +1526,36 @@ impl App {
                     });
                     ui.end_row();
 
+                    if let Some(o) = &cont {
+                        ui.label(RichText::new("Échange envoyé / reçu").strong());
+                        ui.horizontal(|ui| {
+                            let a = ui.add(egui::TextEdit::singleline(&mut f.stx).desired_width(90.0))
+                                .on_hover_text("Rempli tout seul : numéro de série suivant (partagé entre les PC du concours) et partie fixe");
+                            if a.changed() {
+                                f.stx_auto = false;
+                            }
+                            enter(a, ui);
+                            let b = ui.add(egui::TextEdit::singleline(&mut f.srx).hint_text("reçu").desired_width(110.0));
+                            enter(b, ui);
+                            if !f.stx_auto && !f.editing && ui.small_button("auto").on_hover_text("Revenir au numéro automatique").clicked() {
+                                f.stx_auto = true;
+                            }
+                        });
+                        ui.end_row();
+                        if !f.editing {
+                            ui.label("Opérateur au micro");
+                            ui.horizontal(|ui| {
+                                ui.add(egui::TextEdit::singleline(&mut c_op).hint_text(if o.operator.is_empty() { "indicatif" } else { &o.operator }).desired_width(90.0))
+                                    .on_hover_text("Propre à ce PC : chaque poste du multi-opérateur indique qui opère");
+                                if o.contest.cat_transmitter == "TWO" || o.contest.cat_operator == "MULTI-OP" {
+                                    ui.label("Émetteur n°");
+                                    ui.add(egui::TextEdit::singleline(&mut c_tx).desired_width(30.0));
+                                }
+                            });
+                            ui.end_row();
+                        }
+                    }
+
                     for (label, val) in [
                         ("Nom", &mut f.q.name),
                         ("QTH", &mut f.q.qth),
@@ -1554,6 +1657,13 @@ impl App {
                 }
             });
         });
+        if c_op != c_op0 || c_tx != c_tx0 {
+            let mut ns = self.shared.settings();
+            ns.contest_op = c_op.trim().to_uppercase();
+            ns.contest_tx = c_tx.trim().to_string();
+            ns.save();
+            *self.shared.settings.write().unwrap() = ns;
+        }
         if let Some(v) = qsy_to {
             self.shared.rig_cmd(cat::RigCmd::Freq(v));
         }
@@ -1678,7 +1788,14 @@ impl App {
                             ui.label(&q.rst_rcvd);
                         });
                         row.col(|ui| {
-                            ui.colored_label(theme::ORANGE, refs::ref_label(refs::my_ref(&q.extra)));
+                            match q.extra.get("CONTEST_ID").filter(|c| !c.is_empty()) {
+                                Some(c) => {
+                                    ui.colored_label(theme::ORANGE, format!("{} / {}", contest::exchange(q, true), contest::exchange(q, false))).on_hover_text(c.as_str());
+                                }
+                                None => {
+                                    ui.colored_label(theme::ORANGE, refs::ref_label(refs::my_ref(&q.extra)));
+                                }
+                            }
                         });
                         row.col(|ui| {
                             ui.colored_label(theme::CYAN, refs::ref_label(refs::their_ref(&q.extra)));

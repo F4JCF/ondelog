@@ -106,6 +106,8 @@ pub struct Operation {
     pub notes: String,
     pub updated_at: i64,
     pub deleted: bool,
+    /// réglages du concours (programme « CONTEST »)
+    pub contest: crate::contest::Contest,
 }
 
 impl Operation {

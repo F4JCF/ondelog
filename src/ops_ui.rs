@@ -2,7 +2,7 @@
 //! fiche d'opération, données hors ligne et champ « Réf. P2P ».
 use super::{ex, App};
 use crate::db::Operation;
-use crate::{refs, theme};
+use crate::{contest, refs, theme};
 use eframe::egui::{self, Color32, RichText};
 
 impl App {
@@ -102,6 +102,19 @@ impl App {
                     self.export_adif(list, &name);
                 }
             }
+            if ui
+                .add_enabled(
+                    cur.as_ref().map(contest::is_contest).unwrap_or(false),
+                    egui::Button::new("Exporter le concours (Cabrillo)…"),
+                )
+                .on_disabled_hover_text("L'opération active doit être un concours")
+                .clicked()
+            {
+                ui.close_menu();
+                if let Some(o) = &cur {
+                    self.export_cabrillo(o);
+                }
+            }
             if cur.is_some()
                 && ui
                     .button("Revenir au trafic courant (sans opération)")
@@ -119,6 +132,50 @@ impl App {
                 self.offline_win = true;
             }
         });
+    }
+
+    /// Fichier Cabrillo du concours, à envoyer au comité du concours
+    pub(crate) fn export_cabrillo(&mut self, o: &Operation) {
+        let n = contest::op_qsos(&self.qsos, &o.uuid).count();
+        if n == 0 {
+            return self.toast("Aucun QSO dans ce concours");
+        }
+        // indicatif et locator : ceux de l'opération, sinon les plus fréquents dans ses QSO, sinon le profil
+        let most = |f: &dyn Fn(&crate::db::Qso) -> String| {
+            let mut m: std::collections::BTreeMap<String, usize> = Default::default();
+            for q in contest::op_qsos(&self.qsos, &o.uuid) {
+                let v = f(q);
+                if !v.is_empty() {
+                    *m.entry(v).or_default() += 1;
+                }
+            }
+            m.into_iter().max_by_key(|x| x.1).map(|x| x.0).unwrap_or_default()
+        };
+        let prof = self.active_profile().cloned().unwrap_or_default();
+        let pick = |a: &str, b: String, c: &str| {
+            if !a.trim().is_empty() {
+                a.trim().to_uppercase()
+            } else if !b.is_empty() {
+                b
+            } else {
+                c.trim().to_uppercase()
+            }
+        };
+        let call = pick(&o.station_callsign, most(&|q| q.station_callsign.trim().to_uppercase()), &prof.station_callsign);
+        let grid = pick(&o.my_gridsquare, most(&|q| q.my_gridsquare.trim().to_uppercase()), &prof.my_gridsquare);
+        let text = contest::cabrillo(o, &o.contest, &self.qsos, &call, &grid, crate::updater::VERSION);
+        let name = format!("{}.log", call.replace('/', "_"));
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("Cabrillo", &["log", "cbr"])
+            .set_file_name(&name)
+            .save_file()
+        else {
+            return;
+        };
+        match std::fs::write(&path, text) {
+            Ok(_) => self.toast(format!("Cabrillo : {n} QSO exportés vers {}", path.display())),
+            Err(e) => self.toast(format!("Erreur d'export : {e}")),
+        }
     }
 
     pub(crate) fn new_operation(&mut self, from: Option<Operation>) {
@@ -334,7 +391,11 @@ impl App {
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 4.0;
                                     ui.label(RichText::new(format!("{n} QSO ·")).small());
-                                    let refs_txt = format!("{} {}", o.program, o.refs);
+                                    let refs_txt = if contest::is_contest(&o) {
+                                        format!("Concours {} · prochain n° {:03}", o.refs, contest::next_serial(&self.qsos, &o.uuid))
+                                    } else {
+                                        format!("{} {}", o.program, o.refs)
+                                    };
                                     ui.label(
                                         RichText::new(refs_txt)
                                             .small()
@@ -428,17 +489,24 @@ impl App {
                         .show(ui, |ui| {
                             ui.label("Programme");
                             egui::ComboBox::from_id_salt("opprog")
-                                .selected_text(
+                                .selected_text(if o.program == contest::KEY {
+                                    "Concours (contest, export Cabrillo)"
+                                } else {
                                     refs::program(&o.program)
                                         .map(|p| p.label)
-                                        .unwrap_or("Aucun (sortie libre)"),
-                                )
+                                        .unwrap_or("Aucun (sortie libre)")
+                                })
                                 .width(340.0)
                                 .show_ui(ui, |ui| {
                                     ui.selectable_value(
                                         &mut o.program,
                                         String::new(),
                                         "Aucun (sortie libre)",
+                                    );
+                                    ui.selectable_value(
+                                        &mut o.program,
+                                        contest::KEY.to_string(),
+                                        "Concours (contest, export Cabrillo)",
                                     );
                                     for p in refs::PROGRAMS {
                                         ui.selectable_value(
@@ -449,13 +517,59 @@ impl App {
                                     }
                                 });
                             ui.end_row();
+                            let is_contest = o.program == contest::KEY;
+                            if is_contest {
+                                ui.label("Concours");
+                                ui.horizontal(|ui| {
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut o.refs)
+                                            .hint_text("identifiant Cabrillo, ex. CQ-WPX-SSB")
+                                            .desired_width(170.0),
+                                    );
+                                    let cur = o.refs.trim().to_uppercase();
+                                    let sel = contest::PRESETS
+                                        .iter()
+                                        .find(|p| p.0 == cur)
+                                        .map(|p| p.1)
+                                        .unwrap_or("Choisir…");
+                                    egui::ComboBox::from_id_salt("oppreset")
+                                        .selected_text(sel)
+                                        .width(160.0)
+                                        .show_ui(ui, |ui| {
+                                            for p in contest::PRESETS {
+                                                if ui.selectable_label(cur == p.0, p.1).clicked() {
+                                                    o.refs = p.0.to_string();
+                                                    o.contest.serial = p.2;
+                                                    if !p.3.is_empty() && !p.2 {
+                                                        o.contest.exch.clear();
+                                                    }
+                                                    o.contest.cat_mode = if p.0.ends_with("-CW") {
+                                                        "CW"
+                                                    } else if p.0.ends_with("-RTTY") {
+                                                        "RTTY"
+                                                    } else if p.0.ends_with("-SSB") {
+                                                        "SSB"
+                                                    } else {
+                                                        "MIXED"
+                                                    }
+                                                    .into();
+                                                    if o.title.is_empty() || o.title.starts_with("Concours ") {
+                                                        o.title = format!("Concours {}", p.1);
+                                                    }
+                                                }
+                                            }
+                                        });
+                                });
+                                ui.end_row();
+                            }
                             let ex_txt = refs::program(&o.program).map(|p| p.example).unwrap_or("");
+                            let before = o.refs.clone();
+                            if !is_contest {
                             ui.label(
                                 refs::program(&o.program)
                                     .map(|p| p.kind)
                                     .unwrap_or("Référence(s)"),
                             );
-                            let before = o.refs.clone();
                             ui.add(
                                 egui::TextEdit::singleline(&mut o.refs)
                                     .hint_text(format!(
@@ -464,10 +578,11 @@ impl App {
                                     .desired_width(340.0),
                             );
                             ui.end_row();
+                            }
                             // suggestions depuis la base hors ligne
                             let last = o.refs.rsplit(',').next().unwrap_or("").trim().to_string();
                             if let Some(db) = &self.refdb {
-                                if !o.program.is_empty() && last.len() >= 2 {
+                                if !o.program.is_empty() && !is_contest && last.len() >= 2 {
                                     let exact = db.find(&o.program, &last);
                                     match exact {
                                         Some(r) => {
@@ -580,6 +695,9 @@ impl App {
                             );
                             ui.end_row();
                         });
+                    if o.program == contest::KEY {
+                        contest_settings(ui, &mut o.contest, &o.refs);
+                    }
                     if let Some(p) = refs::program(&o.program) {
                         let mut t = String::new();
                         if p.threshold > 0 {
@@ -610,7 +728,9 @@ impl App {
                     .filter(|r| !r.is_empty())
                     .collect::<Vec<_>>()
                     .join(", ");
-                if let Some(db) = &self.refdb {
+                if o.program == contest::KEY {
+                    o.refs = o.refs.replace(", ", "-").replace(' ', "-");
+                } else if let Some(db) = &self.refdb {
                     o.refs = o
                         .refs
                         .split(", ")
@@ -874,4 +994,82 @@ fn fmt_thousands(n: usize) -> String {
         out.push(c);
     }
     out
+}
+
+/// Réglages du concours dans la fiche d'opération : échange, catégories Cabrillo, opérateurs
+fn contest_settings(ui: &mut egui::Ui, c: &mut contest::Contest, id: &str) {
+    ui.add_space(4.0);
+    ui.label(RichText::new("Concours").strong());
+    let hint = contest::PRESETS
+        .iter()
+        .find(|p| p.0 == id.trim().to_uppercase())
+        .map(|p| p.3)
+        .unwrap_or("");
+    egui::Grid::new("opcontest").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+        ui.label("Échange envoyé");
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut c.serial, "numéro de série (001, 002…)");
+            ui.add(
+                egui::TextEdit::singleline(&mut c.exch)
+                    .hint_text(if hint.is_empty() { "partie fixe, ex. 06" } else { hint })
+                    .desired_width(150.0),
+            );
+        });
+        ui.end_row();
+        let combo = |ui: &mut egui::Ui, id: &str, v: &mut String, list: &[(&str, &str)]| {
+            let sel = list.iter().find(|x| x.0 == v.as_str()).map(|x| x.1).unwrap_or(v.as_str()).to_string();
+            egui::ComboBox::from_id_salt(id).selected_text(sel).width(230.0).show_ui(ui, |ui| {
+                for x in list {
+                    ui.selectable_value(v, x.0.to_string(), x.1);
+                }
+            });
+        };
+        ui.label("Catégorie");
+        ui.horizontal(|ui| {
+            combo(ui, "c_op", &mut c.cat_operator, contest::CAT_OPERATOR);
+            combo(ui, "c_tx", &mut c.cat_transmitter, contest::CAT_TRANSMITTER);
+        });
+        ui.end_row();
+        ui.label("");
+        ui.horizontal(|ui| {
+            combo(ui, "c_pw", &mut c.cat_power, contest::CAT_POWER);
+            combo(ui, "c_as", &mut c.cat_assisted, contest::CAT_ASSISTED);
+        });
+        ui.end_row();
+        ui.label("Bande / mode");
+        ui.horizontal(|ui| {
+            let b: Vec<(&str, &str)> = contest::CAT_BAND.iter().map(|x| (*x, *x)).collect();
+            combo(ui, "c_bd", &mut c.cat_band, &b);
+            let m: Vec<(&str, &str)> = contest::CAT_MODE.iter().map(|x| (*x, *x)).collect();
+            combo(ui, "c_md", &mut c.cat_mode, &m);
+        });
+        ui.end_row();
+        ui.label("Opérateurs");
+        ui.add(
+            egui::TextEdit::singleline(&mut c.operators)
+                .hint_text("multi-opérateur : F4JCF F4ABC F5XYZ")
+                .desired_width(340.0),
+        );
+        ui.end_row();
+        ui.label("Club");
+        ui.add(egui::TextEdit::singleline(&mut c.club).desired_width(340.0));
+        ui.end_row();
+        ui.label("Nom");
+        ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(340.0));
+        ui.end_row();
+        ui.label("Adresse");
+        ui.add(egui::TextEdit::multiline(&mut c.address).desired_rows(2).desired_width(340.0));
+        ui.end_row();
+        ui.label("E-mail");
+        ui.add(egui::TextEdit::singleline(&mut c.email).desired_width(340.0));
+        ui.end_row();
+    });
+    ui.label(
+        RichText::new(
+            "Multi-opérateur : chaque PC du réseau saisit dans la même opération ; numéros de série et \
+             doublons sont partagés par la synchro. L'opérateur au micro se choisit sous la saisie.",
+        )
+        .small()
+        .color(theme::MUTED),
+    );
 }

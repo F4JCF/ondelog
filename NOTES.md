@@ -1,9 +1,12 @@
-## OndeLog 0.16.0
+## OndeLog 0.17.0
 
 **Nouveautés**
 
-- **Rotor d'antenne** (Trafic › Rotor d'antenne) :
-  - Yaesu GS-232 (G-1000DXC, G-2800, ERC, K3NG et la plupart des interfaces USB), Hy-Gain DCU-1, ou rotctld (Hamlib) pour tous les autres ;
-  - rose des vents : un clic oriente l'antenne, l'aiguille montre la direction réelle ;
-  - direction et distance du correspondant (indicatif saisi ou QSO choisi sur la carte), chemin court ou long en un clic ;
-  - bouton « Antenne vers… » dans la carte des QSO.
+- **Concours (contest)** : nouveau programme « Concours » dans la fiche d'opération.
+  - Liste des concours courants (Coupe du REF, CQ WW, CQ WPX, IARU HF, ARRL DX, WAE, EU HF, UBA, Helvetia, IARU VHF…) ou identifiant Cabrillo libre ;
+  - échange envoyé rempli tout seul : numéro de série suivant (001, 002…) et/ou partie fixe (département, zone…) ;
+  - alerte **DOUBLON** à la saisie (même station, même bande, même mode) ;
+  - catégories Cabrillo (mono/multi-opérateur, émetteurs, puissance, assistance, bande, mode).
+- **Multi-opérateur** : plusieurs PC du réseau saisissent dans le même concours ; numéros de série et doublons sont partagés par la synchro. Chaque PC indique l'opérateur au micro et, en multi-deux, son numéro d'émetteur.
+- **Export Cabrillo 3.0** : Opération › Exporter le concours (Cabrillo), fichier prêt à envoyer au comité du concours.
+- Mode d'emploi : nouveau chapitre 10 « Concours (contest) et Cabrillo ».

@@ -87,6 +87,12 @@ Le champ « Réf. P2P » de la saisie note la référence de la station contact�
 Données hors ligne : les listes POTA, WWFF, SOTA, GMA, WWBOTA et PARC se téléchargent à la maison et servent sans réseau.
 Pour les programmes sans liste publique, importez un CSV, ou en ligne de commande : `ondelog --import-refs DFCF chateaux.csv`.
 
+## Concours (contest) et Cabrillo
+
+Programme « Concours » dans la fiche d'opération : numéro de série automatique, échange fixe, alerte doublon,
+catégories Cabrillo. En multi-opérateur, les PC du réseau partagent numéros et doublons par la synchro ; chaque PC
+indique l'opérateur au micro. Opération › Exporter le concours (Cabrillo) crée le fichier Cabrillo 3.0.
+
 ## Spots et DX cluster
 
 Trafic › Spots : activateurs POTA, WWFF, SOTA et WWBOTA en cours, et DX cluster telnet (nœud au choix, connexion avec
