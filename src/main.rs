@@ -11,6 +11,8 @@ mod cw_ui;
 mod db;
 mod dxcc;
 mod lookup;
+mod mem;
+mod mem_ui;
 mod ops_ui;
 mod qsl;
 mod refs;
@@ -298,6 +300,7 @@ struct App {
     cw_rx: Option<cw_ui::CwRx>,
     cw_cq: Option<cw_ui::CwCq>,
     cw_ports: Vec<String>,
+    mem: mem_ui::MemUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -411,6 +414,7 @@ impl App {
             cw_rx: None,
             cw_cq: None,
             cw_ports: Vec::new(),
+            mem: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -909,6 +913,10 @@ impl App {
                         ui.close_menu();
                         self.cw_win = true;
                         self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
+                    }
+                    if ui.button("💾 Mémoires du poste et scan…").clicked() {
+                        ui.close_menu();
+                        self.mem.open = true;
                     }
                 });
                 ui.menu_button("Affichage", |ui| {
@@ -3105,6 +3113,7 @@ impl eframe::App for App {
         self.ops_windows(ctx);
         self.spots_window(ctx);
         self.cw_window(ctx);
+        self.mem_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
     }

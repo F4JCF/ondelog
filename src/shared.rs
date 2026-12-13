@@ -22,6 +22,10 @@ pub struct Status {
     pub rig_msg: String,
     pub solar: Option<crate::solar::Solar>,
     pub solar_msg: String,
+    /// mémoires du poste : avancement, canaux lus, résultat d'écriture
+    pub mem_msg: String,
+    pub mem_read: Option<Vec<crate::mem::Mem>>,
+    pub mem_written: Option<Vec<(u32, bool)>>,
 }
 
 pub struct Shared {

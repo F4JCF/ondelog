@@ -1,15 +1,14 @@
-## OndeLog 0.9.0
+## OndeLog 0.10.0
 
 **Nouveautés**
 
-- **CW au clavier** (Trafic › CW au clavier et décodeur) :
-  - émission par le keyer du poste en CAT (Icom, Kenwood, Elecraft, Yaesu récents, rigctld) ou par la ligne DTR/RTS d'un port série (port du CAT ou second port), à la vitesse choisie ;
-  - cinq messages programmables F1 à F5 avec {MYCALL} {CALL} {RST} {NAME} {OP} {NR} et prosignes <BT> <SK> <AR> <KN> ;
-  - lecture des mémoires du keyer des Yaesu récents (Mém. 1 à 5) ;
-  - CQ automatique : message, écoute entre deux appels, nombre d'appels au plus.
-- **Décodeur CW** de l'audio du poste : note suivie automatiquement, vitesse apprise, tient le QSB ; double-clic sur un indicatif décodé pour le placer dans la saisie.
-- Nouveau menu **Trafic** (Spots, CW).
+- **Mémoires du poste et scan** (Trafic › Mémoires du poste et scan) :
+  - liste de canaux gardée sur le PC (nom, fréquence, mode, relais, tonalité Tone/TSQ/DCS), modifiable dans le tableau ;
+  - double-clic sur un numéro : le poste se place sur ce canal (tous les postes) ;
+  - **lecture et écriture des mémoires** du poste en CAT natif pour les Yaesu récents (FT-991A, FT-891, FTdx…) et les Icom (IC-7300, IC-705, IC-9700…), avec relecture de vérification et sauvegarde CSV automatique de ce qui était dans le poste ;
+  - import et export CSV ;
+  - **scan** des mémoires ou d'une plage de fréquences (pas de 100 Hz à 25 kHz), arrêt sur signal au-dessus d'un seuil du S-mètre, durée d'écoute réglable.
 
 **Modifications**
 
-- Mode d'emploi : nouveau chapitre « CW au clavier et décodeur ».
+- Mode d'emploi : nouveau chapitre « Mémoires du poste et scan ».

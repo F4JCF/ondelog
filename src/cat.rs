@@ -34,6 +34,14 @@ pub enum RigCmd {
     CwStop,
     /// lecture d'une mémoire du keyer du poste (1 à 5)
     CwMem(u8),
+    /// lecture des mémoires du poste (groupe ou bande pour les Icom qui en ont)
+    MemRead { group: u32 },
+    /// écriture de canaux mémoire ; template : un canal lu qui sert de modèle (Icom)
+    MemWrite {
+        group: u32,
+        mems: Vec<crate::mem::Mem>,
+        template: String,
+    },
 }
 
 fn to_bcd(v: u64) -> u8 {
@@ -506,6 +514,112 @@ impl Serial {
         Ok(())
     }
 
+    /// Lit les mémoires du poste ; progress reçoit l'avancement
+    fn mem_read(
+        &mut self,
+        model: &str,
+        group: u32,
+        progress: &dyn Fn(String),
+    ) -> Result<Vec<crate::mem::Mem>, String> {
+        let (lo, hi) = crate::mem::channel_range(model);
+        let mut out = vec![];
+        match self.proto {
+            Proto::YaesuNew => {
+                for ch in lo..=hi {
+                    if ch % 10 == 0 {
+                        progress(format!("Lecture des mémoires… {ch}/{hi}"));
+                    }
+                    if let Ok(r) = self.ask(&format!("MT{ch:03};")) {
+                        if let Some(m) = crate::mem::yaesu_parse(&r[2..]) {
+                            out.push(m);
+                        }
+                    }
+                }
+            }
+            Proto::Icom => {
+                if model == "ic705" || model == "ic905" {
+                    // choix du groupe de mémoires : 08 A0 + groupe
+                    let g = crate::mem::icom_payload(model, group, 0);
+                    let _ = self.civ(&[0x08, 0xA0, g[0], g[1]]);
+                }
+                let mut misses = 0;
+                for ch in lo..=hi {
+                    if ch % 10 == 0 {
+                        progress(format!("Lecture des mémoires… {ch}/{hi}"));
+                    }
+                    let mut cmd = vec![0x1A, 0x00];
+                    cmd.extend(crate::mem::icom_payload(model, group, ch));
+                    match self.civ(&cmd) {
+                        Ok(body) => {
+                            misses = 0;
+                            if let Some(m) = crate::mem::icom_parse(ch, &body) {
+                                out.push(m);
+                            }
+                        }
+                        Err(_) => {
+                            misses += 1;
+                            if misses >= 5 && out.is_empty() {
+                                return Err(
+                                    "le poste ne répond pas à la lecture des mémoires (1A 00)"
+                                        .into(),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            _ => return Err("lecture des mémoires non prise en charge pour ce poste".into()),
+        }
+        Ok(out)
+    }
+
+    /// Écrit des canaux puis les relit pour vérifier : [(canal, réussi)]
+    fn mem_write(
+        &mut self,
+        model: &str,
+        group: u32,
+        mems: &[crate::mem::Mem],
+        template: &str,
+        progress: &dyn Fn(String),
+    ) -> Result<Vec<(u32, bool)>, String> {
+        let mut out = vec![];
+        for (i, m) in mems.iter().enumerate() {
+            progress(format!("Écriture des mémoires… {}/{}", i + 1, mems.len()));
+            let ok = match self.proto {
+                Proto::YaesuNew => {
+                    let body = crate::mem::yaesu_build(m);
+                    self.send(&format!("MT{body};")).is_ok() && {
+                        std::thread::sleep(Duration::from_millis(150));
+                        self.ask(&format!("MT{:03};", m.ch))
+                            .ok()
+                            .and_then(|r| crate::mem::yaesu_parse(&r[2..]))
+                            .map(|b| {
+                                b.hz == m.hz && b.name == crate::mem::clean_tag(&m.name, 12).trim()
+                            })
+                            .unwrap_or(false)
+                    }
+                }
+                Proto::Icom => {
+                    let body = crate::mem::icom_build(m, template)?;
+                    let mut cmd = vec![0x1A, 0x00];
+                    cmd.extend(crate::mem::icom_payload(model, group, m.ch));
+                    let mut w = cmd.clone();
+                    w.extend_from_slice(&body);
+                    self.civ(&w).is_ok()
+                        && self
+                            .civ(&cmd)
+                            .ok()
+                            .and_then(|b| crate::mem::icom_parse(m.ch, &b))
+                            .map(|b| b.hz == m.hz)
+                            .unwrap_or(false)
+                }
+                _ => return Err("écriture des mémoires non prise en charge pour ce poste".into()),
+            };
+            out.push((m.ch, ok));
+        }
+        Ok(out)
+    }
+
     /// Exécute un ordre de l'interface
     fn exec(&mut self, c: &RigCmd) -> std::io::Result<()> {
         match (self.proto, c) {
@@ -617,7 +731,14 @@ impl Serial {
             }
             (Proto::YaesuNew, RigCmd::CwMem(n)) => self.send(&format!("KY{};", n.clamp(&1, &5))),
             (Proto::YaesuNew, RigCmd::CwStop) => self.send("TX0;"),
-            (_, RigCmd::Cw(_) | RigCmd::CwStop | RigCmd::CwMem(_)) => Ok(()),
+            (
+                _,
+                RigCmd::Cw(_)
+                | RigCmd::CwStop
+                | RigCmd::CwMem(_)
+                | RigCmd::MemRead { .. }
+                | RigCmd::MemWrite { .. },
+            ) => Ok(()),
             (Proto::YaesuOld, RigCmd::Freq(f)) => {
                 let v = (f * 1e5).round() as u64; // pas de 10 Hz
                 let b = [
@@ -912,7 +1033,7 @@ impl Rigctld {
                 .q(&format!("b {}", crate::cw::for_cat(t, CwDialect::Plain)), 1)
                 .map(|_| ()),
             RigCmd::CwStop => self.q("b \\0", 1).map(|_| ()).or(Ok(())),
-            RigCmd::CwMem(_) => Ok(()),
+            RigCmd::CwMem(_) | RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => Ok(()),
         }
     }
     fn poll(&mut self, prev: &RigState) -> std::io::Result<RigState> {
@@ -924,6 +1045,10 @@ impl Rigctld {
         st.swr = self.q("l SWR", 1).ok().and_then(|v| v[0].parse().ok());
         Ok(st)
     }
+}
+
+fn c_model(sh: &Shared) -> String {
+    sh.settings().cat_model
 }
 
 pub fn start(sh: Arc<Shared>) {
@@ -1011,6 +1136,68 @@ pub fn start(sh: Arc<Shared>) {
             }
             let cmds: Vec<RigCmd> = std::mem::take(&mut *sh.rig_cmds.lock().unwrap());
             for c in &cmds {
+                if let RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } = c {
+                    let prog = |m: String| sh.status(|st| st.mem_msg = m);
+                    let model = c_model(&sh);
+                    match (&mut dev, c) {
+                        (B::S(s), RigCmd::MemRead { group }) => {
+                            let r = s.mem_read(&model, *group, &prog);
+                            sh.status(|st| {
+                                st.mem_msg = match &r {
+                                    Ok(v) => {
+                                        if v.len() == 1 {
+                                            "1 canal lu".to_string()
+                                        } else {
+                                            format!("{} canaux lus", v.len())
+                                        }
+                                    }
+                                    Err(e) => e.clone(),
+                                };
+                                st.mem_read = Some(r.unwrap_or_default());
+                            });
+                        }
+                        (
+                            B::S(s),
+                            RigCmd::MemWrite {
+                                group,
+                                mems,
+                                template,
+                            },
+                        ) => {
+                            let r = s.mem_write(&model, *group, mems, template, &prog);
+                            sh.status(|st| {
+                                st.mem_msg = match &r {
+                                    Ok(v) => {
+                                        let ok = v.iter().filter(|x| x.1).count();
+                                        if ok == v.len() {
+                                            if ok == 1 {
+                                                "1 canal écrit et vérifié".to_string()
+                                            } else {
+                                                format!("{ok} canaux écrits et vérifiés")
+                                            }
+                                        } else {
+                                            format!(
+                                                "{ok}/{} canaux vérifiés ; échec : {:?}",
+                                                v.len(),
+                                                v.iter()
+                                                    .filter(|x| !x.1)
+                                                    .map(|x| x.0)
+                                                    .collect::<Vec<_>>()
+                                            )
+                                        }
+                                    }
+                                    Err(e) => e.clone(),
+                                };
+                                st.mem_written = Some(r.unwrap_or_default());
+                            });
+                        }
+                        _ => sh.status(|st| {
+                            st.mem_msg =
+                                "mémoires du poste : CAT natif seulement (pas par rigctld)".into()
+                        }),
+                    }
+                    continue;
+                }
                 let r = match &mut dev {
                     B::S(s) => s.exec(c),
                     B::R(r) => r.exec(c),

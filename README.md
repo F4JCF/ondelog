@@ -98,6 +98,11 @@ Trafic › CW au clavier : émission par le keyer du poste (CAT) ou par la ligne
 ({MYCALL} {CALL} {RST} {NAME} {OP} {NR}, prosignes <BT> <SK>…), CQ automatique. Le décodeur CW lit l'audio du poste
 (entrée du waterfall) ; double-clic sur un indicatif décodé pour le placer dans la saisie.
 
+## Mémoires du poste et scan
+
+Trafic › Mémoires du poste et scan : canaux sur le PC (double-clic pour rappeler), lecture et écriture des mémoires du poste
+(Yaesu récents par MT, Icom par 1A 00) avec vérification, import/export CSV, scan des mémoires ou d'une plage avec arrêt sur signal.
+
 ## Région IARU
 
 Chaque profil de station porte sa région IARU (1, 2 ou 3), demandée à la première utilisation et proposée d'après l'indicatif
