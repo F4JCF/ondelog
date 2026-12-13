@@ -363,6 +363,7 @@ struct App {
     stats_win: bool,
     stats: stats_ui::StatsUi,
     qslnet: qslnet::Job,
+    fill: lookup::Batch,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -494,6 +495,7 @@ impl App {
             stats_win: false,
             stats: Default::default(),
             qslnet: Default::default(),
+            fill: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -1312,6 +1314,18 @@ impl App {
                             ui.colored_label(Color32::GRAY, "WSJT-X : —").on_hover_text(if g.msg.is_empty() { "en attente" } else { &g.msg });
                         }
                     }
+                }
+                let fill = *self.fill.progress.lock().unwrap();
+                if let Some((d, n)) = fill {
+                    ui.separator();
+                    ui.spinner();
+                    ui.colored_label(theme::CYAN, format!("Recherche d'indicatifs : {d}/{n}"));
+                }
+                let busy = self.qslnet.running.lock().unwrap().clone();
+                if let Some(b) = busy {
+                    ui.separator();
+                    ui.spinner();
+                    ui.colored_label(theme::CYAN, b);
                 }
                 if let Some((t, at)) = &self.toast {
                     if at.elapsed().as_secs() < 6 {
@@ -2571,7 +2585,9 @@ impl App {
                 Some(2) => {
                     let path = self.upd.lock().unwrap().downloaded.take();
                     if let Some(p) = path {
-                        if let Err(e) = updater::install_and_restart(&p) {
+                        // le poste est éteint pendant la relance, puis rallumé par la nouvelle version
+                        let relight = cat::power_off_for_update(&self.shared);
+                        if let Err(e) = updater::install_and_restart(&p, relight) {
                             self.upd.lock().unwrap().error = Some(format!("Installation impossible : {e}. Téléchargez la version depuis la page GitHub."));
                         }
                     }
@@ -2664,6 +2680,7 @@ impl App {
 
         self.stats_window(ctx);
         self.qslnet_poll();
+        self.fill_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {
             let mut keep = true;
@@ -2929,6 +2946,7 @@ impl App {
                                 ui.vertical(|ui| {
                                     ui.checkbox(&mut s.cat_power_on, "Allumer le poste au lancement d'OndeLog");
                                     ui.checkbox(&mut s.cat_power_off, "Éteindre le poste à la fermeture d'OndeLog");
+                                    ui.checkbox(&mut s.cat_power_cycle_update, "Lors d'une mise à jour d'OndeLog : éteindre le poste, puis le rallumer au redémarrage");
                                 });
                                 ui.end_row();
                                 ui.label("Lignes RTS / DTR");

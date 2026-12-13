@@ -141,7 +141,7 @@
   <tr><td>Clic sur le plan de bandes</td><td>Le poste se place à cet endroit de la bande (arrondi à 500 Hz).</td></tr>
   <tr><td>Bouton <b>QSY</b> dans la saisie</td><td>Envoie au poste la fréquence tapée dans le champ Fréquence.</td></tr>
 </table>
-<p>Avec l'option <i>Allumer le poste au lancement d'OndeLog</i> (Paramètres › Poste), le poste s'allume quand vous ouvrez OndeLog. Avec <i>Éteindre le poste à la fermeture</i>, il s'éteint quand vous le quittez.</p>
+<p>Avec l'option <i>Allumer le poste au lancement d'OndeLog</i> (Paramètres › Poste), le poste s'allume quand vous ouvrez OndeLog. Avec <i>Éteindre le poste à la fermeture</i>, il s'éteint quand vous le quittez. L'option <i>Lors d'une mise à jour : éteindre le poste, puis le rallumer au redémarrage</i> (cochée d'office) éteint le poste quand une mise à jour relance OndeLog, et la nouvelle version le rallume aussitôt (CAT direct seulement, pas rigctld).</p>
 
 <h2 id="saisie">6. Saisir un QSO</h2>
 <ul>
@@ -193,6 +193,7 @@
   <li><i>Opération › Modifier</i> ou <i>Supprimer l'opération en cours</i> (ou double-clic / clic droit dans la liste latérale). Si vous corrigez une référence, les QSO déjà rattachés sont corrigés aussi. Si vous supprimez une opération, ses QSO restent dans le carnet.</li>
   <li><i>Opération › Exporter l'opération (ADIF)</i> crée le fichier à envoyer au programme, par exemple <code>FR-2477-20261212.adi</code>.</li>
   <li><i>Dupliquer</i> prépare une nouvelle opération avec les mêmes réglages, pratique pour revenir sur le même parc un autre jour.</li>
+  <li><b>Activation sans internet</b> : les QSO sont saisis normalement, sans nom ni QTH. De retour à la maison, <i>Opération › Compléter les QSO de l'opération (recherche d'indicatif)</i> interroge QRZ.com, HamQTH ou QRZCQ pour chaque indicatif et remplit le nom, le QTH et le locator <b>seulement là où ils sont vides</b>. L'avancement s'affiche dans la barre d'état. Sans opération active, la commande agit sur la sélection ou sur la vue.</li>
 </ul>
 <p>Les opérations se synchronisent entre vos PC, comme les QSO.</p>
 

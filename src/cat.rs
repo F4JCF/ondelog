@@ -943,6 +943,24 @@ pub fn power_off(sh: &Shared) {
     if cfg.rig_backend != "cat" || !cfg.cat_power_off {
         return;
     }
+    power_off_now(sh);
+}
+
+/// Mise à jour du logiciel : éteindre le poste avant la relance (la nouvelle version le rallume)
+pub fn power_off_for_update(sh: &Shared) -> bool {
+    let cfg = sh.settings();
+    if !cfg.rig_enabled || cfg.rig_backend != "cat" || !cfg.cat_power_cycle_update {
+        return false;
+    }
+    power_off_now(sh);
+    true
+}
+
+/// Variable posée par la mise à jour : la nouvelle version rallume le poste
+pub const RELIGHT_ENV: &str = "ONDELOG_RALLUMER_POSTE";
+
+fn power_off_now(sh: &Shared) {
+    let cfg = sh.settings();
     sh.cat_pause
         .store(true, std::sync::atomic::Ordering::SeqCst);
     std::thread::sleep(Duration::from_millis(400)); // le temps que la boucle de lecture libère le port
@@ -1146,7 +1164,7 @@ pub fn start(sh: Arc<Shared>) {
             *sh.cat_port.lock().unwrap() = s.port.try_clone().ok();
         }
         if let B::S(s) = &mut dev {
-            if cfg.cat_power_on && !powered {
+            if (cfg.cat_power_on || std::env::var_os(RELIGHT_ENV).is_some()) && !powered {
                 powered = true;
                 sh.status(|st| st.rig_msg = "Allumage du poste…".into());
                 let _ = s.power(true, cfg.cat_baud);

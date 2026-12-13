@@ -115,6 +115,16 @@ impl App {
                     self.export_cabrillo(o);
                 }
             }
+            let busy = self.fill.progress.lock().unwrap().is_some();
+            let what = if cur.is_some() { "de l'opération" } else { "de la sélection ou de la vue" };
+            if ui
+                .add_enabled(!busy, egui::Button::new(format!("Compléter les QSO {what} (recherche d'indicatif)")))
+                .on_hover_text("Après une activation sans internet : remplit nom, QTH et locator des QSO qui n'en ont pas, par QRZ.com, HamQTH ou QRZCQ")
+                .clicked()
+            {
+                ui.close_menu();
+                self.fill_start();
+            }
             if cur.is_some()
                 && ui
                     .button("Revenir au trafic courant (sans opération)")
@@ -132,6 +142,73 @@ impl App {
                 self.offline_win = true;
             }
         });
+    }
+
+    /// Lance la recherche groupée sur les QSO de l'opération active (sinon la sélection ou la vue)
+    pub(crate) fn fill_start(&mut self) {
+        let list: Vec<crate::db::Qso> = match self.active_op() {
+            Some(o) => {
+                let id = o.uuid.clone();
+                self.qsos.iter().filter(|q| !q.deleted && ex(q, "APP_ONDELOG_OP") == id).cloned().collect()
+            }
+            None => self.targets(),
+        };
+        let todo: Vec<_> = list
+            .into_iter()
+            .filter(|q| q.name.trim().is_empty() || q.qth.trim().is_empty() || q.gridsquare.trim().is_empty())
+            .collect();
+        if todo.is_empty() {
+            return self.toast("Tous ces QSO ont déjà nom, QTH et locator");
+        }
+        let mut calls: Vec<String> = todo.iter().map(|q| q.call.trim().to_uppercase()).collect();
+        calls.sort();
+        calls.dedup();
+        let n = calls.len();
+        self.fill.start(
+            self.shared.settings(),
+            todo.iter().map(|q| q.uuid.clone()).collect(),
+            calls,
+            self.shared.ctx.clone(),
+        );
+        self.toast(format!("Recherche de {n} indicatifs…"));
+    }
+
+    /// Applique les résultats de la recherche groupée (champs vides seulement)
+    pub(crate) fn fill_poll(&mut self) {
+        let Some((uuids, found, errors)) = self.fill.result.lock().unwrap().take() else {
+            return;
+        };
+        let set: std::collections::HashSet<String> = uuids.into_iter().collect();
+        let dev = self.device_id();
+        let mut n = 0;
+        let _ = self.db.conn.execute_batch("BEGIN");
+        let list: Vec<crate::db::Qso> = self.qsos.iter().filter(|q| set.contains(&q.uuid)).cloned().collect();
+        for mut q in list {
+            let Some(i) = found.get(&q.call.trim().to_uppercase()) else { continue };
+            let before = (q.name.clone(), q.qth.clone(), q.gridsquare.clone());
+            if q.name.trim().is_empty() {
+                q.name = i.full_name();
+            }
+            if q.qth.trim().is_empty() {
+                q.qth = i.qth.clone();
+            }
+            if q.gridsquare.trim().is_empty() {
+                q.gridsquare = i.grid.clone();
+            }
+            if (q.name.clone(), q.qth.clone(), q.gridsquare.clone()) != before {
+                let _ = self.db.save_local(&mut q, &dev);
+                n += 1;
+            }
+        }
+        let _ = self.db.conn.execute_batch("COMMIT");
+        if n > 0 {
+            self.local_changed();
+        }
+        let mut t = format!("Recherche terminée : {n} QSO complétés");
+        if errors > 0 {
+            t.push_str(&format!(", {errors} indicatifs introuvables ou sans réponse (internet ?)"));
+        }
+        self.toast(t);
     }
 
     /// Fichier Cabrillo du concours, à envoyer au comité du concours

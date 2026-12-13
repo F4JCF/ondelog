@@ -281,6 +281,51 @@ fn photo(agent: &ureq::Agent, url: &str) -> Option<Vec<u8>> {
     (b.len() > 100).then_some(b)
 }
 
+/// Recherche groupée (QSO saisis sans internet) : avancement et résultats
+#[derive(Clone, Default)]
+pub struct Batch {
+    /// (faits, total) pendant la recherche
+    pub progress: Arc<Mutex<Option<(usize, usize)>>>,
+    /// uuid des QSO visés et fiches trouvées par indicatif
+    pub result: Arc<Mutex<Option<(Vec<String>, HashMap<String, Info>, usize)>>>,
+}
+
+impl Batch {
+    pub fn start(&self, cfg: Settings, uuids: Vec<String>, calls: Vec<String>, ctx: eframe::egui::Context) {
+        let me = self.clone();
+        *me.progress.lock().unwrap() = Some((0, calls.len()));
+        std::thread::spawn(move || {
+            let agent = ureq::AgentBuilder::new()
+                .timeout(Duration::from_secs(8))
+                .user_agent(AGENT)
+                .build();
+            let mut sessions = Sessions::default();
+            let mut found = HashMap::new();
+            let mut errors = 0;
+            for (n, call) in calls.iter().enumerate() {
+                for p in &cfg.lookup_order {
+                    match one(&agent, &mut sessions, &cfg, p, call) {
+                        Ok(i) => {
+                            found.insert(call.clone(), i);
+                            break;
+                        }
+                        Err(e) if e == "non configuré" => {}
+                        Err(_) => {}
+                    }
+                }
+                if !found.contains_key(call) {
+                    errors += 1;
+                }
+                *me.progress.lock().unwrap() = Some((n + 1, calls.len()));
+                ctx.request_repaint();
+            }
+            *me.result.lock().unwrap() = Some((uuids, found, errors));
+            *me.progress.lock().unwrap() = None;
+            ctx.request_repaint();
+        });
+    }
+}
+
 pub struct Lookup {
     tx: Sender<String>,
     pub results: Arc<Mutex<HashMap<String, Result<Info, String>>>>,

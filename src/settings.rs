@@ -43,6 +43,8 @@ pub struct Settings {
     /// Allumer le poste au lancement / l'éteindre à la fermeture
     pub cat_power_on: bool,
     pub cat_power_off: bool,
+    /// mise à jour du logiciel : éteindre le poste puis le rallumer à la relance
+    pub cat_power_cycle_update: bool,
     pub cat_rts: bool,
 
     /// Opération (activation) en cours sur ce PC (uuid), vide : trafic courant
@@ -166,6 +168,7 @@ impl Default for Settings {
             cat_dtr: false,
             cat_power_on: false,
             cat_power_off: false,
+            cat_power_cycle_update: true,
             cat_rts: false,
             active_op: String::new(),
             show_ops_list: false,

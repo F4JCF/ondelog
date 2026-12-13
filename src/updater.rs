@@ -215,7 +215,7 @@ pub fn download(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>) {
 
 /// Remplace l'exécutable par la nouvelle version et relance le logiciel.
 /// Windows autorise à renommer un exécutable en cours d'utilisation : l'ancien devient OndeLog.old.exe.
-pub fn install_and_restart(new_file: &PathBuf) -> Result<(), String> {
+pub fn install_and_restart(new_file: &PathBuf, relight: bool) -> Result<(), String> {
     let exe = current_exe()?;
     #[cfg(windows)]
     {
@@ -234,8 +234,11 @@ pub fn install_and_restart(new_file: &PathBuf) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         std::fs::rename(new_file, &exe).map_err(|e| e.to_string())?;
     }
-    std::process::Command::new(&exe)
-        .spawn()
+    let mut cmd = std::process::Command::new(&exe);
+    if relight {
+        cmd.env(crate::cat::RELIGHT_ENV, "1");
+    }
+    cmd.spawn()
         .map_err(|e| e.to_string())?;
     std::process::exit(0);
 }
