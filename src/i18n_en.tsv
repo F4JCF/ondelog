@@ -1120,3 +1120,16 @@ prochain n° {}	next # {}
 ROS (SWR)	SWR
 {} — {} ({} – {} MHz)	{} — {} ({} – {} MHz)
 {} QSO	{} QSOs
+Quitter le mode terrain (F11)	Leave field mode (F11)
+{} QSO — activation validée ✔	{} QSOs — activation valid ✔
+{} QSO — encore {} pour valider	{} QSOs — {} more to validate
+Trafic courant · {} QSO aujourd'hui	General operating · {} QSOs today
+F2 mode · F3 / F4 bande	F2 mode · F3 / F4 band
+Déjà dans le log : {} UTC, {} {}	Already in the log: {} UTC, {} {}
+RST envoyé	RST sent
+RST reçu	RST rcvd
+Sa référence	Their reference
+parc, sommet…	park, summit…
+ENREGISTRER  ⏎	SAVE  ⏎
+Clavier : Entrée enregistre · Échap efface · Tab champ suivant · F2 mode · F3 / F4 bande · F11 quitte	Keyboard: Enter saves · Esc clears · Tab next field · F2 mode · F3 / F4 band · F11 leaves
+Mode terrain (portable, plein soleil, clavier seul)  F11	Field mode (portable, bright sun, keyboard only)  F11

@@ -1,3 +1,11 @@
+## OndeLog 0.28.0
+
+**Nouveautés**
+
+- **Mode terrain** (Affichage › Mode terrain, ou F11) pour le portable : écran épuré noir sur blanc lisible en plein soleil, très gros caractères, gros boutons de bande et de mode, compteur de l'activation (« encore 3 pour valider »), doublons signalés, six derniers QSO.
+- Saisie au clavier seul : Entrée enregistre, Échap efface, Tab champ suivant, F2 mode, F3 / F4 bande, F11 quitte.
+- Mode d'emploi mis à jour (chapitre 4).
+
 ## OndeLog 0.27.0
 
 **Nouveautés**

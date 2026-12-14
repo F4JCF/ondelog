@@ -43,6 +43,7 @@ mod spots;
 mod spots_ui;
 mod stats_ui;
 mod sync;
+mod terrain_ui;
 mod theme;
 mod updater;
 mod view_ui;
@@ -389,6 +390,7 @@ impl App {
     fn new(cc: &eframe::CreationContext, settings: Settings) -> App {
         let ctx = cc.egui_ctx.clone();
         theme::set_night(settings.night);
+        theme::set_sun(settings.terrain);
         i18n::set_lang(&settings.lang);
         theme::apply(&ctx);
         let flags = {
@@ -1535,6 +1537,10 @@ impl App {
         };
         let (c_op0, c_tx0) = (c_op.clone(), c_tx.clone());
 
+        if cfg.terrain {
+            self.terrain_panel(ctx, &lookup_res, pending, &dupe_of);
+            return;
+        }
         let rig_on = self.last_rig.is_some();
         let mut qsy_to: Option<f64> = None;
         egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).show(ctx, |ui| {
@@ -3570,6 +3576,21 @@ impl eframe::App for App {
         }
         let cfg = self.shared.settings();
         self.region_check(ctx);
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::F11)) {
+            self.set_terrain(ctx, !cfg.terrain);
+            return;
+        }
+        if cfg.terrain {
+            // mode terrain : ni menu, ni liste, ni panneau station ; les fenêtres ouvertes restent utilisables
+            self.entry_panel(ctx);
+            self.prop_check(ctx);
+            self.prop_windows(ctx);
+            self.windows(ctx);
+            self.spots_window(ctx);
+            self.wsjtx_poll();
+            ctx.request_repaint_after(std::time::Duration::from_millis(1000));
+            return;
+        }
         self.menu(ctx);
         self.status_bar(ctx);
         self.op_header(ctx);

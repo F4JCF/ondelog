@@ -50,6 +50,12 @@ impl super::App {
             }
         });
         ui.separator();
+        let mut terrain = s.terrain;
+        if ui.checkbox(&mut terrain, crate::i18n::tr("Mode terrain (portable, plein soleil, clavier seul)  F11")).changed() {
+            ui.close_menu();
+            self.set_terrain(ui.ctx(), terrain);
+            s.terrain = terrain;
+        }
         changed |= ui.checkbox(&mut s.prop_alerts, crate::i18n::tr("Alertes de propagation")).changed();
         if ui.button(crate::i18n::tr("Propagation et alertes…")).clicked() {
             ui.close_menu();

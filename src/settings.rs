@@ -54,6 +54,8 @@ pub struct Settings {
     /// mode nuit (palette rouge), mode compact (fréquence + saisie), alertes de propagation
     pub night: bool,
     pub compact: bool,
+    /// mode terrain (portable : épuré, noir sur blanc, gros boutons, clavier seul)
+    pub terrain: bool,
     pub prop_alerts: bool,
     /// langue de l'interface : fr ou en
     pub lang: String,
@@ -201,6 +203,7 @@ impl Default for Settings {
             show_ops_list: false,
             night: false,
             compact: false,
+            terrain: false,
             prop_alerts: true,
             lang: "fr".into(),
             parc_key: String::new(),

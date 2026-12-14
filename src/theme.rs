@@ -26,9 +26,23 @@ pub fn set_night(on: bool) {
     NIGHT.store(on, Ordering::Relaxed);
 }
 
+/// Mode terrain : noir sur blanc, contraste maximal pour lire en plein soleil (le mode nuit reste prioritaire)
+static SUN: AtomicBool = AtomicBool::new(false);
+
+pub fn sun() -> bool {
+    SUN.load(Ordering::Relaxed) && !night()
+}
+
+pub fn set_sun(on: bool) {
+    SUN.store(on, Ordering::Relaxed);
+}
+
 #[allow(non_snake_case)]
 #[inline]
 pub fn BG() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(255, 255, 255);
+    }
     if night() {
         Color32::from_rgb(8, 2, 2)
     } else {
@@ -38,6 +52,9 @@ pub fn BG() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn PANEL() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(250, 250, 248);
+    }
     if night() {
         Color32::from_rgb(14, 4, 4)
     } else {
@@ -47,6 +64,9 @@ pub fn PANEL() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn CARD() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(255, 255, 255);
+    }
     if night() {
         Color32::from_rgb(24, 6, 6)
     } else {
@@ -56,6 +76,9 @@ pub fn CARD() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn BORDER() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(20, 20, 20);
+    }
     if night() {
         Color32::from_rgb(110, 20, 16)
     } else {
@@ -65,6 +88,9 @@ pub fn BORDER() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn TEXT() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(0, 0, 0);
+    }
     if night() {
         Color32::from_rgb(230, 70, 55)
     } else {
@@ -74,6 +100,9 @@ pub fn TEXT() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn MUTED() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(55, 55, 55);
+    }
     if night() {
         Color32::from_rgb(150, 50, 40)
     } else {
@@ -83,6 +112,9 @@ pub fn MUTED() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn ACCENT() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(0, 60, 200);
+    }
     if night() {
         Color32::from_rgb(200, 45, 30)
     } else {
@@ -92,6 +124,9 @@ pub fn ACCENT() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn CYAN() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(0, 50, 170);
+    }
     if night() {
         Color32::from_rgb(240, 110, 80)
     } else {
@@ -101,6 +136,9 @@ pub fn CYAN() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn GREEN() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(0, 115, 0);
+    }
     if night() {
         Color32::from_rgb(200, 120, 40)
     } else {
@@ -110,6 +148,9 @@ pub fn GREEN() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn AMBER() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(150, 85, 0);
+    }
     if night() {
         Color32::from_rgb(220, 120, 40)
     } else {
@@ -119,6 +160,9 @@ pub fn AMBER() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn ORANGE() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(205, 70, 0);
+    }
     if night() {
         Color32::from_rgb(235, 90, 40)
     } else {
@@ -128,6 +172,9 @@ pub fn ORANGE() -> Color32 {
 #[allow(non_snake_case)]
 #[inline]
 pub fn RED() -> Color32 {
+    if sun() {
+        return Color32::from_rgb(200, 0, 0);
+    }
     if night() {
         Color32::from_rgb(255, 40, 30)
     } else {
@@ -180,6 +227,49 @@ pub fn apply_visuals(ctx: &egui::Context) {
         s.spacing.button_padding = egui::vec2(10.0, 4.0);
         s.spacing.interact_size.y = 24.0;
         s.spacing.menu_margin = egui::Margin::same(8);
+        if sun() {
+            // mode terrain : gros caractères, grosses cibles, noir sur blanc
+            s.text_styles = [
+                (TextStyle::Small, FontId::proportional(16.0)),
+                (TextStyle::Body, FontId::proportional(21.0)),
+                (TextStyle::Button, FontId::proportional(22.0)),
+                (TextStyle::Heading, FontId::proportional(30.0)),
+                (TextStyle::Monospace, FontId::monospace(20.0)),
+            ]
+            .into();
+            s.spacing.item_spacing = egui::vec2(12.0, 10.0);
+            s.spacing.button_padding = egui::vec2(16.0, 10.0);
+            s.spacing.interact_size.y = 44.0;
+            let v = &mut s.visuals;
+            *v = egui::Visuals::light();
+            v.override_text_color = Some(TEXT());
+            v.panel_fill = PANEL();
+            v.window_fill = CARD();
+            v.extreme_bg_color = BG();
+            v.faint_bg_color = Color32::from_rgb(232, 232, 232);
+            v.window_stroke = Stroke::new(2.0_f32, BORDER());
+            v.selection.bg_fill = Color32::from_rgb(255, 214, 0);
+            v.selection.stroke = Stroke::new(2.0_f32, Color32::BLACK);
+            v.hyperlink_color = ACCENT();
+            let r = egui::CornerRadius::same(8);
+            let thick = Stroke::new(2.0_f32, Color32::BLACK);
+            for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
+                w.corner_radius = r;
+                w.fg_stroke = thick;
+            }
+            v.widgets.noninteractive.bg_fill = PANEL();
+            v.widgets.noninteractive.bg_stroke = Stroke::new(1.5_f32, Color32::from_rgb(90, 90, 90));
+            v.widgets.inactive.bg_fill = Color32::from_rgb(238, 238, 238);
+            v.widgets.inactive.weak_bg_fill = Color32::from_rgb(238, 238, 238);
+            v.widgets.inactive.bg_stroke = thick;
+            v.widgets.hovered.bg_fill = Color32::from_rgb(255, 236, 150);
+            v.widgets.hovered.weak_bg_fill = Color32::from_rgb(255, 236, 150);
+            v.widgets.hovered.bg_stroke = Stroke::new(3.0_f32, Color32::BLACK);
+            v.widgets.active.bg_fill = Color32::from_rgb(255, 214, 0);
+            v.widgets.active.weak_bg_fill = Color32::from_rgb(255, 214, 0);
+            v.widgets.active.bg_stroke = Stroke::new(3.0_f32, Color32::BLACK);
+            return;
+        }
         let v = &mut s.visuals;
         *v = egui::Visuals::dark();
         v.override_text_color = Some(TEXT());
