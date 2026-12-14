@@ -10,6 +10,7 @@ mod awards_ui;
 mod dxalert;
 mod dxalert_ui;
 mod bigmap_ui;
+mod bilan;
 mod bands;
 mod carte;
 mod carte_ui;
@@ -389,6 +390,7 @@ struct App {
     awards: awards_ui::AwardsUi,
     dxal: dxalert::DxAlerts,
     bigmap: bigmap_ui::BigMap,
+    bilan: bilan::BilanUi,
     qslnet: qslnet::Job,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -539,6 +541,7 @@ impl App {
             awards: Default::default(),
             dxal: Default::default(),
             bigmap: Default::default(),
+            bilan: Default::default(),
             qslnet: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
@@ -1103,6 +1106,10 @@ impl App {
                     if ui.button(crate::i18n::tr("🏆 Suivi des diplômes (DXCC, WAS, IOTA, DDFM)…")).clicked() {
                         ui.close_menu();
                         self.awards.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("📊 Bilan annuel (PDF)…")).clicked() {
+                        ui.close_menu();
+                        self.bilan.open = true;
                     }
                 });
                 self.op_menu(ui);
@@ -2820,6 +2827,7 @@ impl App {
 
         self.stats_window(ctx);
         self.awards_window(ctx);
+        self.bilan_window(ctx);
         self.qslnet_poll();
         self.fill_poll();
 

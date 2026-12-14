@@ -1,3 +1,11 @@
+## OndeLog 0.36.0
+
+**Nouveautés**
+
+- **Bilan annuel** (Station › Bilan annuel) : les chiffres de l'année (QSO, indicatifs, pays, nouveaux pays, activations, références chassées, ODX, meilleure journée, QSL reçues, mois, bandes, modes), par indicatif ou pour tout le carnet.
+- **PDF A4 de deux pages** : chiffres clés, histogramme mensuel, bandes et modes, records, carte du monde des contacts, pays et stations les plus contactés, nouveaux pays, activations. Aperçu dans la fenêtre.
+- Mode d'emploi mis à jour (chapitre 24).
+
 ## OndeLog 0.35.0
 
 **Nouveautés**

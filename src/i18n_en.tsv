@@ -1328,3 +1328,31 @@ Pas encore de QSO.	No QSOs yet.
 Alertes DX	DX alerts
 ● QSO   ▲ spot   ◯ alerte DX	● QSO   ▲ spot   ◯ DX alert
 🖥 Carte grand écran (QSO et spots en direct)…	🖥 Big-screen map (live QSOs and spots)…
+📊 Bilan annuel	📊 Annual report
+📊 Bilan annuel (PDF)…	📊 Annual report (PDF)…
+tous	all
+Aperçu du PDF	PDF preview
+Retour au résumé	Back to summary
+📄 Enregistrer le PDF…	📄 Save PDF…
+indicatifs	callsigns
+pays DXCC	DXCC countries
+nouveaux pays	new countries
+activations	activations
+références chassées	references hunted
+Contact le plus lointain : {}, {} km sur {}, le {}	Longest contact: {}, {} km on {}, on {}
+Meilleure journée : {} QSO le {}	Best day: {} QSOs on {}
+Par mois	By month
+Nouveaux pays en {}	New countries in {}
+Bilan enregistré : {}	Report saved: {}
+janv. {}	Jan {}
+févr. {}	Feb {}
+mars {}	Mar {}
+avril {}	Apr {}
+mai {}	May {}
+juin {}	Jun {}
+juil. {}	Jul {}
+août {}	Aug {}
+sept. {}	Sep {}
+oct. {}	Oct {}
+nov. {}	Nov {}
+déc. {}	Dec {}
