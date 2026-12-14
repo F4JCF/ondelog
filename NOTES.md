@@ -1,3 +1,11 @@
+## OndeLog 0.29.0
+
+**Nouveautés**
+
+- **Batterie du PC** (portable, Linux et Windows) et **tension du poste** lue par le CAT (Icom, Yaesu FT-991/991A, FT-710, FTDX10, FTDX101, rigctld) dans la barre d'état et en mode terrain.
+- **Alerte batterie faible** : PC sous 20 %, poste sous 11,8 V ; seuils réglables dans Paramètres › Général.
+- Mode d'emploi mis à jour (chapitre 4).
+
 ## OndeLog 0.28.0
 
 **Nouveautés**

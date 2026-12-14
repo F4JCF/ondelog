@@ -56,6 +56,9 @@ pub struct Settings {
     pub compact: bool,
     /// mode terrain (portable : épuré, noir sur blanc, gros boutons, clavier seul)
     pub terrain: bool,
+    /// seuils d'alerte batterie : PC en %, poste en volts (0 : pas d'alerte)
+    pub bat_pc_low: u8,
+    pub bat_rig_low: f32,
     pub prop_alerts: bool,
     /// langue de l'interface : fr ou en
     pub lang: String,
@@ -204,6 +207,8 @@ impl Default for Settings {
             night: false,
             compact: false,
             terrain: false,
+            bat_pc_low: 20,
+            bat_rig_low: 11.8,
             prop_alerts: true,
             lang: "fr".into(),
             parc_key: String::new(),

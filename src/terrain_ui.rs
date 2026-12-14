@@ -143,6 +143,8 @@ impl super::App {
                         if ui.button(crate::i18n::tr("Quitter le mode terrain (F11)")).clicked() {
                             quit = true;
                         }
+                        ui.add_space(12.0);
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| self.battery_widgets(ui, true));
                     });
                 });
                 // activation en cours et compteur

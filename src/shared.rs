@@ -27,6 +27,9 @@ pub struct Status {
     /// réglages d'émission lus sur le poste (absents : non pris en charge) et message de lecture
     pub tx_audio: Option<std::collections::BTreeMap<crate::cat::TxParam, i32>>,
     pub tx_msg: String,
+    /// tension d'alimentation du poste (V) ; rig_volts_na : le poste ne la donne pas par le CAT
+    pub rig_volts: Option<f32>,
+    pub rig_volts_na: bool,
     pub mem_read: Option<Vec<crate::mem::Mem>>,
     pub mem_written: Option<Vec<(u32, bool)>>,
 }

@@ -1133,3 +1133,21 @@ parc, sommet…	park, summit…
 ENREGISTRER  ⏎	SAVE  ⏎
 Clavier : Entrée enregistre · Échap efface · Tab champ suivant · F2 mode · F3 / F4 bande · F11 quitte	Keyboard: Enter saves · Esc clears · Tab next field · F2 mode · F3 / F4 band · F11 leaves
 Mode terrain (portable, plein soleil, clavier seul)  F11	Field mode (portable, bright sun, keyboard only)  F11
+Batterie du PC faible : {} %	PC battery low: {} %
+Batterie du poste faible : {}	Rig battery low: {}
+🔋 Batterie faible	🔋 Battery low
+Seuils réglables dans Paramètres › Général.	Thresholds can be set in Settings › General.
+Compris	OK
+PC {} %	PC {} %
+PC {} % ⚡	PC {} % ⚡
+Batterie du PC : sur secteur	PC battery: on mains power
+Batterie du PC : environ {} h {} restantes	PC battery: about {} h {} left
+Batterie du PC	PC battery
+Poste {}	Rig {}
+Tension d'alimentation du poste, lue par le CAT	Rig supply voltage, read through CAT
+Poste : tension non disponible	Rig: voltage not available
+Ce poste ne donne pas sa tension par le CAT (Icom, Yaesu FT-991/710/DX10/DX101 et rigctld le font).	This rig does not report its voltage through CAT (Icom, Yaesu FT-991/710/DX10/DX101 and rigctld do).
+Alerte batterie du PC	PC battery alert
+Alerte batterie du poste	Rig battery alert
+(0 : pas d'alerte)	(0: no alert)
+12 V plomb : 11,8 V · LiFePO4 : 12,0 V · 0 : pas d'alerte	12 V lead-acid: 11.8 V · LiFePO4: 12.0 V · 0: no alert

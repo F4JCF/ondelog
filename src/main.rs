@@ -43,6 +43,7 @@ mod spots;
 mod spots_ui;
 mod stats_ui;
 mod sync;
+mod battery;
 mod terrain_ui;
 mod theme;
 mod updater;
@@ -377,6 +378,7 @@ struct App {
     qslnet: qslnet::Job,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
+    bat: battery::BatState,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -518,6 +520,7 @@ impl App {
             qslnet: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
+            bat: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -1292,6 +1295,10 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 ui.label(crate::i18n::tr(format!("{} QSO", self.qsos.len())));
                 ui.separator();
+                if self.bat.pc.is_some() || rig.is_some() {
+                    self.battery_widgets(ui, false);
+                    ui.separator();
+                }
                 if !cfg.sync_enabled {
                     ui.label(crate::i18n::tr("Synchro : désactivée"));
                 } else if cfg.sync_key.is_empty() {
@@ -2848,6 +2855,18 @@ impl App {
                             ui.label(crate::i18n::tr("Panneau station"));
                             ui.checkbox(&mut s.show_station_panel, crate::i18n::tr("Afficher fréquence, vu-mètres et waterfall"));
                             ui.end_row();
+                            ui.label(crate::i18n::tr("Alerte batterie du PC"));
+                            ui.horizontal(|ui| {
+                                ui.add(egui::DragValue::new(&mut s.bat_pc_low).range(0..=90).suffix(" %"));
+                                ui.label(RichText::new(crate::i18n::tr("(0 : pas d'alerte)")).small().color(theme::MUTED()));
+                            });
+                            ui.end_row();
+                            ui.label(crate::i18n::tr("Alerte batterie du poste"));
+                            ui.horizontal(|ui| {
+                                ui.add(egui::DragValue::new(&mut s.bat_rig_low).range(0.0..=30.0).speed(0.1).fixed_decimals(1).suffix(" V"));
+                                ui.label(RichText::new(crate::i18n::tr("12 V plomb : 11,8 V · LiFePO4 : 12,0 V · 0 : pas d'alerte")).small().color(theme::MUTED()));
+                            });
+                            ui.end_row();
                             ui.label("Langue / Language");
                             ui.horizontal(|ui| {
                                 for (code, name) in i18n::LANGS {
@@ -3580,6 +3599,7 @@ impl eframe::App for App {
             self.set_terrain(ctx, !cfg.terrain);
             return;
         }
+        self.battery_check(ctx);
         if cfg.terrain {
             // mode terrain : ni menu, ni liste, ni panneau station ; les fenêtres ouvertes restent utilisables
             self.entry_panel(ctx);

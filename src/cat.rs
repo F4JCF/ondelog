@@ -665,6 +665,23 @@ impl Serial {
         m
     }
 
+    /// Tension d'alimentation du poste (V), si le poste la donne par le CAT
+    fn volts(&mut self, model: &str) -> Option<f32> {
+        match self.proto {
+            Proto::Icom => match self.civ(&[0x15, 0x15]) {
+                // civ() retire la sous-commande 15 : il reste les 2 octets BCD
+                Ok(d) if d.len() >= 2 => Some(vd_cal(bcd_val(&d[..2]), vd_table(model))),
+                _ => None,
+            },
+            Proto::YaesuNew if YAESU_VD.contains(&model) => {
+                let r = self.ask("RM8;").ok()?;
+                let digits: String = r.trim_start_matches("RM8").chars().take_while(|c| c.is_ascii_digit()).take(3).collect();
+                digits.parse::<i32>().ok().map(|raw| vd_cal(raw, YAESU_VD_CAL))
+            }
+            _ => None,
+        }
+    }
+
     /// Lit les mémoires du poste ; progress reçoit l'avancement
     fn mem_read(
         &mut self,
@@ -1298,6 +1315,10 @@ impl Rigctld {
         }
         m
     }
+    fn volts(&mut self) -> Option<f32> {
+        let l = self.q("l VD_METER", 1).ok()?;
+        l[0].parse::<f32>().ok().filter(|v| *v > 0.5)
+    }
     fn q(&mut self, cmd: &str, lines: usize) -> std::io::Result<Vec<String>> {
         self.w.write_all(format!("{cmd}\n").as_bytes())?;
         let mut out = vec![];
@@ -1356,6 +1377,33 @@ impl Rigctld {
 
 fn remote_sig(c: &crate::settings::Settings) -> String {
     format!("{}|{}|{}|{}|{}|{}", c.remote_host, c.remote_pass, c.remote_mic, c.remote_spk, c.remote_mic_off, c.remote_spk_off)
+}
+
+/// Yaesu qui donnent la tension (RM8, d'après Hamlib newcat.c)
+const YAESU_VD: &[&str] = &["ft991", "ft710", "ftdx10", "ftdx101"];
+/// Étalonnages du vumètre Vd (valeur brute 0-255 -> volts), repris de Hamlib
+const YAESU_VD_CAL: &[(i32, f32)] = &[(0, 0.0), (196, 13.8), (255, 17.95)];
+const ICOM_VD_CAL: &[(i32, f32)] = &[(0, 0.0), (13, 10.0), (241, 16.0)];
+const IC705_VD_CAL: &[(i32, f32)] = &[(0, 0.0), (241, 16.0)];
+const IC7610_VD_CAL: &[(i32, f32)] = &[(0, 0.0), (151, 10.0), (211, 16.0)];
+
+fn vd_table(model: &str) -> &'static [(i32, f32)] {
+    match model {
+        "ic705" => IC705_VD_CAL,
+        "ic7610" => IC7610_VD_CAL,
+        _ => ICOM_VD_CAL,
+    }
+}
+
+/// Interpolation linéaire dans une table d'étalonnage
+fn vd_cal(raw: i32, t: &[(i32, f32)]) -> f32 {
+    for w in t.windows(2) {
+        let ((r0, v0), (r1, v1)) = (w[0], w[1]);
+        if raw <= r1 {
+            return v0 + (v1 - v0) * (raw - r0).max(0) as f32 / (r1 - r0) as f32;
+        }
+    }
+    t.last().map(|x| x.1).unwrap_or(0.0)
 }
 
 fn c_model(sh: &Shared) -> String {
@@ -1444,6 +1492,8 @@ pub fn start(sh: Arc<Shared>) {
         };
         let mut tick = 0u64;
         let mut fails = 0;
+        let mut volts_at: Option<Instant> = None;
+        let mut volts_fail = 0;
         loop {
             let c = sh.settings();
             if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst)
@@ -1577,12 +1627,35 @@ pub fn start(sh: Arc<Shared>) {
                     }
                 }
             }
+            // tension d'alimentation : toutes les 20 s (3 échecs de suite : le poste ne la donne pas)
+            if volts_fail < 3 && volts_at.map(|t| t.elapsed() > Duration::from_secs(20)).unwrap_or(true) {
+                volts_at = Some(Instant::now());
+                let model = c_model(&sh);
+                let v = match &mut dev {
+                    B::S(s) => s.volts(&model),
+                    B::R(r) => r.volts(),
+                    B::N(_) => None,
+                };
+                if v.is_none() {
+                    volts_fail += 1;
+                } else {
+                    volts_fail = 0;
+                }
+                sh.status(|st| {
+                    st.rig_volts = v;
+                    st.rig_volts_na = v.is_none() && volts_fail >= 3;
+                });
+            }
             tick += 1;
             std::thread::sleep(Duration::from_millis(120));
         }
         *sh.cat_port.lock().unwrap() = None;
         drop(dev); // libère le port tout de suite
-        sh.status(|st| st.rig = None);
+        sh.status(|st| {
+            st.rig = None;
+            st.rig_volts = None;
+            st.rig_volts_na = false;
+        });
         std::thread::sleep(Duration::from_millis(
             if sh.cat_pause.load(std::sync::atomic::Ordering::SeqCst) {
                 100
@@ -1596,6 +1669,13 @@ pub fn start(sh: Arc<Shared>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tension_vd() {
+        assert!((vd_cal(13, ICOM_VD_CAL) - 10.0).abs() < 0.01);
+        assert!((vd_cal(127, ICOM_VD_CAL) - 13.0).abs() < 0.01);
+        assert!((vd_cal(196, YAESU_VD_CAL) - 13.8).abs() < 0.01);
+        assert!((vd_cal(300, IC705_VD_CAL) - 16.0).abs() < 0.01);
+    }
     #[test]
     fn icom_bcd() {
         assert_eq!(icom_freq_bytes(14_074_000), [0x00, 0x40, 0x07, 0x14, 0x00]);
