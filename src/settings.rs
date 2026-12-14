@@ -59,6 +59,12 @@ pub struct Settings {
     /// seuils d'alerte batterie : PC en %, poste en volts (0 : pas d'alerte)
     pub bat_pc_low: u8,
     pub bat_rig_low: f32,
+    /// GPS : none, nmea (port série) ou gpsd ; locator mis à jour automatiquement
+    pub gps_source: String,
+    pub gps_port: String,
+    pub gps_baud: u32,
+    pub gps_host: String,
+    pub gps_auto_grid: bool,
     pub prop_alerts: bool,
     /// langue de l'interface : fr ou en
     pub lang: String,
@@ -209,6 +215,11 @@ impl Default for Settings {
             terrain: false,
             bat_pc_low: 20,
             bat_rig_low: 11.8,
+            gps_source: "none".into(),
+            gps_port: String::new(),
+            gps_baud: 9600,
+            gps_host: String::new(),
+            gps_auto_grid: false,
             prop_alerts: true,
             lang: "fr".into(),
             parc_key: String::new(),

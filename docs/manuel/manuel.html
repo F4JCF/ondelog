@@ -253,6 +253,15 @@
   <li><b>Activation sans internet</b> : les QSO sont saisis normalement, sans nom ni QTH. De retour à la maison, <i>Opération › Compléter les QSO de l'opération (recherche d'indicatif)</i> interroge QRZ.com, HamQTH ou QRZCQ pour chaque indicatif et remplit le nom, le QTH et le locator <b>seulement là où ils sont vides</b>. L'avancement s'affiche dans la barre d'état. Sans opération active, la commande agit sur la sélection ou sur la vue.</li>
 </ul>
 <p>Les opérations se synchronisent entre vos PC, comme les QSO.</p>
+<h3>GPS : locator et parc ou sommet le plus proche</h3>
+<p><i>Station › GPS et références proches</i> se règle une fois :</p>
+<ul>
+  <li><b>GPS USB / série (NMEA)</b> : une souris GPS USB (u-blox, BU-353, VK-162…) ou un GPS relié au port série. Choisissez le port (Windows : COM3… ; Linux : <code>/dev/ttyACM0</code> ou <code>/dev/ttyUSB0</code>) et la vitesse, 4800 ou 9600 bauds en général.</li>
+  <li><b>gpsd (Linux)</b> : si le service gpsd tourne déjà sur le portable (adresse <code>127.0.0.1:2947</code> par défaut).</li>
+</ul>
+<p>Dès que le GPS a une position, la fenêtre affiche le <b>locator à 6 caractères</b>, les coordonnées, l'altitude et le nombre de satellites. Le bouton <i>Mettre … dans l'opération</i> écrit ce locator dans l'activation en cours (ou, sans activation, dans le profil de station actif). Cochez <i>Mettre à jour le locator automatiquement</i> pour qu'OndeLog le fasse seul quand vous changez de carré. Le locator s'affiche aussi en haut de l'écran en mode terrain.</p>
+<p>En dessous, OndeLog liste les <b>références les plus proches</b> (POTA, WWFF, SOTA et les autres programmes d'activation) avec leur distance, d'après les listes téléchargées pour le hors ligne (chapitre 11). <i>Nouvelle activation</i> ouvre la fiche d'une opération déjà remplie : programme, référence, titre, locator GPS et indicatif du profil. Il ne reste qu'à vérifier et à cliquer sur <i>Enregistrer et activer</i>. Quand une activation est en cours, <i>+ à l'activation</i> ajoute une référence voisine du même programme (activation multiple « 2-fer »).</p>
+<figure><img src="img/gps.jpg" alt="" style="max-width:75%"><figcaption>Station › GPS et références proches</figcaption></figure>
 
 <h2 id="concours" class="pb">10. Concours (contest) et Cabrillo</h2>
 <p>Un concours est une opération comme une autre, avec en plus le <b>numéro de série</b>, l'<b>échange</b>, l'alerte <b>doublon</b> et le fichier <b>Cabrillo</b> à envoyer au comité du concours. Plusieurs PC du réseau peuvent y participer ensemble (multi-opérateur).</p>

@@ -1151,3 +1151,39 @@ Alerte batterie du PC	PC battery alert
 Alerte batterie du poste	Rig battery alert
 (0 : pas d'alerte)	(0: no alert)
 12 V plomb : 11,8 V · LiFePO4 : 12,0 V · 0 : pas d'alerte	12 V lead-acid: 11.8 V · LiFePO4: 12.0 V · 0: no alert
+📍 GPS et références proches…	📍 GPS and nearby references…
+📍 GPS et références proches	📍 GPS and nearby references
+Récepteur	Receiver
+GPS USB / série (NMEA)	USB / serial GPS (NMEA)
+gpsd (Linux)	gpsd (Linux)
+Relire la liste des ports	Reload the port list
+Vitesse	Speed
+Souris GPS USB (u-blox, BU-353…) : 4800 ou 9600 bauds en général. Sous Linux, le port est /dev/ttyACM0 ou /dev/ttyUSB0.	USB GPS mouse (u-blox, BU-353…): usually 4800 or 9600 baud. On Linux the port is /dev/ttyACM0 or /dev/ttyUSB0.
+Position	Position
+{} satellites	{} satellites
+Mettre {} dans {}	Put {} into {}
+l'opération « {} »	operation “{}”
+le profil « {} »	profile “{}”
+✔ locator à jour	✔ locator up to date
+(actuel : {})	(current: {})
+Pas de GPS réglé.	No GPS set up.
+Mettre à jour le locator automatiquement (activation en cours, sinon profil)	Update the locator automatically (current activation, otherwise profile)
+Références d'activation les plus proches	Nearest activation references
+Apparaissent dès que le GPS donne une position.	Shown as soon as the GPS has a position.
+Aucune référence connue à moins de 300 km : téléchargez les listes (Opération › Données hors ligne).	No known reference within 300 km: download the lists (Operation › Offline data).
+Nouvelle activation	New activation
++ à l'activation	+ to activation
+Ajoute la référence à l'activation en cours (activation multiple)	Adds the reference to the current activation (multi-reference activation)
+Distances à vol d'oiseau jusqu'au point de référence du parc ou du sommet.	Straight-line distances to the park's or summit's reference point.
+Locator mis à jour par le GPS : {}	Locator updated from GPS: {}
+Locator {} enregistré	Locator {} saved
+Locator donné par le GPS	Locator from GPS
+GPS : port {} indisponible ({})	GPS: port {} unavailable ({})
+GPS : écoute de {}, recherche des satellites…	GPS: listening on {}, searching for satellites…
+GPS : pas encore de position ({} satellites)	GPS: no position yet ({} satellites)
+GPS : pas encore de position	GPS: no position yet
+GPS : aucune trame NMEA sur {} (vitesse {} bauds ?)	GPS: no NMEA sentences on {} ({} baud?)
+GPS : gpsd injoignable ({})	GPS: gpsd unreachable ({})
+GPS : gpsd connecté, recherche des satellites…	GPS: gpsd connected, searching for satellites…
+GPS : gpsd a fermé la connexion	GPS: gpsd closed the connection
+GPS : {}	GPS: {}

@@ -334,6 +334,39 @@ impl RefDb {
             .ok()
     }
 
+    /// Références les plus proches d'un point (programmes à activation : POTA, SOTA, WWFF…), avec la distance en km.
+    /// Cherche d'abord à ±0,5° puis élargit jusqu'à ±3°.
+    pub fn nearest(&self, lat: f64, lon: f64, limit: usize) -> Vec<(RefInfo, f64)> {
+        let progs: Vec<&str> = PROGRAMS.iter().filter(|p| p.threshold > 0).map(|p| p.key).collect();
+        for span in [0.5, 1.5, 3.0] {
+            let dlon = span / lat.to_radians().cos().abs().max(0.2);
+            let mut st = match self.conn.prepare(
+                "SELECT program,ref,name,grid,lat,lon FROM refs WHERE lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4",
+            ) {
+                Ok(s) => s,
+                Err(_) => return vec![],
+            };
+            let rows = st.query_map(params![lat - span, lat + span, lon - dlon, lon + dlon], Self::row);
+            let mut v: Vec<(RefInfo, f64)> = rows
+                .map(|it| it.flatten().collect::<Vec<_>>())
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|r| progs.contains(&r.program.as_str()))
+                .filter_map(|r| {
+                    let (la, lo) = (r.lat?, r.lon?);
+                    let d = crate::carte::distance_km((lat, lon), (la, lo));
+                    Some((r, d))
+                })
+                .collect();
+            if v.len() >= limit.min(3) || span >= 3.0 {
+                v.sort_by(|a, b| a.1.total_cmp(&b.1));
+                v.truncate(limit);
+                return v;
+            }
+        }
+        vec![]
+    }
+
     /// Recherche par début de référence (sans tirets) ou par mot du nom
     pub fn search(&self, program: &str, q: &str, limit: usize) -> Vec<RefInfo> {
         let q = q.trim();

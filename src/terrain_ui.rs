@@ -144,7 +144,14 @@ impl super::App {
                             quit = true;
                         }
                         ui.add_space(12.0);
-                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| self.battery_widgets(ui, true));
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            self.battery_widgets(ui, true);
+                            let fix = self.shared.status.lock().unwrap().gps.clone();
+                            if let Some(f) = fix {
+                                ui.label(RichText::new(format!("📍 {}", f.grid())).monospace().size(22.0))
+                                    .on_hover_text(crate::i18n::tr("Locator donné par le GPS"));
+                            }
+                        });
                     });
                 });
                 // activation en cours et compteur

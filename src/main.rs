@@ -44,6 +44,8 @@ mod spots_ui;
 mod stats_ui;
 mod sync;
 mod battery;
+mod gps;
+mod gps_ui;
 mod terrain_ui;
 mod theme;
 mod updater;
@@ -379,6 +381,7 @@ struct App {
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
+    gps_ui: gps_ui::GpsUi,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -432,6 +435,7 @@ impl App {
         sync::start(shared.clone());
         backup::start(shared.clone());
         cat::start(shared.clone());
+        gps::start(shared.clone());
         solar::start(shared.clone());
         let wf: Arc<Mutex<audio::Waterfall>> = Default::default();
         audio::start(shared.clone(), wf.clone());
@@ -521,6 +525,7 @@ impl App {
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
+            gps_ui: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -1054,6 +1059,10 @@ impl App {
                         let idx = self.profiles.iter().position(|p| Some(p) == self.active_profile());
                         let p = idx.map(|i| self.profiles[i].clone()).unwrap_or_default();
                         self.profiles_win = Some((idx, p));
+                    }
+                    if ui.button(crate::i18n::tr("📍 GPS et références proches…")).clicked() {
+                        ui.close_menu();
+                        self.gps_open();
                     }
                     if ui.button(crate::i18n::tr("Statistiques…")).clicked() {
                         ui.close_menu();
@@ -3600,6 +3609,8 @@ impl eframe::App for App {
             return;
         }
         self.battery_check(ctx);
+        self.gps_tick();
+        self.gps_window(ctx);
         if cfg.terrain {
             // mode terrain : ni menu, ni liste, ni panneau station ; les fenêtres ouvertes restent utilisables
             self.entry_panel(ctx);

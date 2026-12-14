@@ -1,3 +1,12 @@
+## OndeLog 0.30.0
+
+**Nouveautés**
+
+- **GPS** (Station › GPS et références proches) : souris GPS USB ou port série (trames NMEA), ou gpsd sous Linux. Locator à 6 caractères, coordonnées, altitude, satellites.
+- Le locator s'écrit dans l'activation en cours (ou le profil) en un clic, ou automatiquement quand vous changez de carré.
+- **Parcs, sommets et réserves les plus proches** avec leur distance ; « Nouvelle activation » prépare la fiche de l'opération toute remplie.
+- Mode d'emploi mis à jour (chapitre 9).
+
 ## OndeLog 0.29.0
 
 **Nouveautés**

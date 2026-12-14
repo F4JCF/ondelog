@@ -30,6 +30,9 @@ pub struct Status {
     /// tension d'alimentation du poste (V) ; rig_volts_na : le poste ne la donne pas par le CAT
     pub rig_volts: Option<f32>,
     pub rig_volts_na: bool,
+    /// position GPS (None : pas de GPS ou pas de position) et message d'état
+    pub gps: Option<crate::gps::Fix>,
+    pub gps_msg: String,
     pub mem_read: Option<Vec<crate::mem::Mem>>,
     pub mem_written: Option<Vec<(u32, bool)>>,
 }
