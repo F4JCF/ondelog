@@ -208,6 +208,7 @@
   <li><b>Fréquence, bande et mode</b> suivent le poste. Sans CAT, la bande se déduit de la fréquence tapée. « ⚠ hors bande » s'affiche si la fréquence est en dehors des bandes de votre région.</li>
   <li><b>RST</b> : valeurs par défaut selon le mode (59, 599 ou -10).</li>
   <li><b>Activation</b> (sous le locator) : référence de la station contactée lorsqu'elle est elle-même en activation (parc, sommet, château…). Si la station est <b>spotée</b> en ce moment sur POTA, WWFF, SOTA ou WWBOTA, la ligne se remplit toute seule pendant la frappe de l'indicatif, avec la mention orange « En activation d'après les spots… » (il faut internet ; les spots sont relus toutes les 3 minutes au plus). Sinon, choisissez le programme, puis tapez la référence. La saisie abrégée est acceptée : <code>fr2477</code> devient FR-2477, <code>eu5</code> devient EU-005, <code>06001</code> devient 06-001. Les suggestions viennent des données hors ligne.</li>
+  <li><b>État / dépt.</b> et <b>IOTA</b> : État des USA (MA, CA…) ou département français (06, 2A, 974…), et île IOTA de la station. La recherche d'indicatif les remplit quand elle les connaît : le département se déduit du code postal. Ils servent au <a href="#suivi">suivi des diplômes</a>.</li>
   <li><b>QSL</b> : le volet replié en bas donne les états d'envoi et de réception de chaque QSL.</li>
   <li><b>Photo de la station</b> : sous les boutons Enregistrer et Effacer, un cadre montre la photo de l'opérateur trouvée par la recherche d'indicatif (QRZ.com avec abonnement XML, sinon HamQTH ou QRZCQ). Se désactive dans <i>Paramètres › Recherche</i>.</li>
 </ul>
@@ -561,6 +562,18 @@
   <li><b>Tous les chasseurs dès le palier…</b> : un seul PDF, une page par station du classement (avec ses filtres) qui atteint ce palier.</li>
 </ul>
 <p>Le modèle est gardé dans <code>diplome.json</code>, dans le dossier des données.</p>
+<h3 id="suivi">Suivi des diplômes DXCC, WAS, IOTA, DDFM et départements</h3>
+<p><i>Station › Suivi des diplômes</i> montre, <b>bande par bande</b>, ce que vous avez déjà contacté et confirmé, et ce qui vous manque.</p>
+<figure><img src="img/diplomes.jpg" alt=""><figcaption>Le suivi DDFM : ✔ vert = confirmé, point orange = contacté sans confirmation</figcaption></figure>
+<ul>
+  <li><b>Diplôme</b> : DXCC (entités), WAS (50 États des USA), IOTA (îles), DDFM (96 départements métropolitains, Corse en 2A et 2B) ou Départements (métropole et les 5 départements d'outre-mer).</li>
+  <li>Une colonne par bande où vous avez trafiqué, plus <b>Total</b> toutes bandes. Sous chaque bande : confirmés / contactés.</li>
+  <li><b>Mode</b> : tous modes, CW, phonie ou numérique (pour les diplômes par mode).</li>
+  <li><b>Confirmé par</b> : choisissez les confirmations qui comptent. Le DXCC de l'ARRL n'accepte que la QSL papier et LoTW ; cochez eQSL pour les diplômes qui l'acceptent.</li>
+  <li><b>Manquants</b> : seulement ce qui n'est pas encore contacté, sur toutes les bandes ou sur la bande choisie à droite (par exemple les départements manquants sur 40 m). <b>Contactés non confirmés</b> : les QSL à réclamer.</li>
+  <li><b>Exporter (CSV)</b> enregistre le tableau pour un tableur.</li>
+</ul>
+<p>Le pays vient de l'indicatif. L'État et le département viennent du champ <b>État / dépt.</b> du QSO ; pour les anciens QSO, <i>Opération › Compléter les QSO</i> les remplit par la recherche d'indicatif (sans toucher à ce qui est déjà saisi). Les DOM (FG, FM, FY, FR, FH) se reconnaissent tout seuls. Pour l'IOTA, seules les îles contactées sont listées, sauf si vous importez la liste des îles en CSV dans <i>Opération › Données hors ligne</i>.</p>
 
 <h2 id="synchro">25. Synchronisation entre PC</h2>
 <figure class="small"><img src="img/reglages_synchro.jpg" alt=""><figcaption>Paramètres › Synchro</figcaption></figure>

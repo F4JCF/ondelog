@@ -147,3 +147,13 @@ mod tests {
 pub fn count() -> usize {
     table().entities.len()
 }
+
+/// Toutes les entités DXCC connues (liste de référence du suivi des diplômes)
+pub fn entities() -> impl Iterator<Item = &'static Entity> {
+    table().entities.iter()
+}
+
+/// Entité par son numéro DXCC
+pub fn by_number(n: u32) -> Option<&'static Entity> {
+    table().entities.iter().find(|e| e.dxcc == n)
+}

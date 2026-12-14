@@ -5,6 +5,8 @@ mod audio;
 mod backup;
 mod bandplan;
 mod award;
+mod awards;
+mod awards_ui;
 mod bands;
 mod carte;
 mod carte_ui;
@@ -324,6 +326,8 @@ struct App {
     lookup_applied: String,
     /// valeurs (nom, QTH, locator) écrites par la dernière recherche : remplaçables tant que l'opérateur n'y a pas touché
     auto_fill: [String; 3],
+    /// STATE et IOTA remplis par la recherche
+    auto_extra: [String; 2],
     ports_cache: Vec<(String, String)>,
     probe: Arc<Mutex<(bool, Option<Result<(String, u32, f64), String>>)>>,
     settings_tab: u8,
@@ -379,6 +383,7 @@ struct App {
     profiles_win: Option<(Option<usize>, Profile)>,
     stats_win: bool,
     stats: stats_ui::StatsUi,
+    awards: awards_ui::AwardsUi,
     qslnet: qslnet::Job,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -473,6 +478,7 @@ impl App {
             last_call: String::new(),
             lookup_applied: String::new(),
             auto_fill: Default::default(),
+            auto_extra: Default::default(),
             ports_cache: vec![],
             probe: Default::default(),
             settings_tab: 0,
@@ -525,6 +531,7 @@ impl App {
             profiles_win: None,
             stats_win: false,
             stats: Default::default(),
+            awards: Default::default(),
             qslnet: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
@@ -829,6 +836,14 @@ impl App {
         }
         f.q.gridsquare = f.q.gridsquare.trim().to_uppercase();
         let mut q = f.q.clone();
+        if let Some(i) = awards::norm_iota(ex(&q, "IOTA")) {
+            q.extra.insert("IOTA".into(), i);
+        }
+        if awards::qso_dxcc(&q).map(awards::is_fr).unwrap_or(false) {
+            if let Some(d) = awards::norm_dep(ex(&q, "STATE")) {
+                q.extra.insert("STATE".into(), d);
+            }
+        }
         if !f.editing {
             if let Some(p) = self.active_profile() {
                 p.apply(&mut q);
@@ -1077,6 +1092,10 @@ impl App {
                     if ui.button(crate::i18n::tr("Statistiques…")).clicked() {
                         ui.close_menu();
                         self.stats_win = true;
+                    }
+                    if ui.button(crate::i18n::tr("🏆 Suivi des diplômes (DXCC, WAS, IOTA, DDFM)…")).clicked() {
+                        ui.close_menu();
+                        self.awards.open = true;
                     }
                 });
                 self.op_menu(ui);
@@ -1462,6 +1481,12 @@ impl App {
                     }
                     auto.clear();
                 }
+                for (k, auto) in ["STATE", "IOTA"].into_iter().zip(self.auto_extra.iter_mut()) {
+                    if !auto.is_empty() && ex(q, k) == auto.as_str() {
+                        q.extra.remove(k);
+                    }
+                    auto.clear();
+                }
                 self.lookup_applied.clear();
             }
         }
@@ -1493,6 +1518,18 @@ impl App {
                     // on remplace un champ vide ou rempli par une recherche précédente, jamais une saisie manuelle
                     if field.is_empty() || *field == *auto {
                         *field = v.clone();
+                        *auto = v;
+                    }
+                }
+                // État (USA) ou département (France), île IOTA : pour le suivi des diplômes
+                let sub = awards::qso_dxcc(q)
+                    .and_then(|d| awards::subdivision(d, &info.state, &info.zip))
+                    .unwrap_or_default();
+                let iota = awards::norm_iota(&info.iota).unwrap_or_default();
+                for ((k, auto), v) in ["STATE", "IOTA"].into_iter().zip(self.auto_extra.iter_mut()).zip([sub, iota]) {
+                    let cur = ex(q, k).to_string();
+                    if !v.is_empty() && (cur.is_empty() || cur == *auto) {
+                        set_ex(q, k, &v);
                         *auto = v;
                     }
                 }
@@ -1746,6 +1783,24 @@ impl App {
                         enter(r, ui);
                         ui.end_row();
                     }
+                    ui.label(crate::i18n::tr("État / dépt."));
+                    ui.horizontal(|ui| {
+                        let mut st = ex(&f.q, "STATE").to_string();
+                        let r = ui.add(egui::TextEdit::singleline(&mut st).desired_width(46.0))
+                            .on_hover_text(crate::i18n::tr("État des USA (MA, CA…) ou département français (06, 2A, 974…) : suivi WAS et DDFM"));
+                        if r.changed() {
+                            set_ex(&mut f.q, "STATE", &st.trim().to_uppercase());
+                        }
+                        enter(r, ui);
+                        ui.label(crate::i18n::tr("IOTA"));
+                        let mut io = ex(&f.q, "IOTA").to_string();
+                        let r = ui.add(egui::TextEdit::singleline(&mut io).hint_text("EU-005").desired_width(70.0));
+                        if r.changed() {
+                            set_ex(&mut f.q, "IOTA", &io.trim().to_uppercase());
+                        }
+                        enter(r, ui);
+                    });
+                    ui.end_row();
                     ops_ui::p2p_row(ui, &mut f.p2p_prog, &mut f.p2p_ref, self.refdb.as_ref());
                     if let Some(n) = &spot_note {
                         ui.label("");
@@ -2749,6 +2804,7 @@ impl App {
         }
 
         self.stats_window(ctx);
+        self.awards_window(ctx);
         self.qslnet_poll();
         self.fill_poll();
 

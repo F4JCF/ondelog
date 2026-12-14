@@ -368,6 +368,16 @@ impl RefDb {
     }
 
     /// Recherche par début de référence (sans tirets) ou par mot du nom
+    /// Toutes les références d'un programme (référence, nom), triées
+    pub fn all(&self, program: &str) -> Vec<(String, String)> {
+        let Ok(mut st) = self.conn.prepare("SELECT ref,name FROM refs WHERE program=?1 ORDER BY ref") else {
+            return vec![];
+        };
+        st.query_map(params![program], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map(|it| it.filter_map(|r| r.ok()).collect())
+            .unwrap_or_default()
+    }
+
     pub fn search(&self, program: &str, q: &str, limit: usize) -> Vec<RefInfo> {
         let q = q.trim();
         if q.len() < 2 {

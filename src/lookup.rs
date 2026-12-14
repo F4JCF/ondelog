@@ -21,6 +21,10 @@ pub struct Info {
     pub photo: Option<Arc<Vec<u8>>>,
     /// service qui a fourni la photo, s'il diffère de la source
     pub photo_source: &'static str,
+    /// État (USA), code postal et île IOTA, pour le suivi des diplômes
+    pub state: String,
+    pub zip: String,
+    pub iota: String,
 }
 
 const PROVIDERS: [(&str, &str); 3] = [("qrz", "QRZ.com"), ("hamqth", "HamQTH"), ("qrzcq", "QRZCQ")];
@@ -82,6 +86,9 @@ pub fn parse_qrz(xml: &str, call: &str) -> Result<Info, String> {
             image: tag(xml, "image").unwrap_or_default(),
             photo: None,
             photo_source: "",
+            state: tag(xml, "state").unwrap_or_default(),
+            zip: tag(xml, "zip").unwrap_or_default(),
+            iota: tag(xml, "iota").unwrap_or_default(),
         });
     }
     Err(tag(xml, "Error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -113,6 +120,9 @@ pub fn parse_hamqth(xml: &str, call: &str) -> Result<Info, String> {
             image: tag(xml, "picture").unwrap_or_default(),
             photo: None,
             photo_source: "",
+            state: tag(xml, "us_state").unwrap_or_default(),
+            zip: tag(xml, "adr_zip").unwrap_or_default(),
+            iota: tag(xml, "iota").unwrap_or_default(),
         });
     }
     Err(tag(xml, "error").unwrap_or_else(|| "réponse inattendue".into()))
@@ -143,6 +153,9 @@ pub fn parse_qrzcq(xml: &str, call: &str) -> Result<Info, String> {
             image: tag(xml, "image").or_else(|| tag(xml, "picture")).unwrap_or_default(),
             photo: None,
             photo_source: "",
+            state: tag(xml, "state").unwrap_or_default(),
+            zip: tag(xml, "zip").or_else(|| tag(xml, "postcode")).unwrap_or_default(),
+            iota: tag(xml, "iota").unwrap_or_default(),
         });
     }
     Err(tag(xml, "Error").unwrap_or_else(|| "réponse inattendue".into()))

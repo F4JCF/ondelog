@@ -1,3 +1,12 @@
+## OndeLog 0.33.0
+
+**Nouveautés**
+
+- **Suivi des diplômes** (Station › Suivi des diplômes) : DXCC, WAS, IOTA, DDFM et départements (avec l'outre-mer), bande par bande. Contacté, confirmé (QSL papier, LoTW, eQSL au choix) ou manquant ; filtre par mode (CW, phonie, numérique) ; « Manquants » et « Contactés non confirmés » sur toutes les bandes ou une seule ; export CSV.
+- Saisie : nouveaux champs **État / dépt.** et **IOTA**, remplis par la recherche d'indicatif (le département se déduit du code postal).
+- Opération › Compléter les QSO remplit aussi l'État ou le département des anciens QSO.
+- Mode d'emploi mis à jour (chapitres 6 et 24).
+
 ## OndeLog 0.32.0
 
 **Nouveautés**

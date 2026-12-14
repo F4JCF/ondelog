@@ -1258,3 +1258,30 @@ Carnet et crayon (secours)	Notebook and pencil (backup)
 Autorisation / règlement du site	Site permit / rules
 Eau, vêtements, lampe frontale	Water, clothing, head torch
 Trousse de secours	First-aid kit
+🏆 Suivi des diplômes	🏆 Award tracking
+🏆 Suivi des diplômes (DXCC, WAS, IOTA, DDFM)…	🏆 Award tracking (DXCC, WAS, IOTA, DDFM)…
+DXCC (entités)	DXCC (entities)
+WAS (États des USA)	WAS (US states)
+IOTA (îles)	IOTA (islands)
+DDFM (départements métropolitains)	DDFM (French mainland departments)
+Départements (métropole et outre-mer)	French departments (mainland and overseas)
+Diplôme	Award
+Confirmé par :	Confirmed by:
+QSL papier	Paper QSL
+Tout	All
+Manquants	Missing
+Contactés non confirmés	Worked, not confirmed
+sur	on
+toutes bandes	all bands
+chercher…	search…
+{} : {} contactés, {} confirmés sur {} ({})	{}: {} worked, {} confirmed out of {} ({})
+Pas de liste des îles IOTA (importable en CSV dans Opération › Données hors ligne) : seules les îles contactées sont listées.	No IOTA island list (can be imported as CSV in Operation › Offline data): only worked islands are listed.
+L'État ou le département vient du champ « État / dépt. » du QSO, rempli par la recherche d'indicatif (code postal). Opération › Compléter les QSO le remplit pour les anciens QSO.	The state or department comes from the QSO's “State / dept.” field, filled by the callsign lookup (postcode). Operation › Complete QSOs fills it for older QSOs.
+Nom ({} lignes)	Name ({} rows)
+Total	Total
+confirmés / contactés	confirmed / worked
+Tableau enregistré : {}	Table saved: {}
+État / dépt.	State / dept.
+État des USA (MA, CA…) ou département français (06, 2A, 974…) : suivi WAS et DDFM	US state (MA, CA…) or French department (06, 2A, 974…): WAS and DDFM tracking
+IOTA	IOTA
+Tous ces QSO ont déjà nom, QTH, locator et État / département	All these QSOs already have name, QTH, locator and state / department

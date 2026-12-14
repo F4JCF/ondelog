@@ -163,10 +163,16 @@ impl App {
         };
         let todo: Vec<_> = list
             .into_iter()
-            .filter(|q| q.name.trim().is_empty() || q.qth.trim().is_empty() || q.gridsquare.trim().is_empty())
+            .filter(|q| {
+                q.name.trim().is_empty()
+                    || q.qth.trim().is_empty()
+                    || q.gridsquare.trim().is_empty()
+                    || (ex(q, "STATE").is_empty()
+                        && crate::awards::qso_dxcc(q).map(|d| crate::awards::is_us(d) || crate::awards::is_fr(d)).unwrap_or(false))
+            })
             .collect();
         if todo.is_empty() {
-            return self.toast("Tous ces QSO ont déjà nom, QTH et locator");
+            return self.toast("Tous ces QSO ont déjà nom, QTH, locator et État / département");
         }
         let mut calls: Vec<String> = todo.iter().map(|q| q.call.trim().to_uppercase()).collect();
         calls.sort();
@@ -193,7 +199,7 @@ impl App {
         let list: Vec<crate::db::Qso> = self.qsos.iter().filter(|q| set.contains(&q.uuid)).cloned().collect();
         for mut q in list {
             let Some(i) = found.get(&q.call.trim().to_uppercase()) else { continue };
-            let before = (q.name.clone(), q.qth.clone(), q.gridsquare.clone());
+            let before = (q.name.clone(), q.qth.clone(), q.gridsquare.clone(), q.extra.clone());
             if q.name.trim().is_empty() {
                 q.name = i.full_name();
             }
@@ -203,7 +209,17 @@ impl App {
             if q.gridsquare.trim().is_empty() {
                 q.gridsquare = i.grid.clone();
             }
-            if (q.name.clone(), q.qth.clone(), q.gridsquare.clone()) != before {
+            if ex(&q, "STATE").is_empty() {
+                if let Some(sub) = crate::awards::qso_dxcc(&q).and_then(|d| crate::awards::subdivision(d, &i.state, &i.zip)) {
+                    q.extra.insert("STATE".into(), sub);
+                }
+            }
+            if ex(&q, "IOTA").is_empty() {
+                if let Some(io) = crate::awards::norm_iota(&i.iota) {
+                    q.extra.insert("IOTA".into(), io);
+                }
+            }
+            if (q.name.clone(), q.qth.clone(), q.gridsquare.clone(), q.extra.clone()) != before {
                 let _ = self.db.save_local(&mut q, &dev);
                 n += 1;
             }
