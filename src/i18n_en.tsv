@@ -1356,3 +1356,9 @@ sept. {}	Sep {}
 oct. {}	Oct {}
 nov. {}	Nov {}
 déc. {}	Dec {}
+Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) et rigctld. Le FT-817/857 n'a pas de keyer en CAT : prenez la ligne DTR ou RTS. Poste en mode CW et BK-IN allumé.	Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) and rigctld. The FT-817/857 has no CAT keyer: use the DTR or RTS line. Rig in CW mode with BK-IN on.
+⚠ Ce port est celui du CAT (« Enhanced »). Sur les Yaesu, la manipulation passe par l'AUTRE port USB du poste (« Standard ») : choisissez-le, ou passez en « Keyer du poste (CAT) ».	⚠ This is the CAT port (“Enhanced”). On Yaesu rigs, keying goes through the OTHER USB port (“Standard”): pick it, or switch to “Rig keyer (CAT)”.
+Yaesu : port USB « Standard » (pas celui du CAT), menu PC KEYING = {} (FT-991A : menu 062), poste en mode CW et BK-IN allumé, sinon il ne fait que le bip local.	Yaesu: “Standard” USB port (not the CAT one), PC KEYING menu = {} (FT-991A: menu 062), rig in CW mode with BK-IN on, otherwise it only makes the local sidetone.
+Réglez le menu du poste sur la ligne {} (Icom : USB SEND/KEYING ; Kenwood : PC KEYING), mode CW et BK-IN (semi ou full break-in) allumé. Sur Icom, le port peut être celui du CAT.	Set the rig menu to the {} line (Icom: USB SEND/KEYING; Kenwood: PC KEYING), CW mode and BK-IN (semi or full break-in) on. On Icom, the port can be the CAT one.
+Essai : clé baissée 2 s	Test: key down 2 s
+Le poste doit passer en émission pendant 2 secondes (porteuse CW). Sinon, revoir le port, le menu du poste et le BK-IN.	The rig should transmit for 2 seconds (CW carrier). If not, check the port, the rig menu and BK-IN.

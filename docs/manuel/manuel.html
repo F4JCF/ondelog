@@ -359,6 +359,14 @@
   <li><b>Keyer du poste (CAT)</b> : rien à câbler. Le texte part par le CAT et c'est le keyer du poste qui manipule, à la vitesse réglée sur le poste. Cela fonctionne avec les Icom (commande 17h), Kenwood, Elecraft, les Yaesu récents (FT-991A, FT-891, FTdx… par la mémoire 5 du keyer) et rigctld. Les FT-817/857/897 n'ont pas de keyer en CAT : prenez la ligne DTR ou RTS.</li>
   <li><b>Ligne DTR</b> ou <b>RTS</b> d'un port série : OndeLog manipule lui-même, à la vitesse choisie dans la fenêtre, comme Fldigi ou N1MM. Choisissez le port. Ce peut être le port du CAT (Icom : menu <i>USB SEND/KEYING</i>) ou le second port d'un Yaesu (port « Standard », menu <i>PC KEYING</i> sur DTR ou RTS).</li>
 </ul>
+<div class="note"><b>Le poste ne passe pas en émission ?</b> Cliquez sur <b>Essai : clé baissée 2 s</b> : le poste doit émettre une porteuse pendant 2 secondes. Sinon, vérifiez dans l'ordre :
+<ol>
+  <li>le poste est en mode <b>CW</b> et le <b>BK-IN</b> (break-in) est <b>allumé</b> : sans lui, le poste ne fait que le bip local ;</li>
+  <li><b>Yaesu (FT-991A, FT-891, FTdx…)</b> : le port choisi est le port USB <b>« Standard »</b> du poste, pas celui du CAT (« Enhanced ») ; sous Windows, ce sont deux ports COM qui se suivent (Gestionnaire de périphériques : « Silicon Labs Dual CP2105 … Standard COM Port »). Le menu <b>062 PC KEYING</b> du FT-991A doit être sur <b>DTR</b> (ou RTS, comme dans OndeLog) ;</li>
+  <li><b>Icom</b> : menu <i>USB SEND/KEYING</i>, « USB Keying (CW) » sur DTR ; le port peut être celui du CAT ;</li>
+  <li>le port n'est pas ouvert par un autre logiciel (WSJT-X, Fldigi…).</li>
+</ol>
+Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à régler, il suffit du mode CW et du BK-IN.</div>
 <p>Tapez le texte puis <kbd>Entrée</kbd>, ou cliquez sur <b>Émettre</b>. <b>Stop</b> arrête l'émission tout de suite. La ligne orange montre ce qui part.</p>
 <h3>Messages F1 à F5</h3>
 <p>Les cinq messages se modifient directement dans la fenêtre. Ils partent avec les touches <kbd>F1</kbd> à <kbd>F5</kbd> ou les boutons. Les champs entre accolades sont remplacés au moment de l'envoi : <code>{MYCALL}</code> votre indicatif (celui de l'opération en cours, sinon du profil), <code>{CALL}</code> l'indicatif de la saisie, <code>{RST}</code> le report envoyé, <code>{NAME}</code> le nom du correspondant, <code>{OP}</code> votre prénom ou indicatif d'opérateur, <code>{NR}</code> le numéro du prochain QSO (001, 002…). Les prosignes s'écrivent <code>&lt;BT&gt;</code>, <code>&lt;SK&gt;</code>, <code>&lt;AR&gt;</code>, <code>&lt;KN&gt;</code>. Survolez un bouton F pour voir le texte tel qu'il partira.</p>

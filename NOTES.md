@@ -1,3 +1,11 @@
+## OndeLog 0.36.1
+
+**Corrections**
+
+- CW au clavier par ligne DTR ou RTS : bouton **Essai : clé baissée 2 s** pour vérifier que le poste passe en émission, et conseils adaptés au poste. Sur les Yaesu (FT-991A…), avertissement si le port choisi est celui du CAT : la manipulation passe par l'autre port USB (« Standard »), menu 062 PC KEYING, mode CW et BK-IN allumé.
+- Le port du CAT est reconnu quelle que soit l'écriture (COM13 / com13).
+- Mode d'emploi mis à jour (chapitre 13).
+
 ## OndeLog 0.36.0
 
 **Nouveautés**
