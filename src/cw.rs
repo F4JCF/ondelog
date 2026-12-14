@@ -303,24 +303,7 @@ impl Keyer {
                 Ok(())
             }
             Method::Line { port, rts } => {
-                let same = sh.settings().rig_backend == "cat"
-                    && sh.settings().cat_port.trim() == port.trim();
-                let mut dev: Box<dyn serialport::SerialPort> = if same {
-                    sh.cat_port
-                        .lock()
-                        .unwrap()
-                        .as_ref()
-                        .and_then(|p| p.try_clone().ok())
-                        .ok_or("le port du CAT n'est pas ouvert")?
-                } else {
-                    let mut p = serialport::new(port.trim(), 9600)
-                        .timeout(Duration::from_millis(100))
-                        .open()
-                        .map_err(|e| format!("{port} : {e}"))?;
-                    let _ = p.write_data_terminal_ready(false);
-                    let _ = p.write_request_to_send(false);
-                    p
-                };
+                let mut dev = open_line(&sh, &port)?;
                 busy.store(true, Ordering::SeqCst);
                 std::thread::spawn(move || {
                     let dot = 1.2 / wpm.max(5) as f64;
@@ -348,6 +331,58 @@ impl Keyer {
                 Ok(())
             }
         }
+    }
+}
+
+/// Ouvre la ligne de manipulation : le port du CAT déjà ouvert (partagé) ou un autre port série
+fn open_line(sh: &Shared, port: &str) -> Result<Box<dyn serialport::SerialPort>, String> {
+    if port.trim().is_empty() {
+        return Err("choisissez le port série de la manipulation".into());
+    }
+    let same = sh.settings().rig_backend == "cat" && sh.settings().cat_port.trim().eq_ignore_ascii_case(port.trim());
+    if same {
+        return sh
+            .cat_port
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|p| p.try_clone().ok())
+            .ok_or_else(|| "le port du CAT n'est pas ouvert".to_string());
+    }
+    let mut p = serialport::new(port.trim(), 9600)
+        .timeout(Duration::from_millis(100))
+        .open()
+        .map_err(|e| format!("{port} : {e} (port déjà utilisé par un autre logiciel ?)"))?;
+    let _ = p.write_data_terminal_ready(false);
+    let _ = p.write_request_to_send(false);
+    Ok(p)
+}
+
+impl Keyer {
+    /// Essai de la ligne : clé baissée pendant 2 secondes (le poste doit passer en émission)
+    pub fn test_line(&mut self, sh: Arc<Shared>, port: &str, rts: bool) -> Result<(), String> {
+        if self.busy() {
+            return Err("émission en cours".into());
+        }
+        let mut dev = open_line(&sh, port)?;
+        let stop = Arc::new(AtomicBool::new(false));
+        self.stop = stop.clone();
+        let busy = self.busy.clone();
+        busy.store(true, Ordering::SeqCst);
+        *self.sending.lock().unwrap() = "(essai : clé baissée 2 s)".into();
+        let sending = self.sending.clone();
+        std::thread::spawn(move || {
+            let mut key = |down: bool| {
+                let _ = if rts { dev.write_request_to_send(down) } else { dev.write_data_terminal_ready(down) };
+            };
+            key(true);
+            wait_until(Instant::now() + Duration::from_secs(2), &stop);
+            key(false);
+            sending.lock().unwrap().clear();
+            busy.store(false, Ordering::SeqCst);
+            sh.ctx.request_repaint();
+        });
+        Ok(())
     }
 }
 

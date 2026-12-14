@@ -152,7 +152,7 @@ impl App {
                             .selected_text(crate::i18n::tr(if s.cw_port.is_empty() { "choisir…" } else { &s.cw_port }))
                             .show_ui(ui, |ui| {
                                 for p in &self.cw_ports {
-                                    let label = if *p == s.cat_port { format!("{p} (port du CAT)") } else { p.clone() };
+                                    let label = if p.eq_ignore_ascii_case(s.cat_port.trim()) { format!("{p} (port du CAT)") } else { p.clone() };
                                     ui.selectable_value(&mut s.cw_port, p.clone(), crate::i18n::tr(label));
                                 }
                             });
@@ -175,16 +175,48 @@ impl App {
                 ui.end_row();
             });
             match s.cw_method.as_str() {
-                "cat" => ui.label(
-                    RichText::new(crate::i18n::tr("Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) et rigctld. Le FT-817/857 n'a pas de keyer en CAT : prenez la ligne DTR ou RTS."))
-                        .small()
-                        .color(theme::MUTED()),
-                ),
-                _ => ui.label(
-                    RichText::new(crate::i18n::tr("Réglez le menu du poste (PC KEYING, USB SEND/KEYING…) sur la même ligne. Le port peut être celui du CAT."))
-                        .small()
-                        .color(theme::MUTED()),
-                ),
+                "cat" => {
+                    ui.label(
+                        RichText::new(crate::i18n::tr("Icom, Kenwood, Elecraft, Yaesu (FT-991A, FTdx…) et rigctld. Le FT-817/857 n'a pas de keyer en CAT : prenez la ligne DTR ou RTS. Poste en mode CW et BK-IN allumé."))
+                            .small()
+                            .color(theme::MUTED()),
+                    );
+                }
+                _ => {
+                    let rts = s.cw_method == "rts";
+                    let line = if rts { "RTS" } else { "DTR" };
+                    let yaesu = s.rig_backend == "cat" && s.cat_model.starts_with("ft");
+                    let same = s.rig_backend == "cat" && !s.cw_port.is_empty() && s.cw_port.trim().eq_ignore_ascii_case(s.cat_port.trim());
+                    if yaesu {
+                        if same {
+                            ui.label(
+                                RichText::new(crate::i18n::tr("⚠ Ce port est celui du CAT (« Enhanced »). Sur les Yaesu, la manipulation passe par l'AUTRE port USB du poste (« Standard ») : choisissez-le, ou passez en « Keyer du poste (CAT) »."))
+                                    .strong()
+                                    .color(theme::RED()),
+                            );
+                        }
+                        ui.label(
+                            RichText::new(crate::i18n::tr(format!("Yaesu : port USB « Standard » (pas celui du CAT), menu PC KEYING = {line} (FT-991A : menu 062), poste en mode CW et BK-IN allumé, sinon il ne fait que le bip local.")))
+                                .small()
+                                .color(theme::AMBER()),
+                        );
+                    } else {
+                        ui.label(
+                            RichText::new(crate::i18n::tr(format!("Réglez le menu du poste sur la ligne {line} (Icom : USB SEND/KEYING ; Kenwood : PC KEYING), mode CW et BK-IN (semi ou full break-in) allumé. Sur Icom, le port peut être celui du CAT.")))
+                                .small()
+                                .color(theme::MUTED()),
+                        );
+                    }
+                    if ui
+                        .button(crate::i18n::tr("Essai : clé baissée 2 s"))
+                        .on_hover_text(crate::i18n::tr("Le poste doit passer en émission pendant 2 secondes (porteuse CW). Sinon, revoir le port, le menu du poste et le BK-IN."))
+                        .clicked()
+                    {
+                        if let Err(e) = self.keyer.test_line(self.shared.clone(), &s.cw_port, rts) {
+                            self.toast(format!("CW : {e}"));
+                        }
+                    }
+                }
             };
             ui.separator();
             let r = ui.add(egui::TextEdit::singleline(&mut self.cw_text).hint_text(crate::i18n::tr("Texte à émettre en CW, puis Entrée")).desired_width(f32::INFINITY));
