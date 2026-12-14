@@ -1,3 +1,10 @@
+## OndeLog 0.35.0
+
+**Nouveautés**
+
+- **Carte grand écran** (Affichage › Carte grand écran) : fenêtre séparée pour un second écran, plein écran avec F11. Heure UTC en gros, QSO du jour (ou de l'activation, ou des 30 jours) avec trajets et indicatifs, spots en direct, alertes DX entourées, 12 derniers QSO à droite. Le dernier QSO est mis en valeur pendant une minute.
+- Mode d'emploi mis à jour (chapitre 20).
+
 ## OndeLog 0.34.0
 
 **Nouveautés**

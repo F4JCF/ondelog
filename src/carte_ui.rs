@@ -112,15 +112,15 @@ fn hhmm(d: Option<chrono::DateTime<Utc>>) -> String {
 }
 
 /// Projection équirectangulaire de la carte dans le rectangle `r`
-struct Proj {
+pub(crate) struct Proj {
     r: Rect,
-    ww: f32,
-    wh: f32,
+    pub ww: f32,
+    pub wh: f32,
     center: (f64, f64),
 }
 
 impl Proj {
-    fn new(r: Rect, zoom: f32, center: &mut (f64, f64)) -> Proj {
+    pub(crate) fn new(r: Rect, zoom: f32, center: &mut (f64, f64)) -> Proj {
         let ww = r.width().min(r.height() * 2.0) * zoom;
         let wh = ww / 2.0;
         // la carte reste dans le cadre
@@ -130,19 +130,19 @@ impl Proj {
         center.0 = center.0.clamp(-90.0 + half_lat, 90.0 - half_lat);
         Proj { r, ww, wh, center: *center }
     }
-    fn pos(&self, lat: f64, lon: f64) -> Pos2 {
+    pub(crate) fn pos(&self, lat: f64, lon: f64) -> Pos2 {
         Pos2::new(
             self.r.center().x + ((lon - self.center.1) / 360.0) as f32 * self.ww,
             self.r.center().y - ((lat - self.center.0) / 180.0) as f32 * self.wh,
         )
     }
-    fn latlon(&self, p: Pos2) -> (f64, f64) {
+    pub(crate) fn latlon(&self, p: Pos2) -> (f64, f64) {
         (
             self.center.0 - ((p.y - self.r.center().y) / self.wh) as f64 * 180.0,
             self.center.1 + ((p.x - self.r.center().x) / self.ww) as f64 * 360.0,
         )
     }
-    fn world(&self, lon0: f64, lon1: f64) -> Rect {
+    pub(crate) fn world(&self, lon0: f64, lon1: f64) -> Rect {
         Rect::from_min_max(self.pos(90.0, lon0), self.pos(-90.0, lon1))
     }
 }
@@ -203,10 +203,8 @@ impl App {
         self.carte.spots = spots;
     }
 
-    pub(crate) fn carte_window(&mut self, ctx: &egui::Context) {
-        if !self.carte.open {
-            return;
-        }
+    /// Fond de carte et nuit (recalculée chaque minute)
+    pub(crate) fn carte_textures(&mut self, ctx: &egui::Context) {
         if self.carte.land.is_none() {
             self.carte.land = Some(load_land(ctx));
         }
@@ -220,6 +218,44 @@ impl App {
             }
             self.carte.night_at = Some(Instant::now());
         }
+    }
+
+    /// Dessine terres, quadrillage, nuit et soleil
+    pub(crate) fn paint_base(&self, painter: &egui::Painter, pr: &Proj, r: Rect) {
+        painter.rect_filled(r, 0.0, theme::BG());
+        let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+        if let Some([w, e]) = &self.carte.land {
+            painter.image(w.id(), pr.world(-180.0, 0.0), uv, Color32::WHITE);
+            painter.image(e.id(), pr.world(0.0, 180.0), uv, Color32::WHITE);
+        }
+        // quadrillage tous les 30°
+        let grid = Stroke::new(0.5_f32, Color32::from_rgba_unmultiplied(160, 190, 225, 28));
+        for k in -5..=5 {
+            let x = pr.pos(0.0, k as f64 * 30.0).x;
+            painter.line_segment([Pos2::new(x, pr.pos(90.0, 0.0).y), Pos2::new(x, pr.pos(-90.0, 0.0).y)], grid);
+        }
+        for k in -2..=2 {
+            let y = pr.pos(k as f64 * 30.0, 0.0).y;
+            painter.line_segment([Pos2::new(pr.pos(0.0, -180.0).x, y), Pos2::new(pr.pos(0.0, 180.0).x, y)], grid);
+        }
+        if let Some(n) = &self.carte.night {
+            painter.image(n.id(), pr.world(-180.0, 180.0), uv, Color32::WHITE);
+        }
+        // soleil
+        let sp = pr.pos(self.carte.sub.0, self.carte.sub.1);
+        painter.circle_filled(sp, 6.0, theme::AMBER());
+        for k in 0..8 {
+            let a = k as f32 * std::f32::consts::FRAC_PI_4;
+            let d = Vec2::new(a.cos(), a.sin());
+            painter.line_segment([sp + d * 9.0, sp + d * 14.0], Stroke::new(1.5_f32, theme::AMBER()));
+        }
+    }
+
+    pub(crate) fn carte_window(&mut self, ctx: &egui::Context) {
+        if !self.carte.open {
+            return;
+        }
+        self.carte_textures(ctx);
         ctx.request_repaint_after(Duration::from_secs(30));
         self.carte_spots();
         let mut open = true;
@@ -292,33 +328,7 @@ impl App {
         }
         let pr = Proj::new(r, self.carte.zoom, &mut self.carte.center);
         let painter = painter.with_clip_rect(r);
-        painter.rect_filled(r, 0.0, theme::BG());
-        let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-        if let Some([w, e]) = &self.carte.land {
-            painter.image(w.id(), pr.world(-180.0, 0.0), uv, Color32::WHITE);
-            painter.image(e.id(), pr.world(0.0, 180.0), uv, Color32::WHITE);
-        }
-        // quadrillage tous les 30°
-        let grid = Stroke::new(0.5_f32, Color32::from_rgba_unmultiplied(160, 190, 225, 28));
-        for k in -5..=5 {
-            let x = pr.pos(0.0, k as f64 * 30.0).x;
-            painter.line_segment([Pos2::new(x, pr.pos(90.0, 0.0).y), Pos2::new(x, pr.pos(-90.0, 0.0).y)], grid);
-        }
-        for k in -2..=2 {
-            let y = pr.pos(k as f64 * 30.0, 0.0).y;
-            painter.line_segment([Pos2::new(pr.pos(0.0, -180.0).x, y), Pos2::new(pr.pos(0.0, 180.0).x, y)], grid);
-        }
-        if let Some(n) = &self.carte.night {
-            painter.image(n.id(), pr.world(-180.0, 180.0), uv, Color32::WHITE);
-        }
-        // soleil
-        let sp = pr.pos(self.carte.sub.0, self.carte.sub.1);
-        painter.circle_filled(sp, 6.0, theme::AMBER());
-        for k in 0..8 {
-            let a = k as f32 * std::f32::consts::FRAC_PI_4;
-            let d = Vec2::new(a.cos(), a.sin());
-            painter.line_segment([sp + d * 9.0, sp + d * 14.0], Stroke::new(1.5_f32, theme::AMBER()));
-        }
+        self.paint_base(&painter, &pr, r);
 
         let path = |pts: &[(f64, f64)], stroke: Stroke| {
             for seg in carte::split_dateline(pts) {

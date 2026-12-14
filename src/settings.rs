@@ -110,6 +110,10 @@ pub struct Settings {
     /// QSO affichés sur la carte : vue, jour, 30j, tout, aucun
     pub carte_filtre: String,
     pub carte_trajets: bool,
+    /// carte grand écran : QSO du jour / de l'activation / 30 jours, spots, indicatifs
+    pub bigmap_filtre: String,
+    pub bigmap_spots: bool,
+    pub bigmap_labels: bool,
     /// lien UDP avec WSJT-X
     pub wsjtx_on: bool,
     pub wsjtx_addr: String,
@@ -272,6 +276,9 @@ impl Default for Settings {
             sstv_text: "{CALL} DE {MYCALL}".into(),
             carte_filtre: "vue".into(),
             carte_trajets: false,
+            bigmap_filtre: "jour".into(),
+            bigmap_spots: true,
+            bigmap_labels: true,
             wsjtx_on: false,
             wsjtx_addr: "127.0.0.1".into(),
             wsjtx_port: 2237,

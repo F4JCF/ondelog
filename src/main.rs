@@ -9,6 +9,7 @@ mod awards;
 mod awards_ui;
 mod dxalert;
 mod dxalert_ui;
+mod bigmap_ui;
 mod bands;
 mod carte;
 mod carte_ui;
@@ -387,6 +388,7 @@ struct App {
     stats: stats_ui::StatsUi,
     awards: awards_ui::AwardsUi,
     dxal: dxalert::DxAlerts,
+    bigmap: bigmap_ui::BigMap,
     qslnet: qslnet::Job,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -536,6 +538,7 @@ impl App {
             stats: Default::default(),
             awards: Default::default(),
             dxal: Default::default(),
+            bigmap: Default::default(),
             qslnet: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
@@ -1250,6 +1253,10 @@ impl App {
                     if ui.button(crate::i18n::tr("🗺 Carte des QSO et ligne grise…")).clicked() {
                         ui.close_menu();
                         self.carte.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("🖥 Carte grand écran (QSO et spots en direct)…")).clicked() {
+                        ui.close_menu();
+                        self.bigmap.open = true;
                     }
                     ui.separator();
                     self.view_menu(ui);
@@ -3696,6 +3703,7 @@ impl eframe::App for App {
             self.spots_window(ctx);
             self.dxalert_tick(ctx);
             self.dxalert_windows(ctx);
+            self.bigmap_viewport(ctx);
             self.wsjtx_poll();
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));
             return;
@@ -3722,6 +3730,7 @@ impl eframe::App for App {
         self.spots_window(ctx);
         self.dxalert_tick(ctx);
         self.dxalert_windows(ctx);
+        self.bigmap_viewport(ctx);
         self.cw_window(ctx);
         self.mem_window(ctx);
         self.dig_window(ctx);
