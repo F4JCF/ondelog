@@ -1,4 +1,4 @@
-## OndeLog 0.36.1
+## OndeLog 0.36.2
 
 **Corrections**
 
