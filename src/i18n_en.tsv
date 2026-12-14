@@ -1187,3 +1187,34 @@ GPS : gpsd injoignable ({})	GPS: gpsd unreachable ({})
 GPS : gpsd connecté, recherche des satellites…	GPS: gpsd connected, searching for satellites…
 GPS : gpsd a fermé la connexion	GPS: gpsd closed the connection
 GPS : {}	GPS: {}
+📣 Auto-spot (POTA, SOTA, WWFF)…	📣 Auto-spot (POTA, SOTA, WWFF)…
+📣 Auto-spot (POTA, SOTA, WWFF)	📣 Auto-spot (POTA, SOTA, WWFF)
+Annoncer mon activation automatiquement	Announce my activation automatically
+Au premier QSO de l'activation, puis à chaque changement de fréquence (plus de 1 kHz) ou de mode. Un spot = une petite requête, rien n'est envoyé entre deux QSO.	On the first QSO of the activation, then on every frequency (more than 1 kHz) or mode change. One spot = one small request; nothing is sent between QSOs.
+Commentaire	Comment
+ex. QRP 5 W, antenne verticale	e.g. QRP 5 W, vertical antenna
+Activation en cours	Current activation
+📣 Spotter maintenant	📣 Spot now
+QRT (fin d'activation)	QRT (end of activation)
+(poste non connecté : fréquence inconnue)	(rig not connected: frequency unknown)
+Le programme {} n'a pas de réseau de spots pris en charge (POTA, SOTA, WWFF).	Program {} has no supported spotting network (POTA, SOTA, WWFF).
+Aucune activation en cours (menu Opération).	No current activation (Operation menu).
+Compte SOTA (pour SOTAwatch)	SOTA account (for SOTAwatch)
+Identifiant	Username
+POTA : aucun compte nécessaire. WWFF : envoyé au cluster Spotline avec votre indicatif.	POTA: no account needed. WWFF: sent to the Spotline cluster with your callsign.
+Derniers envois	Latest posts
+Aucun spot envoyé pendant cette session.	No spot sent this session.
+{} UTC · spot {} {} {} kHz {} envoyé	{} UTC · spot {} {} {} kHz {} sent
+{} UTC · spot {} non envoyé : {}	{} UTC · spot {} not sent: {}
+refusé ({}) {}	refused ({}) {}
+pas de réseau ({})	no network ({})
+indicatif de l'activation vide	activation callsign empty
+aucune référence dans l'activation	no reference in the activation
+compte SOTA à indiquer (Opération › Auto-spot)	SOTA account needed (Operation › Auto-spot)
+compte SOTA refusé (identifiant ou mot de passe)	SOTA account refused (username or password)
+réponse du SSO SOTA sans jeton	SOTA SSO response without a token
+référence SOTA incomplète : {} (ex. F/AM-001)	incomplete SOTA reference: {} (e.g. F/AM-001)
+cluster WWFF introuvable ({})	WWFF cluster not found ({})
+cluster WWFF introuvable	WWFF cluster not found
+cluster WWFF injoignable ({})	WWFF cluster unreachable ({})
+refusé par le cluster : {}	refused by the cluster: {}

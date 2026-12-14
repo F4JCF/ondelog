@@ -43,6 +43,7 @@ mod spots;
 mod spots_ui;
 mod stats_ui;
 mod sync;
+mod autospot;
 mod battery;
 mod gps;
 mod gps_ui;
@@ -382,6 +383,7 @@ struct App {
     vstate: view_ui::ViewState,
     bat: battery::BatState,
     gps_ui: gps_ui::GpsUi,
+    autospot: autospot::AutoSpot,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -526,6 +528,7 @@ impl App {
             vstate: Default::default(),
             bat: Default::default(),
             gps_ui: Default::default(),
+            autospot: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -902,6 +905,9 @@ impl App {
                     self.form.q.tx_pwr = q.tx_pwr.clone();
                 }
                 self.local_changed();
+                if !editing {
+                    self.autospot_qso(&q);
+                }
             }
             Err(e) => self.toast(format!("Erreur : {e}")),
         }
@@ -943,6 +949,7 @@ impl App {
             Ok(_) => {
                 self.toast(format!("{source} : QSO avec {} noté ({} {})", q.call, q.band, q.mode));
                 self.local_changed();
+                self.autospot_qso(&q);
             }
             Err(e) => self.toast(format!("{source} : erreur {e}")),
         }
@@ -3611,6 +3618,7 @@ impl eframe::App for App {
         self.battery_check(ctx);
         self.gps_tick();
         self.gps_window(ctx);
+        self.autospot_window(ctx);
         if cfg.terrain {
             // mode terrain : ni menu, ni liste, ni panneau station ; les fenêtres ouvertes restent utilisables
             self.entry_panel(ctx);

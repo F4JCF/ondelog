@@ -1,3 +1,12 @@
+## OndeLog 0.31.0
+
+**Nouveautés**
+
+- **Auto-spot** (Opération › Auto-spot) : pendant une activation POTA, SOTA ou WWFF, spot automatique au premier QSO puis à chaque changement de fréquence ou de mode. Une petite requête par spot, rien entre deux QSO.
+- POTA sans compte ; SOTA avec votre compte SOTAwatch ; WWFF par le cluster Spotline.
+- Boutons « Spotter maintenant » et « QRT », commentaire personnalisé, journal des envois.
+- Mode d'emploi mis à jour (chapitre 9).
+
 ## OndeLog 0.30.0
 
 **Nouveautés**

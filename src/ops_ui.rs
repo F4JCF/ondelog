@@ -14,6 +14,10 @@ impl App {
                 ui.close_menu();
                 self.new_operation(None);
             }
+            if ui.button(crate::i18n::tr("📣 Auto-spot (POTA, SOTA, WWFF)…")).clicked() {
+                ui.close_menu();
+                self.autospot.open = true;
+            }
             ui.menu_button(crate::i18n::tr("Choisir l'opération active"), |ui| {
                 let active = cur.as_ref().map(|o| o.uuid.clone()).unwrap_or_default();
                 if ui

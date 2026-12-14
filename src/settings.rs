@@ -65,6 +65,11 @@ pub struct Settings {
     pub gps_baud: u32,
     pub gps_host: String,
     pub gps_auto_grid: bool,
+    /// auto-spot POTA/SOTA/WWFF pendant une activation, commentaire, compte SOTA
+    pub autospot_on: bool,
+    pub autospot_comment: String,
+    pub sota_user: String,
+    pub sota_pass: String,
     pub prop_alerts: bool,
     /// langue de l'interface : fr ou en
     pub lang: String,
@@ -220,6 +225,10 @@ impl Default for Settings {
             gps_baud: 9600,
             gps_host: String::new(),
             gps_auto_grid: false,
+            autospot_on: false,
+            autospot_comment: String::new(),
+            sota_user: String::new(),
+            sota_pass: String::new(),
             prop_alerts: true,
             lang: "fr".into(),
             parc_key: String::new(),

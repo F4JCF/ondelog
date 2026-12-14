@@ -262,6 +262,15 @@
 <p>Dès que le GPS a une position, la fenêtre affiche le <b>locator à 6 caractères</b>, les coordonnées, l'altitude et le nombre de satellites. Le bouton <i>Mettre … dans l'opération</i> écrit ce locator dans l'activation en cours (ou, sans activation, dans le profil de station actif). Cochez <i>Mettre à jour le locator automatiquement</i> pour qu'OndeLog le fasse seul quand vous changez de carré. Le locator s'affiche aussi en haut de l'écran en mode terrain.</p>
 <p>En dessous, OndeLog liste les <b>références les plus proches</b> (POTA, WWFF, SOTA et les autres programmes d'activation) avec leur distance, d'après les listes téléchargées pour le hors ligne (chapitre 11). <i>Nouvelle activation</i> ouvre la fiche d'une opération déjà remplie : programme, référence, titre, locator GPS et indicatif du profil. Il ne reste qu'à vérifier et à cliquer sur <i>Enregistrer et activer</i>. Quand une activation est en cours, <i>+ à l'activation</i> ajoute une référence voisine du même programme (activation multiple « 2-fer »).</p>
 <figure><img src="img/gps.jpg" alt="" style="max-width:75%"><figcaption>Station › GPS et références proches</figcaption></figure>
+<h3>Auto-spot : annoncer l'activation sans y penser</h3>
+<p><i>Opération › Auto-spot (POTA, SOTA, WWFF)</i>. Cochez <b>Annoncer mon activation automatiquement</b> : pendant une activation POTA, SOTA ou WWFF, OndeLog envoie un spot au <b>premier QSO</b>, puis à chaque <b>changement de fréquence</b> (plus de 1 kHz) ou de mode, avec l'indicatif et la référence de l'opération. Les QSO reçus de WSJT-X comptent aussi (activation en FT8). Un spot est une seule petite requête (moins de 2 ko) : rien n'est envoyé entre deux QSO, ce qui ménage le forfait du téléphone en partage de connexion. Après un changement de fréquence, OndeLog attend 20 secondes avant de spotter à nouveau, le temps de trouver une fréquence libre.</p>
+<ul>
+  <li><b>POTA</b> : sans compte, directement sur pota.app.</li>
+  <li><b>SOTA</b> : indiquez votre identifiant et votre mot de passe SOTA (ceux de SOTAwatch et de la base SOTA). La référence s'écrit en entier, par exemple <code>F/AM-001</code>.</li>
+  <li><b>WWFF</b> : le spot part sur le cluster Spotline de WWFF (spots.wwff.co) avec votre indicatif.</li>
+</ul>
+<p><b>Spotter maintenant</b> envoie tout de suite la fréquence du poste, par exemple après un QSY sans QSO, et <b>QRT</b> annonce la fin de l'activation. Le <b>commentaire</b> (puissance, antenne…) accompagne chaque spot. Pour une activation multiple, les autres références sont ajoutées au commentaire (« 2-fer : … »). Les derniers envois s'affichent en bas de la fenêtre : un spot refusé ou parti sans réseau apparaît en rouge.</p>
+<figure><img src="img/autospot.jpg" alt="" style="max-width:60%"><figcaption>Opération › Auto-spot</figcaption></figure>
 
 <h2 id="concours" class="pb">10. Concours (contest) et Cabrillo</h2>
 <p>Un concours est une opération comme une autre, avec en plus le <b>numéro de série</b>, l'<b>échange</b>, l'alerte <b>doublon</b> et le fichier <b>Cabrillo</b> à envoyer au comité du concours. Plusieurs PC du réseau peuvent y participer ensemble (multi-opérateur).</p>
