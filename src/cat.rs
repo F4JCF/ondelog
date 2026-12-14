@@ -34,6 +34,8 @@ pub enum RigCmd {
     CwStop,
     /// lecture d'une mémoire du keyer du poste (1 à 5)
     CwMem(u8),
+    /// break-in (BK-IN) : le poste passe tout seul en émission quand on manipule
+    BreakIn(bool),
     /// émission (true) ou réception (false)
     Ptt(bool),
     /// lecture des mémoires du poste (groupe ou bande pour les Icom qui en ont)
@@ -425,18 +427,22 @@ struct Serial {
     port: Box<dyn serialport::SerialPort>,
     proto: Proto,
     civ: u8,
+    /// FT-710 : les messages du keyer se jouent par KY1 à KY5 (les autres Yaesu : KY6 à KYA)
+    ft710: bool,
 }
 
 impl Serial {
     fn open(sh: &Shared) -> Result<Serial, String> {
         let cfg = sh.settings();
-        Self::open_with(
+        let mut s = Self::open_with(
             &cfg.cat_port,
             cfg.cat_baud,
             model(&cfg.cat_model).proto,
             cfg.cat_civ,
             cat_lines(&cfg),
-        )
+        )?;
+        s.ft710 = cfg.cat_model == "ft710";
+        Ok(s)
     }
 
     fn open_with(
@@ -461,7 +467,7 @@ impl Serial {
         let _ = port.write_request_to_send(rts);
         let _ = port.write_data_terminal_ready(dtr);
         let _ = port.clear(serialport::ClearBuffer::All);
-        let mut s = Serial { port, proto, civ };
+        let mut s = Serial { port, proto, civ, ft710: false };
         if matches!(proto, Proto::YaesuNew | Proto::Kenwood | Proto::Elecraft) {
             // réveille la liaison et coupe l'auto-information (messages non demandés)
             let _ = s.port.write_all(b";");
@@ -907,12 +913,15 @@ impl Serial {
             }
             (Proto::Kenwood | Proto::Elecraft, RigCmd::CwStop) => self.send("RX;"),
             (Proto::YaesuNew, RigCmd::Cw(t)) => {
-                // mémoire 5 du keyer : écriture puis lecture (50 caractères au plus, découpés par le keyer)
+                // texte dans la mémoire 5 du keyer (KM5…;), puis lecture : KYA sur FT-991, FT-891, FTdx… (les
+                // mémoires texte 1-5 se jouent par KY6 à KYA, comme dans Hamlib), KY5 sur FT-710
                 let t = crate::cw::for_cat(t, CwDialect::Yaesu);
-                self.send(&format!("KM5{t}}};"))?;
+                self.send(&format!("KM5{t};"))?;
                 std::thread::sleep(Duration::from_millis(80));
-                self.send("KY5;")
+                self.send(if self.ft710 { "KY5;" } else { "KYA;" })
             }
+            (Proto::YaesuNew, RigCmd::BreakIn(on)) => self.send(if *on { "BI1;" } else { "BI0;" }),
+            (Proto::Icom, RigCmd::BreakIn(on)) => self.civ(&[0x16, 0x47, if *on { 0x01 } else { 0x00 }]).map(|_| ()),
             (Proto::YaesuNew, RigCmd::VoiceMem(n)) => self.send(&format!("PB0{};", n.min(&5))),
             (Proto::Icom, RigCmd::VoiceMem(n)) => self.civ(&[0x28, 0x00, *n.min(&8)]).map(|_| ()),
             (Proto::YaesuNew, RigCmd::MemSelect { ch, .. }) => self.send(&format!("MC{ch:03};")),
@@ -926,7 +935,11 @@ impl Serial {
                 let c = crate::mem::icom_payload("", 0, *ch);
                 self.civ(&[0x08, c[0], c[1]]).map(|_| ())
             }
-            (Proto::YaesuNew, RigCmd::CwMem(n)) => self.send(&format!("KY{};", n.clamp(&1, &5))),
+            (Proto::YaesuNew, RigCmd::CwMem(n)) => {
+                let n = *n.clamp(&1, &5);
+                let k = if self.ft710 { (b'0' + n) as char } else { ['6', '7', '8', '9', 'A'][n as usize - 1] };
+                self.send(&format!("KY{k};"))
+            }
             (Proto::YaesuNew, RigCmd::CwStop) => self.send("TX0;"),
             // --- réglages d'émission ---
             (Proto::YaesuNew, RigCmd::TxSet(p, v)) => {
@@ -1006,6 +1019,7 @@ impl Serial {
                 RigCmd::Cw(_)
                 | RigCmd::CwStop
                 | RigCmd::CwMem(_)
+                | RigCmd::BreakIn(_)
                 | RigCmd::MemRead { .. }
                 | RigCmd::MemSelect { .. }
                 | RigCmd::VoiceMem(_)
@@ -1361,6 +1375,7 @@ impl Rigctld {
                 }
                 None => self.q("U TONE 0", 1).map(|_| ()),
             },
+            RigCmd::BreakIn(on) => self.q(&format!("U SBKIN {}", *on as u8), 1).map(|_| ()).or(Ok(())),
             RigCmd::CwMem(_) | RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } => Ok(()),
         }
     }

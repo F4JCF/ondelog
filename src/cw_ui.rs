@@ -71,10 +71,21 @@ impl App {
         }
     }
 
+    /// Avant d'émettre : le poste en mode CW et le BK-IN allumé (sinon il ne fait que le bip local)
+    pub(crate) fn cw_prepare_rig(&mut self) {
+        let rig = self.shared.status.lock().unwrap().rig.clone();
+        let Some(r) = rig else { return };
+        if !r.mode.to_uppercase().starts_with("CW") {
+            self.shared.rig_cmd(crate::cat::RigCmd::Mode("CW".into()));
+        }
+        self.shared.rig_cmd(crate::cat::RigCmd::BreakIn(true));
+    }
+
     pub(crate) fn cw_send(&mut self, text: &str) {
         let t = cw::expand(text, &self.cw_ctx());
         let wpm = self.shared.settings().cw_wpm;
         let m = self.cw_method();
+        self.cw_prepare_rig();
         if let Err(e) = self.keyer.send(self.shared.clone(), &t, wpm, m) {
             self.toast(format!("CW : {e}"));
         }
@@ -212,6 +223,7 @@ impl App {
                         .on_hover_text(crate::i18n::tr("Le poste doit passer en émission pendant 2 secondes (porteuse CW). Sinon, revoir le port, le menu du poste et le BK-IN."))
                         .clicked()
                     {
+                        self.cw_prepare_rig();
                         if let Err(e) = self.keyer.test_line(self.shared.clone(), &s.cw_port, rts) {
                             self.toast(format!("CW : {e}"));
                         }
@@ -366,6 +378,7 @@ impl App {
             self.cw_send(&t);
         }
         if let Some(n) = mem {
+            self.cw_prepare_rig();
             self.shared.rig_cmd(crate::cat::RigCmd::CwMem(n));
         }
         if let Some(c) = set_call {

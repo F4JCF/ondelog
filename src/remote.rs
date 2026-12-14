@@ -279,6 +279,7 @@ pub fn cmd_to_json(c: &RigCmd) -> Option<Value> {
         RigCmd::Cw(t) => json!({"op": "cw", "v": t}),
         RigCmd::CwStop => json!({"op": "cw_stop"}),
         RigCmd::CwMem(n) => json!({"op": "cw_mem", "v": n}),
+        RigCmd::BreakIn(b) => json!({"op": "bkin", "v": b}),
         RigCmd::VoiceMem(n) => json!({"op": "voice_mem", "v": n}),
         RigCmd::MemSelect { model, group, ch } => json!({"op": "mem_select", "model": model, "group": group, "ch": ch}),
         RigCmd::Split(on) => json!({"op": "split", "v": on}),
@@ -302,6 +303,7 @@ pub fn json_to_cmd(m: &Value) -> Option<RigCmd> {
         "cw" => RigCmd::Cw(s()?),
         "cw_stop" => RigCmd::CwStop,
         "cw_mem" => RigCmd::CwMem(v?.as_u64()? as u8),
+        "bkin" => RigCmd::BreakIn(v?.as_bool()?),
         "voice_mem" => RigCmd::VoiceMem(v?.as_u64()? as u8),
         "mem_select" => RigCmd::MemSelect {
             model: m.get("model")?.as_str()?.to_string(),

@@ -1,3 +1,11 @@
+## OndeLog 0.36.3
+
+**Corrections**
+
+- **CW par le keyer du poste sur Yaesu FT-991A, FT-891, FTdx… : le poste n'émettait pas.** Le texte était bien écrit dans la mémoire 5 du keyer, mais OndeLog demandait sa lecture avec la mauvaise commande (KY5 au lieu de KYA, comme le fait Hamlib). Même correction pour les boutons Mém. 1 à 5 (KY6 à KYA). Le FT-710 garde KY1 à KY5.
+- Avant chaque envoi CW (texte, F1-F5, mémoires, essai de la ligne), OndeLog passe le poste en mode CW s'il n'y est pas et allume le BK-IN par le CAT (Yaesu, Icom, rigctld).
+- Mode d'emploi mis à jour (chapitre 13).
+
 ## OndeLog 0.36.2
 
 **Corrections**
