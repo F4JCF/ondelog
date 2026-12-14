@@ -44,6 +44,7 @@ mod spots_ui;
 mod stats_ui;
 mod sync;
 mod autospot;
+mod prep;
 mod battery;
 mod gps;
 mod gps_ui;
@@ -384,6 +385,7 @@ struct App {
     bat: battery::BatState,
     gps_ui: gps_ui::GpsUi,
     autospot: autospot::AutoSpot,
+    prep: prep::PrepUi,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
     /// photo de la station (indicatif, image)
@@ -529,6 +531,7 @@ impl App {
             bat: Default::default(),
             gps_ui: Default::default(),
             autospot: Default::default(),
+            prep: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
             photo_tex: None,
@@ -1561,7 +1564,7 @@ impl App {
         let (c_op0, c_tx0) = (c_op.clone(), c_tx.clone());
 
         if cfg.terrain {
-            self.terrain_panel(ctx, &lookup_res, pending, &dupe_of);
+            self.terrain_panel(ctx, &lookup_res, lookup_ok && lookup_res.is_none(), &dupe_of);
             return;
         }
         let rig_on = self.last_rig.is_some();
@@ -3619,6 +3622,7 @@ impl eframe::App for App {
         self.gps_tick();
         self.gps_window(ctx);
         self.autospot_window(ctx);
+        self.prep_window(ctx);
         if cfg.terrain {
             // mode terrain : ni menu, ni liste, ni panneau station ; les fenêtres ouvertes restent utilisables
             self.entry_panel(ctx);

@@ -140,7 +140,7 @@ fn blend(img: &mut RgbaImage, x: i32, y: i32, c: [u8; 4], cov: f32) {
     p.0[3] = 255;
 }
 
-fn rect(img: &mut RgbaImage, x0: f32, y0: f32, x1: f32, y1: f32, c: [u8; 4]) {
+pub(crate) fn rect(img: &mut RgbaImage, x0: f32, y0: f32, x1: f32, y1: f32, c: [u8; 4]) {
     for y in y0.max(0.0) as i32..y1.min(img.height() as f32) as i32 {
         for x in x0.max(0.0) as i32..x1.min(img.width() as f32) as i32 {
             blend(img, x, y, c, 1.0);
@@ -149,7 +149,7 @@ fn rect(img: &mut RgbaImage, x0: f32, y0: f32, x1: f32, y1: f32, c: [u8; 4]) {
 }
 
 /// Cadre (bord de largeur t)
-fn frame(img: &mut RgbaImage, x0: f32, y0: f32, x1: f32, y1: f32, t: f32, c: [u8; 4]) {
+pub(crate) fn frame(img: &mut RgbaImage, x0: f32, y0: f32, x1: f32, y1: f32, t: f32, c: [u8; 4]) {
     rect(img, x0, y0, x1, y0 + t, c);
     rect(img, x0, y1 - t, x1, y1, c);
     rect(img, x0, y0, x0 + t, y1, c);
@@ -157,7 +157,7 @@ fn frame(img: &mut RgbaImage, x0: f32, y0: f32, x1: f32, y1: f32, t: f32, c: [u8
 }
 
 /// Disque (anneau si inner > 0), bords lissés
-fn disc(img: &mut RgbaImage, cx: f32, cy: f32, r: f32, inner: f32, c: [u8; 4]) {
+pub(crate) fn disc(img: &mut RgbaImage, cx: f32, cy: f32, r: f32, inner: f32, c: [u8; 4]) {
     for y in (cy - r - 1.0) as i32..=(cy + r + 1.0) as i32 {
         for x in (cx - r - 1.0) as i32..=(cx + r + 1.0) as i32 {
             let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
@@ -193,7 +193,7 @@ fn centered(img: &mut RgbaImage, px: f32, cx: f32, top: f32, s: &str, c: [u8; 4]
 }
 
 /// Coupe le texte en lignes de largeur max
-fn wrap(s: &str, px: f32, max: f32) -> Vec<String> {
+pub(crate) fn wrap(s: &str, px: f32, max: f32) -> Vec<String> {
     let f = font(false);
     let mut lines = vec![];
     for para in s.split('\n') {
@@ -317,7 +317,11 @@ pub fn file_name(r: &Recipient) -> String {
 
 /// PDF A4 paysage, un diplôme par page (image JPEG pleine page)
 pub fn pdf(pages: &[RgbaImage], path: &Path) -> Result<(), String> {
-    let (pw, ph) = (841.89_f32, 595.28_f32);
+    pdf_sized(pages, path, 841.89, 595.28)
+}
+
+/// PDF d'images pleine page ; taille en points (A4 portrait : 595,28 × 841,89)
+pub fn pdf_sized(pages: &[RgbaImage], path: &Path, pw: f32, ph: f32) -> Result<(), String> {
     let mut objs: Vec<Vec<u8>> = vec![b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(), vec![]];
     let mut kids = vec![];
     for img in pages {

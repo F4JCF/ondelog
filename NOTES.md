@@ -1,3 +1,11 @@
+## OndeLog 0.32.0
+
+**Nouveautés**
+
+- **Fiche de préparation** (Opération › Fiche de préparation) : liste du matériel à cocher (personnalisable), carte du parc ou du sommet (OpenStreetMap gardée pour le terrain, carte simplifiée sans internet), références voisines, lever et coucher du soleil sur place, créneaux conseillés par bande, notes, et fiche A4 en PDF.
+- Mode terrain : le **nom et le QTH de la station contactée** s'affichent à côté du pays, en grand ; la recherche en cours ou son erreur aussi.
+- Mode d'emploi mis à jour (chapitres 4 et 9).
+
 ## OndeLog 0.31.0
 
 **Nouveautés**

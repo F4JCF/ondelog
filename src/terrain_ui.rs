@@ -234,20 +234,30 @@ impl super::App {
                         );
                     }
                 }
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if let Some(e) = dxcc::lookup(&f.q.call) {
                         super::draw_flag(ui, flags, e.flag, 26.0);
                         ui.label(RichText::new(crate::i18n::tr(&e.name)).size(24.0).strong());
                     }
+                    // nom et QTH de la station contactée (QRZ.com, HamQTH, QRZCQ) ; le nom remplit aussi le champ Nom
                     match lookup_res {
                         Some(Ok(i)) => {
-                            ui.label(RichText::new(i.full_name()).size(24.0));
-                            if !i.qth.is_empty() {
-                                ui.label(RichText::new(&i.qth).size(20.0).color(theme::MUTED()));
+                            let name = i.full_name();
+                            if !name.is_empty() {
+                                ui.label(RichText::new("·").size(24.0).color(theme::MUTED()));
+                                ui.label(RichText::new(name).size(28.0).strong().color(theme::ACCENT()));
+                            }
+                            let place = [i.qth.as_str(), i.grid.as_str()].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join("  ·  ");
+                            if !place.is_empty() {
+                                ui.label(RichText::new(place).size(20.0).color(theme::MUTED()));
                             }
                         }
-                        _ if pending => {
+                        Some(Err(e)) if !e.starts_with("aucun service") => {
+                            ui.label(RichText::new(crate::i18n::tr(format!("Recherche : {e}"))).size(16.0).color(theme::MUTED()));
+                        }
+                        _ if pending && f.q.call.trim().len() >= 3 => {
                             ui.spinner();
+                            ui.label(RichText::new(crate::i18n::tr("Recherche de l'indicatif…")).size(16.0).color(theme::MUTED()));
                         }
                         _ => {}
                     }

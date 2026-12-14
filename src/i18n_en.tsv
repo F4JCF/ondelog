@@ -1156,8 +1156,6 @@ Alerte batterie du poste	Rig battery alert
 Récepteur	Receiver
 GPS USB / série (NMEA)	USB / serial GPS (NMEA)
 gpsd (Linux)	gpsd (Linux)
-Relire la liste des ports	Reload the port list
-Vitesse	Speed
 Souris GPS USB (u-blox, BU-353…) : 4800 ou 9600 bauds en général. Sous Linux, le port est /dev/ttyACM0 ou /dev/ttyUSB0.	USB GPS mouse (u-blox, BU-353…): usually 4800 or 9600 baud. On Linux the port is /dev/ttyACM0 or /dev/ttyUSB0.
 Position	Position
 {} satellites	{} satellites
@@ -1191,7 +1189,6 @@ GPS : {}	GPS: {}
 📣 Auto-spot (POTA, SOTA, WWFF)	📣 Auto-spot (POTA, SOTA, WWFF)
 Annoncer mon activation automatiquement	Announce my activation automatically
 Au premier QSO de l'activation, puis à chaque changement de fréquence (plus de 1 kHz) ou de mode. Un spot = une petite requête, rien n'est envoyé entre deux QSO.	On the first QSO of the activation, then on every frequency (more than 1 kHz) or mode change. One spot = one small request; nothing is sent between QSOs.
-Commentaire	Comment
 ex. QRP 5 W, antenne verticale	e.g. QRP 5 W, vertical antenna
 Activation en cours	Current activation
 📣 Spotter maintenant	📣 Spot now
@@ -1200,7 +1197,6 @@ QRT (fin d'activation)	QRT (end of activation)
 Le programme {} n'a pas de réseau de spots pris en charge (POTA, SOTA, WWFF).	Program {} has no supported spotting network (POTA, SOTA, WWFF).
 Aucune activation en cours (menu Opération).	No current activation (Operation menu).
 Compte SOTA (pour SOTAwatch)	SOTA account (for SOTAwatch)
-Identifiant	Username
 POTA : aucun compte nécessaire. WWFF : envoyé au cluster Spotline avec votre indicatif.	POTA: no account needed. WWFF: sent to the Spotline cluster with your callsign.
 Derniers envois	Latest posts
 Aucun spot envoyé pendant cette session.	No spot sent this session.
@@ -1218,3 +1214,47 @@ cluster WWFF introuvable ({})	WWFF cluster not found ({})
 cluster WWFF introuvable	WWFF cluster not found
 cluster WWFF injoignable ({})	WWFF cluster unreachable ({})
 refusé par le cluster : {}	refused by the cluster: {}
+📋 Fiche de préparation (matériel, carte, créneaux)…	📋 Preparation sheet (gear, map, time slots)…
+📋 Fiche de préparation	📋 Preparation sheet
+Créez ou choisissez d'abord l'activation (menu Opération), puis rouvrez la fiche.	First create or choose the activation (Operation menu), then reopen the sheet.
+de	from
+à	to
+· {} QSO pour valider	· {} QSOs to validate
+Matériel	Gear
+Retirer de la liste	Remove from the list
+ajouter un objet…	add an item…
+{} / {} prêts	{} / {} ready
+Notes	Notes
+accès, parking, fréquences prévues…	access, parking, planned frequencies…
+Carte	Map
+🗺 Télécharger la carte détaillée (OpenStreetMap)	🗺 Download the detailed map (OpenStreetMap)
+© les contributeurs d'OpenStreetMap · gardée pour le terrain	© OpenStreetMap contributors · kept for the field
+Position inconnue : téléchargez la liste du programme (Opération › Données hors ligne) ou indiquez le locator de l'opération.	Unknown position: download the program list (Operation › Offline data) or enter the operation's locator.
+Carte OpenStreetMap indisponible ({}) : carte simplifiée.	OpenStreetMap map unavailable ({}): simplified map.
+Références voisines (2-fer possible) :	Nearby references (2-fer possible):
+Propagation et créneaux conseillés	Propagation and suggested time slots
+Soleil sur place : lever {} UTC, coucher {} UTC	Sun on site: sunrise {} UTC, sunset {} UTC
+Aujourd'hui : flux solaire {}, indice K {}, indice A {} (hamqsl.com, mis à jour {})	Today: solar flux {}, K index {}, A index {} (hamqsl.com, updated {})
+📄 Fiche A4 (PDF)…	📄 A4 sheet (PDF)…
+Fiche de préparation enregistrée	Preparation sheet saved
+peu probable (bandes fermées)	unlikely (bands closed)
+vers midi seulement ({} UTC), jours courts	around noon only ({} UTC), short days
+{} UTC (DX en fin de journée)	{} UTC (DX late in the day)
+toute la journée, CW et numérique ; meilleur {} et {} UTC	all day, CW and digital; best {} and {} UTC
+{} et {} UTC ; la journée pour les QSO proches (France)	{} and {} UTC; daytime for short-range QSOs
+à partir de {} UTC (soir et nuit)	from {} UTC (evening and night)
+Micro / manipulateur	Microphone / key
+Batterie du poste chargée	Rig battery charged
+Câble d'alimentation et fusible	Power cable and fuse
+Câble coaxial	Coax cable
+Mât, support, haubans, piquets	Mast, support, guys, stakes
+Boîte d'accord	Antenna tuner
+PC portable chargé	Laptop charged
+Câble CAT / USB	CAT / USB cable
+Souris GPS	GPS mouse
+Téléphone (partage de connexion) et batterie externe	Phone (hotspot) and power bank
+Casque	Headphones
+Carnet et crayon (secours)	Notebook and pencil (backup)
+Autorisation / règlement du site	Site permit / rules
+Eau, vêtements, lampe frontale	Water, clothing, head torch
+Trousse de secours	First-aid kit

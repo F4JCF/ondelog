@@ -14,6 +14,10 @@ impl App {
                 ui.close_menu();
                 self.new_operation(None);
             }
+            if ui.button(crate::i18n::tr("📋 Fiche de préparation (matériel, carte, créneaux)…")).clicked() {
+                ui.close_menu();
+                self.prep.open = true;
+            }
             if ui.button(crate::i18n::tr("📣 Auto-spot (POTA, SOTA, WWFF)…")).clicked() {
                 ui.close_menu();
                 self.autospot.open = true;
