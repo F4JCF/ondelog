@@ -1285,3 +1285,32 @@ Tableau enregistré : {}	Table saved: {}
 État des USA (MA, CA…) ou département français (06, 2A, 974…) : suivi WAS et DDFM	US state (MA, CA…) or French department (06, 2A, 974…): WAS and DDFM tracking
 IOTA	IOTA
 Tous ces QSO ont déjà nom, QTH, locator et État / département	All these QSOs already have name, QTH, locator and state / department
+Nouvelle entité DXCC	New DXCC entity
+Nouvelle bande pour cette entité	New band for this entity
+Entité à confirmer sur cette bande	Entity to confirm on this band
+Nouvelle île IOTA	New IOTA island
+NOUVEAU	NEW
+BANDE	BAND
+QSL	QSL
+Accorder	Tune
+📢 Alerte DX	📢 DX alert
+📢 Alertes DX	📢 DX alerts
+{} — {}	{} — {}
+Toutes les alertes…	All alerts…
+Alerter quand un spot annonce ce qui me manque	Alert me when a spot announces something I still need
+nouvelle entité DXCC	new DXCC entity
+entité nouvelle sur la bande	entity new on that band
+entité contactée mais jamais confirmée	entity worked but never confirmed
+nouvelle île IOTA	new IOTA island
+Confirmation : QSL papier et LoTW	Confirmation: paper QSL and LoTW
+et eQSL	and eQSL
+Bandes surveillées :	Watched bands:
+toutes	all
+● DX cluster : {}	● DX cluster: {}
+Le DX cluster n'est pas connecté : les alertes viennent surtout de lui.	The DX cluster is not connected: most alerts come from it.
+se connecter au démarrage	connect at startup
+Les spots POTA, WWFF et SOTA comptent aussi, quand la fenêtre des spots est ouverte. Le contacté et le confirmé viennent du suivi des diplômes (Station › Suivi des diplômes).	POTA, WWFF and SOTA spots count too, while the spots window is open. Worked and confirmed come from award tracking (Station › Award tracking).
+Alertes de la session ({})	Alerts this session ({})
+Aucune alerte pour l'instant.	No alerts yet.
+📢 Alertes…	📢 Alerts…
+📢 Alertes DX (entité ou île qui manque)…	📢 DX alerts (missing entity or island)…

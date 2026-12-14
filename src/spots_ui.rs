@@ -94,19 +94,10 @@ impl App {
                                 self.spots.disconnect();
                             }
                         } else if ui.add(theme::primary("Connecter")).clicked() {
-                            let call = self
-                                .active_profile()
-                                .map(|p| p.station_callsign.clone())
-                                .unwrap_or_default();
-                            if call.trim().is_empty() {
-                                self.toast("Renseignez votre indicatif dans le profil de station");
-                            } else {
-                                self.spots.connect(
-                                    &s.dx_cluster,
-                                    call.split('/').next().unwrap_or(&call),
-                                    ctx.clone(),
-                                );
-                            }
+                            self.cluster_connect(ctx);
+                        }
+                        if ui.button(crate::i18n::tr("📢 Alertes…")).clicked() {
+                            self.dxal.win = true;
                         }
                         if self.spots.cluster_running() {
                             let r = ui.add(
@@ -155,6 +146,10 @@ impl App {
                     })
                     .filter(|s| mode_ok(&s.mode))
                     .collect();
+                // entités et îles qui manquent (mêmes règles que les alertes DX)
+                let rules = self.dx_rules();
+                let badges: Vec<Option<crate::dxalert::Why>> =
+                    rows.iter().map(|s| self.dxal.badge(s, &self.qsos, &rules)).collect();
                 ui.label(
                     RichText::new(crate::i18n::tr(format!(
                         "{msg}  ·  {} affichés  ·  clic : accorder le poste et préparer la saisie",
@@ -246,6 +241,7 @@ impl App {
                     .body(|body| {
                         body.rows(22.0, rows.len(), |mut row| {
                             let s = &rows[row.index()];
+                            let badge = badges[row.index()];
                             let here = cur_hz
                                 .map(|f| (f as i64 - s.hz as i64).abs() < 1500)
                                 .unwrap_or(false);
@@ -265,6 +261,10 @@ impl App {
                                     theme::AMBER()
                                 };
                                 let r = ui.label(RichText::new(crate::i18n::tr(&s.call)).strong().color(col));
+                                if let Some(w) = badge {
+                                    ui.label(RichText::new(crate::i18n::tr(w.badge())).small().strong().color(w.color()))
+                                        .on_hover_text(crate::i18n::tr(w.label()));
+                                }
                                 if worked_band.contains(&s.call) {
                                     ui.label(RichText::new("✓").color(theme::GREEN()));
                                     r.on_hover_text(crate::i18n::tr("Déjà contacté sur cette bande"));

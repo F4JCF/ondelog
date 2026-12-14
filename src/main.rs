@@ -7,6 +7,8 @@ mod bandplan;
 mod award;
 mod awards;
 mod awards_ui;
+mod dxalert;
+mod dxalert_ui;
 mod bands;
 mod carte;
 mod carte_ui;
@@ -384,6 +386,7 @@ struct App {
     stats_win: bool,
     stats: stats_ui::StatsUi,
     awards: awards_ui::AwardsUi,
+    dxal: dxalert::DxAlerts,
     qslnet: qslnet::Job,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -532,6 +535,7 @@ impl App {
             stats_win: false,
             stats: Default::default(),
             awards: Default::default(),
+            dxal: Default::default(),
             qslnet: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
@@ -1187,6 +1191,10 @@ impl App {
                         ui.close_menu();
                         self.spots_win = true;
                     }
+                    if ui.button(crate::i18n::tr("📢 Alertes DX (entité ou île qui manque)…")).clicked() {
+                        ui.close_menu();
+                        self.dxal.win = true;
+                    }
                     if ui.button(crate::i18n::tr("📻 CW au clavier et décodeur…")).clicked() {
                         ui.close_menu();
                         self.cw_win = true;
@@ -1794,7 +1802,7 @@ impl App {
                         enter(r, ui);
                         ui.label(crate::i18n::tr("IOTA"));
                         let mut io = ex(&f.q, "IOTA").to_string();
-                        let r = ui.add(egui::TextEdit::singleline(&mut io).hint_text("EU-005").desired_width(70.0));
+                        let r = ui.add(egui::TextEdit::singleline(&mut io).desired_width(70.0));
                         if r.changed() {
                             set_ex(&mut f.q, "IOTA", &io.trim().to_uppercase());
                         }
@@ -3686,6 +3694,8 @@ impl eframe::App for App {
             self.prop_windows(ctx);
             self.windows(ctx);
             self.spots_window(ctx);
+            self.dxalert_tick(ctx);
+            self.dxalert_windows(ctx);
             self.wsjtx_poll();
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));
             return;
@@ -3710,6 +3720,8 @@ impl eframe::App for App {
         self.windows(ctx);
         self.ops_windows(ctx);
         self.spots_window(ctx);
+        self.dxalert_tick(ctx);
+        self.dxalert_windows(ctx);
         self.cw_window(ctx);
         self.mem_window(ctx);
         self.dig_window(ctx);

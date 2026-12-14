@@ -1,3 +1,12 @@
+## OndeLog 0.34.0
+
+**Nouveautés**
+
+- **Alertes DX** (Trafic › Alertes DX) : une fenêtre s'ouvre quand un spot annonce une **entité DXCC jamais contactée**, une entité **nouvelle sur la bande**, une **île IOTA** qui manque, ou (au choix) une entité jamais confirmée. Bouton « Accorder » pour aller sur le spot.
+- Bandes surveillées au choix, connexion automatique au DX cluster au démarrage, historique des alertes de la séance.
+- Liste des spots : badges NOUVEAU, BANDE, IOTA à côté de l'indicatif.
+- Mode d'emploi mis à jour (chapitre 12).
+
 ## OndeLog 0.33.0
 
 **Nouveautés**

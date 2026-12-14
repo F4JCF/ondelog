@@ -334,8 +334,22 @@
   <li><b>Signaler une station</b> (cluster connecté) : indicatif (repris de la saisie), fréquence du poste et commentaire, puis <b>Envoyer le spot</b>. OndeLog envoie <code>DX 14250.0 ZL1AA 59 CQ</code> au cluster.</li>
   <li><b>Filtres</b> : <i>Bande en cours seulement</i>, et mode (CW, phonie, numérique).</li>
   <li><b>Couleurs</b> : indicatif en orange s'il n'a jamais été contacté, coche verte ✓ s'il a déjà été contacté sur cette bande. La ligne proche de votre fréquence est surlignée.</li>
+  <li><b>Badges</b> à côté de l'indicatif : <span style="color:#d33">NOUVEAU</span> entité DXCC jamais contactée, <span style="color:#d90">BANDE</span> entité jamais contactée sur cette bande, <span style="color:#2a2">IOTA</span> île jamais contactée, QSL entité à confirmer (si vous l'avez demandé). Ce sont les mêmes règles que les alertes DX ci-dessous.</li>
   <li><b>Clic sur un spot</b> : le poste se place sur la fréquence et le mode du spot, et la saisie est préparée (indicatif, fréquence, bande, mode, RST). Pour un activateur, la ligne <b>Activation</b> est remplie avec son programme et sa référence.</li>
 </ul>
+<h3 id="alertes-dx">Alertes DX</h3>
+<figure class="small"><img src="img/alerte_dx.jpg" alt=""><figcaption>Une alerte DX : deux nouvelles entités et deux nouvelles bandes</figcaption></figure>
+<p>Quand un spot annonce une entité ou une île qui vous manque, une fenêtre <b>Alerte DX</b> s'ouvre en bas à droite, même si la fenêtre des spots est fermée. <b>Accorder</b> place le poste sur le spot et prépare la saisie, comme un clic dans la liste des spots.</p>
+<p><i>Trafic › Alertes DX</i> (ou le bouton <b>Alertes…</b> de l'onglet DX cluster) règle ce qui déclenche une alerte :</p>
+<ul>
+  <li><b>nouvelle entité DXCC</b> : jamais contactée, sur aucune bande ;</li>
+  <li><b>entité nouvelle sur la bande</b> : déjà contactée, mais pas sur la bande du spot (pour le DXCC 5 bandes ou le Challenge) ;</li>
+  <li><b>entité contactée mais jamais confirmée</b> : désactivé au départ ; utile pour retrouver une station dont la QSL manque ;</li>
+  <li><b>nouvelle île IOTA</b> : la référence (EU-005, OC-001…) est lue dans le commentaire du spot ;</li>
+  <li><b>Bandes surveillées</b> : toutes, ou seulement celles où vous avez une antenne ;</li>
+  <li><b>se connecter au démarrage</b> : OndeLog se connecte tout seul au DX cluster choisi dans la fenêtre des spots.</li>
+</ul>
+<p>Le contacté et le confirmé viennent du <a href="#suivi">suivi des diplômes</a> (QSL papier et LoTW, plus eQSL si vous cochez la case). Une même station n'est signalée qu'une fois par bande et par séance, et les vieux spots (plus de 15 minutes) relus à la connexion ne déclenchent pas d'alerte. Les alertes de la séance restent listées dans la fenêtre <i>Alertes DX</i>.</p>
 
 <h2 id="cw" class="pb">13. CW au clavier et décodeur</h2>
 <figure class="small"><img src="img/cw.jpg" alt=""><figcaption>Trafic › CW au clavier et décodeur</figcaption></figure>
