@@ -263,12 +263,6 @@ impl Renderer {
         for (x, y) in [(m2, m2), (wf - m2, m2), (m2, hf - m2), (wf - m2, hf - m2)] {
             diamond(&mut img, x, y, hf * 0.018, ac);
         }
-        // logo
-        if let Some(logo) = self.image(&t.logo) {
-            let lw = (wf * 0.12) as u32;
-            let l = logo.resize(lw, (hf * 0.2) as u32, image::imageops::FilterType::Triangle).to_rgba8();
-            image::imageops::overlay(&mut img, &l, (m2 + hf * 0.04) as i64, (m2 + hf * 0.04) as i64);
-        }
         let cx = wf / 2.0;
         let (sub, body) = match r.kind {
             Kind::Chaser => (&t.sub_chaser, &t.body_chaser),
@@ -305,6 +299,13 @@ impl Renderer {
         let rx = wf - m2 - hf * 0.07;
         let sw = text_width(&f, small * 1.2, &sig).max(wf * 0.16);
         rect(&mut img, rx - sw, hf * 0.835, rx, hf * 0.835 + (hf * 0.002).max(1.0), tx);
+        // logo en bas à droite, posé au-dessus du trait de signature
+        if let Some(logo) = self.image(&t.logo) {
+            let l = logo.resize((wf * 0.12) as u32, (hf * 0.15) as u32, image::imageops::FilterType::Triangle).to_rgba8();
+            let x = rx - sw / 2.0 - l.width() as f32 / 2.0;
+            let y = hf * 0.82 - l.height() as f32;
+            image::imageops::overlay(&mut img, &l, x as i64, y as i64);
+        }
         let w2 = text_width(&f, small * 1.2, &sig);
         draw_line(&mut img, &f, small * 1.2, rx - sw / 2.0 - w2 / 2.0, hf * 0.85, &sig, fr, true);
         img
@@ -379,7 +380,7 @@ mod tests {
 
     #[test]
     fn diplome() {
-        let t = Template::default();
+        let t = Template { logo: concat!(env!("CARGO_MANIFEST_DIR"), "/assets/icon.png").into(), ..Template::default() };
         assert_eq!(t.level(0), "");
         assert_eq!(t.level(4), "Bronze");
         assert_eq!(t.level(12), "Or");

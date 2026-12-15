@@ -1,3 +1,10 @@
+## OndeLog 0.38.1
+
+**Diplômes**
+
+- Le logo du diplôme est maintenant en bas à droite, juste au-dessus de la signature (aperçu, PDF et PNG).
+- Mode d'emploi mis à jour (chapitre 24).
+
 ## OndeLog 0.38.0
 
 **Nouveau : les QSO de VarAC arrivent tout seuls dans le carnet**
