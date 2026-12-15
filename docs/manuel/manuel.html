@@ -67,7 +67,7 @@
   <li><a href="#rtty">RTTY, PSK31 et VARA</a></li>
   <li><a href="#sstv">SSTV (images)</a></li>
   <li><a href="#carte">Carte des QSO et ligne grise</a></li>
-  <li><a href="#wsjtx">Lien avec WSJT-X</a></li>
+  <li><a href="#wsjtx">Lien avec WSJT-X et VarAC</a></li>
   <li><a href="#qsl">Gestion des QSL</a></li>
   <li><a href="#cartes">Cartes QSL personnalisées</a></li>
   <li><a href="#statistiques">Statistiques, classements et diplômes</a></li>
@@ -470,6 +470,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 </ul>
 <h3 id="vara">Liaisons VARA</h3>
 <figure><img src="img/vara.png" alt=""><figcaption>Trafic › VARA (liaison clavier)</figcaption></figure>
+<p>Si vous utilisez plutôt <b>VarAC</b>, voyez le chapitre 21 pour que ses QSO arrivent dans le carnet.</p>
 <p><b>VARA</b> est un modem très robuste écrit par EA5HVK. C'est un <b>programme à part</b>, à télécharger et installer vous-même (Windows ; sous Linux, avec Wine). Sa version gratuite fonctionne mais est limitée en vitesse. OndeLog ne contient pas le modem : il le <b>pilote par le réseau</b>, commande le PTT, affiche le texte échangé et note les QSO au carnet. C'est une liaison connectée entre deux stations, comme avec VarAC : chaque bloc de texte est acquitté et répété si besoin.</p>
 <ol>
   <li>Lancez <b>VARA HF</b> (ou VARA FM, VARA SAT). Dans VARA, choisissez la carte son du poste (<i>SoundCard</i>). Pour le PTT (<i>PTT</i>), laissez <b>None</b> ou <b>VOX</b> : OndeLog s'en charge par le CAT. Le poste est en USB données, comme pour le FT8.</li>
@@ -526,16 +527,37 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>Molette, glisser et double-clic comme sur la carte ordinaire. Fermer la fenêtre ne touche pas au reste d'OndeLog.</li>
 </ul>
 
-<h2 id="wsjtx">21. Lien avec WSJT-X</h2>
-<figure><img src="img/wsjtx.jpg" alt=""><figcaption>Paramètres › WSJT-X</figcaption></figure>
+<h2 id="wsjtx">21. Lien avec WSJT-X et VarAC</h2>
+<figure><img src="img/wsjtx.jpg" alt=""><figcaption>Paramètres › WSJT-X, VarAC</figcaption></figure>
 <p>Si vous faites le FT8 avec <b>WSJT-X</b> (ou JTDX, MSHV, JS8Call), chaque QSO que vous y notez arrive tout seul dans le carnet d'OndeLog. Il est complété par le profil de station et l'opération en cours, comme un QSO saisi à la main.</p>
 <ul>
-  <li>Dans OndeLog : <i>Paramètres › WSJT-X</i>, cochez <b>Recevoir les QSO notés dans WSJT-X</b>. L'adresse 127.0.0.1 et le port 2237 conviennent quand tout tourne sur le même PC.</li>
+  <li>Dans OndeLog : <i>Paramètres › WSJT-X, VarAC</i>, cochez <b>Recevoir les QSO notés dans WSJT-X</b>. L'adresse 127.0.0.1 et le port 2237 conviennent quand tout tourne sur le même PC.</li>
   <li>Dans WSJT-X : <i>File › Settings</i> (Fichier › Paramètres), onglet <b>Reporting</b>, rubrique <b>UDP Server</b> : la même adresse et le même port (ce sont les réglages d'origine de WSJT-X).</li>
   <li>La barre d'état en bas montre la fréquence, le mode et le correspondant de WSJT-X (en rouge pendant l'émission). Un message confirme chaque QSO ajouté.</li>
   <li>Si <b>JTAlert</b> ou <b>GridTracker</b> écoutent déjà le port 2237, mettez une adresse de <b>multidiffusion</b>, par exemple 224.0.0.1, dans WSJT-X et dans OndeLog : tous les programmes reçoivent alors les messages.</li>
   <li>Un QSO déjà présent au carnet (même indicatif, bande, mode et minute) n'est jamais ajouté deux fois.</li>
 </ul>
+<h3 id="varac">QSO notés dans VarAC</h3>
+<figure><img src="img/varac.png" alt=""><figcaption>Paramètres › WSJT-X, VarAC : réception des QSO de VarAC</figcaption></figure>
+<p><b>VarAC</b> (logiciel de conversation en VARA) sait envoyer chaque QSO qu'il note à un carnet. OndeLog les reçoit sur le port <b>2333</b>, en UDP et en TCP, et comprend les formats que VarAC propose : ADIF (choix « Log4OM »), N1MM, DXKeeper et WSJT-X (choix « HRD »). La même réception sert pour d'autres logiciels qui envoient de l'ADIF par le réseau (JS8Call, Fldigi, JTAlert…).</p>
+<p><b>1. Dans OndeLog</b> : <i>Paramètres › WSJT-X, VarAC</i>, rubrique <b>Réception des QSO de VarAC et d'autres logiciels</b> : la case <b>Recevoir les QSO envoyés par VarAC…</b> est cochée d'origine, port 2333. Cochez <b>Accepter aussi les QSO venant d'un autre PC</b> seulement si VarAC tourne sur un autre PC. L'état doit indiquer « à l'écoute sur le port 2333 ».</p>
+<p><b>2. Dans VarAC</b> : menu <b>Settings</b>, rubrique <b>Logging</b> :</p>
+<ul>
+  <li><b>Send log to (primary)</b> : <b>Log4OM</b> (envoi ADIF en UDP).</li>
+  <li><b>IP</b> : <code>127.0.0.1</code> (ou l'adresse du PC qui fait tourner OndeLog) ; <b>Port</b> : <code>2333</code>. VarAC propose d'autres valeurs pour Log4OM : remplacez-les.</li>
+  <li><b>Submode</b> : <b>VARA HF</b> (le mode ADIF est toujours DYNAMIC) ; OndeLog note le QSO en « VARA HF ».</li>
+  <li>Cochez la notation automatique (<b>Auto log</b>) si vous voulez que chaque QSO parte sans cliquer sur <b>LOG</b>.</li>
+  <li>Enregistrez, puis faites un essai : à la fin du QSO, le message « VarAC : QSO avec … noté » s'affiche en bas d'OndeLog et la ligne <b>Dernier QSO reçu</b> des paramètres se met à jour.</li>
+  <li>Si rien n'arrive, essayez dans VarAC <b>N1MM (UDP)</b> ou <b>DXKeeper (TCP)</b>, toujours avec l'IP 127.0.0.1 et le port 2333 : OndeLog les comprend aussi.</li>
+</ul>
+<p><b>3. Le poste, VARA et le CAT</b> : un port COM ne peut servir qu'à un seul programme. OndeLog garde le CAT du poste (sur le FT-991A, le port « Enhanced »).</p>
+<ul>
+  <li>Dans VarAC, laissez la commande du poste (<i>Rig control</i>) <b>désactivée</b>. VarAC ne connaît alors pas la fréquence : OndeLog la complète avec celle qu'il lit sur le poste.</li>
+  <li>Le PTT est fait par <b>VARA</b> (lancé par VarAC) : dans VARA, menu <i>Settings › PTT</i>, choisissez le <b>second port COM du poste</b> (sur le FT-991A, le port « Standard ») et la broche <b>RTS</b>. Sur le FT-991A, réglez le menu <b>071 DATA PTT SELECT</b> sur <b>RTS</b>. Autre solution : le VOX du poste.</li>
+  <li>La fenêtre <b>Trafic › VARA</b> d'OndeLog et VarAC ne peuvent pas être reliées à VARA en même temps : fermez la fenêtre VARA d'OndeLog quand vous utilisez VarAC.</li>
+  <li>Le poste en <b>USB données</b> (DATA-U), comme pour le FT8. Les QSO de VarAC reçoivent le profil de station et l'opération en cours d'OndeLog, comme ceux de WSJT-X.</li>
+</ul>
+<p>Les anciens QSO de VarAC se récupèrent par <i>Fichier › Importer un fichier ADIF</i> : le fichier <code>VarAC_qso_log.adi</code> est dans le dossier d'installation de VarAC. Les doublons sont écartés.</p>
 
 <h2 id="qsl">22. Gestion des QSL</h2>
 <p>Le menu <b>QSL</b> agit sur la sélection, ou sur la vue filtrée si rien n'est sélectionné :</p>

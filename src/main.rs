@@ -23,6 +23,7 @@ mod dxcc;
 mod dig;
 mod dig_ui;
 mod ft8;
+mod logrx;
 mod lookup;
 mod mem;
 mod mem_ui;
@@ -376,6 +377,7 @@ struct App {
     sstv: sstv_ui::SstvUi,
     carte: carte_ui::Carte,
     wsjtx: Arc<Mutex<wsjtx::State>>,
+    logrx: Arc<Mutex<logrx::State>>,
     voice: voice_ui::VoiceUi,
     rotor: rotor::RotorLink,
     rotor_ui: rotor_ui::RotorUi,
@@ -468,6 +470,7 @@ impl App {
         let lookup = lookup::Lookup::start(shared.clone());
         let spots = spots::Spots::start(shared.clone());
         let wsjtx = wsjtx::start(shared.clone());
+        let logrx = logrx::start(shared.clone());
         let rotor = rotor::start(shared.clone());
         let remote_srv = remote::start(shared.clone());
         let mut app = App {
@@ -533,6 +536,7 @@ impl App {
             sstv: Default::default(),
             carte: Default::default(),
             wsjtx,
+            logrx,
             voice: Default::default(),
             rotor,
             rotor_ui: Default::default(),
@@ -1006,6 +1010,17 @@ impl App {
         };
         for q in list {
             self.log_external(q, &prog);
+        }
+        let list = std::mem::take(&mut self.logrx.lock().unwrap().logged);
+        for (mut q, src) in list {
+            // logiciel sans commande du poste (VarAC sans CAT) : fréquence lue par OndeLog
+            if q.freq <= 0.0 {
+                if let Some(f) = self.shared.status.lock().unwrap().rig.as_ref().map(|r| r.freq) {
+                    q.freq = f;
+                    q.band = bands::band_for(f).unwrap_or("").to_string();
+                }
+            }
+            self.log_external(q, &src);
         }
     }
 
@@ -2955,7 +2970,7 @@ impl App {
             let mut keep = true;
             egui::Window::new(crate::i18n::tr("Paramètres")).collapsible(false).resizable(false).fixed_size([600.0, 470.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    for (i, t) in ["Général", "Synchro", "Nextcloud", "Poste (CAT)", "Recherche", "Waterfall", "WSJT-X", "QSL en ligne"].iter().enumerate() {
+                    for (i, t) in ["Général", "Synchro", "Nextcloud", "Poste (CAT)", "Recherche", "Waterfall", "WSJT-X, VarAC", "QSL en ligne"].iter().enumerate() {
                         if ui.selectable_label(self.settings_tab == i as u8, RichText::new(crate::i18n::tr(*t)).strong()).clicked() {
                             self.settings_tab = i as u8;
                         }
@@ -3272,6 +3287,27 @@ impl App {
                         }
                         ui.add_space(6.0);
                         ui.label(RichText::new(crate::i18n::tr("Dans WSJT-X : Fichier › Paramètres, onglet « Reporting » (Rapports), rubrique « UDP Server » : indiquez la même adresse et le même port (127.0.0.1 et 2237 par défaut). Si JTAlert ou GridTracker utilisent déjà ce port, mettez une adresse de multidiffusion, par exemple 224.0.0.1, dans WSJT-X et ici : chaque programme reçoit alors les messages. Un QSO déjà présent au carnet n'est pas ajouté une seconde fois.")).color(theme::MUTED()));
+                        ui.add_space(14.0);
+                        theme::section(ui, "Réception des QSO de VarAC et d'autres logiciels");
+                        ui.checkbox(&mut s.logrx_on, crate::i18n::tr("Recevoir les QSO envoyés par VarAC, JS8Call, Fldigi… (ADIF, N1MM ou DXKeeper)"));
+                        egui::Grid::new("g6b").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+                            ui.label(crate::i18n::tr("Port (UDP et TCP)"));
+                            ui.add(egui::DragValue::new(&mut s.logrx_port).range(1024..=65535));
+                            ui.end_row();
+                        });
+                        ui.checkbox(&mut s.logrx_lan, crate::i18n::tr("Accepter aussi les QSO venant d'un autre PC du réseau local"));
+                        let (m, last) = {
+                            let g = self.logrx.lock().unwrap();
+                            (g.msg.clone(), g.last.clone())
+                        };
+                        if !m.is_empty() {
+                            ui.label(RichText::new(crate::i18n::tr(format!("État : {m}"))).color(theme::CYAN()));
+                        }
+                        if let Some((src, call, at)) = last {
+                            ui.label(RichText::new(crate::i18n::tr(format!("Dernier QSO reçu : {call} ({src}, {at})"))).color(theme::GREEN()));
+                        }
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(crate::i18n::tr("Dans VarAC : Settings › Logging, « Send log to » = Log4OM (UDP), IP 127.0.0.1, port 2333 (le même qu'ici), Mode DYNAMIC et Submode VARA HF. Le mode d'emploi (chapitre 21) détaille les réglages.")).color(theme::MUTED()));
                     }
                     7 => qslnet::settings_tab(ui, &mut s),
                     _ => {

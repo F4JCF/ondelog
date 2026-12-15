@@ -125,6 +125,10 @@ pub struct Settings {
     pub wsjtx_on: bool,
     pub wsjtx_addr: String,
     pub wsjtx_port: u16,
+    /// Réception des QSO d'autres logiciels (VarAC…) : activée, port UDP+TCP, depuis le réseau local
+    pub logrx_on: bool,
+    pub logrx_port: u16,
+    pub logrx_lan: bool,
     /// messages vocaux : noms des 6 cases, micro du PC, niveau d'émission, appel auto
     pub voice_names: Vec<String>,
     pub voice_mic: String,
@@ -295,6 +299,9 @@ impl Default for Settings {
             wsjtx_on: false,
             wsjtx_addr: "127.0.0.1".into(),
             wsjtx_port: 2237,
+            logrx_on: true,
+            logrx_port: 2333,
+            logrx_lan: false,
             voice_names: vec![],
             voice_mic: String::new(),
             voice_level: 0.5,

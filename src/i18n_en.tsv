@@ -1407,3 +1407,11 @@ VARA HF	VARA HF
 VARA FM 1200	VARA FM 1200
 VARA FM 9600	VARA FM 9600
 VARA SATELLITE	VARA SATELLITE
+WSJT-X, VarAC	WSJT-X, VarAC
+Réception des QSO de VarAC et d'autres logiciels	Receiving QSOs from VarAC and other programs
+Recevoir les QSO envoyés par VarAC, JS8Call, Fldigi… (ADIF, N1MM ou DXKeeper)	Receive QSOs sent by VarAC, JS8Call, Fldigi… (ADIF, N1MM or DXKeeper)
+Port (UDP et TCP)	Port (UDP and TCP)
+Accepter aussi les QSO venant d'un autre PC du réseau local	Also accept QSOs from another PC on the local network
+Dernier QSO reçu : {} ({}, {})	Last QSO received: {} ({}, {})
+à l'écoute sur le port {} (UDP et TCP)	listening on port {} (UDP and TCP)
+Dans VarAC : Settings › Logging, « Send log to » = Log4OM (UDP), IP 127.0.0.1, port 2333 (le même qu'ici), Mode DYNAMIC et Submode VARA HF. Le mode d'emploi (chapitre 21) détaille les réglages.	In VarAC: Settings › Logging, “Send log to” = Log4OM (UDP), IP 127.0.0.1, port 2333 (same as here), Mode DYNAMIC and Submode VARA HF. The user manual (chapter 21) details the settings.

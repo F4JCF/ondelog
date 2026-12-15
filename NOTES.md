@@ -1,3 +1,13 @@
+## OndeLog 0.38.0
+
+**Nouveau : les QSO de VarAC arrivent tout seuls dans le carnet**
+
+- OndeLog écoute sur le port **2333** (UDP et TCP) les QSO envoyés par **VarAC** et d'autres logiciels : ADIF (choix « Log4OM » de VarAC), N1MM, DXKeeper et WSJT-X (choix « HRD »). Réglage dans *Paramètres › WSJT-X, VarAC*, activé d'origine.
+- Dans VarAC : *Settings › Logging*, « Send log to (primary) » = **Log4OM**, IP **127.0.0.1**, port **2333**, Submode **VARA HF**.
+- Si VarAC ne commande pas le poste, OndeLog complète la fréquence et la bande avec celles qu'il lit par le CAT.
+- Les QSO reçus prennent le profil de station et l'opération en cours, sans doublon.
+- Mode d'emploi : réglages pas à pas de VarAC, de VARA (PTT par le port « Standard » du FT-991A, menu 071 sur RTS) et d'OndeLog au chapitre 21.
+
 ## OndeLog 0.37.0
 
 **Nouveau : liaisons VARA** (menu Trafic › VARA)
