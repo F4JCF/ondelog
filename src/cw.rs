@@ -168,7 +168,7 @@ pub fn for_cat(text: &str, d: CwDialect) -> String {
     tokens(text)
         .iter()
         .map(|t| match (d, t.as_str()) {
-            (CwDialect::Icom, p) if p.starts_with('<') => format!("^{}", &p[1..3]),
+            (CwDialect::Icom, p) if p.starts_with('<') => format!("^{}", p.get(1..3).unwrap_or("")),
             (CwDialect::Elecraft, "<KN>") => "(".into(),
             (CwDialect::Elecraft, "<AR>") => "+".into(),
             (CwDialect::Elecraft, "<BT>") => "=".into(),
@@ -177,7 +177,7 @@ pub fn for_cat(text: &str, d: CwDialect) -> String {
             (_, "<AR>") => "+".into(),
             (_, "<BT>") => "=".into(),
             (_, "<KN>") => "(".into(),
-            (_, p) if p.starts_with('<') => p[1..3].to_string(),
+            (_, p) if p.starts_with('<') => p.get(1..3).unwrap_or("").to_string(),
             (_, p) => p.to_string(),
         })
         .collect()

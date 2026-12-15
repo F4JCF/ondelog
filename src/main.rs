@@ -130,6 +130,11 @@ fn set_ex(q: &mut Qso, k: &str, v: &str) {
         q.extra.insert(k.to_string(), v.to_string());
     }
 }
+/// Date et heure sans les secondes (« AAAA-MM-JJ HH:MM »), sans jamais couper au milieu d'un caractère
+pub(crate) fn st16(s: &str) -> &str {
+    s.get(..16).unwrap_or(s)
+}
+
 fn today() -> String {
     chrono::Utc::now().format("%Y%m%d").to_string()
 }
@@ -400,6 +405,8 @@ struct App {
     prep: prep::PrepUi,
     confirm_delete: bool,
     dupe_cache: (String, Vec<usize>),
+    /// cause du plantage précédent, montrée au démarrage
+    crash: Option<String>,
     /// photo de la station (indicatif, image)
     photo_tex: Option<(String, egui::TextureHandle)>,
     /// référence d'activation remplie d'après les spots : (indicatif, programme, référence, heure du spot)
@@ -551,6 +558,10 @@ impl App {
             prep: Default::default(),
             confirm_delete: false,
             dupe_cache: (String::from("\u{0}"), vec![]),
+            crash: std::fs::read_to_string(crash_file()).ok().map(|t| {
+                let _ = std::fs::rename(crash_file(), settings::data_dir().join("plantage-precedent.txt"));
+                t
+            }),
             photo_tex: None,
             p2p_auto: Default::default(),
             spot_req: None,
@@ -926,7 +937,7 @@ impl App {
                     "{} {} : {}",
                     if editing { "Modifié" } else { "Enregistré" },
                     q.call,
-                    &q.start[..16]
+                    st16(&q.start)
                 ));
                 self.form.next();
                 if !editing {
@@ -1924,7 +1935,7 @@ impl App {
                         ui.label(crate::i18n::tr(format!("Déjà contacté {} fois :", list.len())));
                         for &i in list.iter().take(12) {
                             let q = &self.qsos[i];
-                            ui.label(RichText::new(crate::i18n::tr(format!("{}  {:>5} {:<5} {}", &q.start[..16], q.band, q.mode, q.name))).monospace().small());
+                            ui.label(RichText::new(crate::i18n::tr(format!("{}  {:>5} {:<5} {}", st16(&q.start), q.band, q.mode, q.name))).monospace().small());
                         }
                         if let Some(&i) = list.first() {
                             let q = &self.qsos[i];
@@ -2042,7 +2053,7 @@ impl App {
                         let q = &qsos[view[vi]];
                         row.set_selected(selected.contains(&q.uuid));
                         row.col(|ui| {
-                            ui.label(RichText::new(crate::i18n::tr(&q.start[..16])).monospace());
+                            ui.label(RichText::new(crate::i18n::tr(st16(&q.start))).monospace());
                         });
                         row.col(|ui| {
                             ui.label(RichText::new(crate::i18n::tr(&q.call)).strong());
@@ -3329,7 +3340,7 @@ fn import_text(
         .map(|q| {
             (
                 q.call.clone(),
-                q.start[..16.min(q.start.len())].to_string(),
+                st16(&q.start).to_string(),
                 q.band.clone(),
                 q.mode.clone(),
             )
@@ -3344,7 +3355,7 @@ fn import_text(
         };
         let k = (
             q.call.clone(),
-            q.start[..16].to_string(),
+            st16(&q.start).to_string(),
             q.band.clone(),
             q.mode.clone(),
         );
@@ -3697,6 +3708,7 @@ impl eframe::App for App {
             self.set_terrain(ctx, !cfg.terrain);
             return;
         }
+        self.crash_window(ctx);
         self.battery_check(ctx);
         self.gps_tick();
         self.gps_window(ctx);
@@ -3774,7 +3786,53 @@ mod ui_tests {
     }
 }
 
+impl App {
+    /// Après un plantage : sa cause, à copier et à envoyer
+    fn crash_window(&mut self, ctx: &egui::Context) {
+        let Some(t) = self.crash.clone() else { return };
+        let mut open = true;
+        let mut close = false;
+        egui::Window::new(crate::i18n::tr("⚠ OndeLog s'est fermé brusquement"))
+            .open(&mut open)
+            .default_size([640.0, 360.0])
+            .show(ctx, |ui| {
+                ui.label(crate::i18n::tr("La dernière fois, OndeLog s'est arrêté à cause d'une erreur. Votre carnet n'est pas touché. Copiez ce rapport et envoyez-le pour que l'erreur soit corrigée."));
+                ui.horizontal(|ui| {
+                    if ui.button(crate::i18n::tr("📋 Copier le rapport")).clicked() {
+                        ui.ctx().copy_text(t.clone());
+                    }
+                    if ui.button(crate::i18n::tr("Fermer")).clicked() {
+                        close = true;
+                    }
+                });
+                egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                    ui.label(RichText::new(t.lines().take(40).collect::<Vec<_>>().join("\n")).monospace().small());
+                });
+            });
+        if !open || close {
+            self.crash = None;
+        }
+    }
+}
+
+/// Fichier où un plantage est décrit, montré au démarrage suivant
+fn crash_file() -> std::path::PathBuf {
+    settings::data_dir().join("plantage.txt")
+}
+
 fn main() -> eframe::Result {
+    // un plantage ferme le logiciel (panic = abort) : on en garde la cause pour la montrer au démarrage suivant
+    std::panic::set_hook(Box::new(|info| {
+        let bt = std::backtrace::Backtrace::force_capture();
+        let thread = std::thread::current().name().unwrap_or("?").to_string();
+        let t = format!(
+            "OndeLog {} — {} UTC — fil « {thread} »\n{info}\n\n{bt}\n",
+            updater::VERSION,
+            chrono::Utc::now().format("%Y-%m-%d %H:%M:%S")
+        );
+        let _ = std::fs::write(crash_file(), &t);
+        eprintln!("{t}");
+    }));
     let settings = Settings::load();
     // Import en ligne de commande : ondelog --import carnet.adi  (pratique pour reprendre un carnet existant)
     let args: Vec<String> = std::env::args().collect();

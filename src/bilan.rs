@@ -45,7 +45,7 @@ pub fn years(qsos: &[Qso]) -> Vec<String> {
     let mut y: Vec<String> = qsos
         .iter()
         .filter(|q| !q.deleted && q.start.len() >= 4)
-        .map(|q| q.start[..4].to_string())
+        .filter_map(|q| q.start.get(..4).map(|y| y.to_string()))
         .collect::<HashSet<_>>()
         .into_iter()
         .collect();
@@ -107,7 +107,7 @@ pub fn compute(all: &[Qso], year: &str, call: &str, home: Option<(f64, f64)>) ->
                 }
             }
         }
-        if let Ok(m) = q.start[5..7].parse::<usize>() {
+        if let Some(Ok(m)) = q.start.get(5..7).map(|m| m.parse::<usize>()) {
             if (1..=12).contains(&m) {
                 s.months[m - 1] += 1;
             }

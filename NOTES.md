@@ -1,3 +1,11 @@
+## OndeLog 0.36.4
+
+**Corrections**
+
+- **OndeLog pouvait se fermer d'un coup en choisissant une station (FT8 ou saisie)** quand le carnet contenait un ancien QSO avec cet indicatif dont la date était incomplète (sans l'heure, par exemple après un import). Les dates sont maintenant lues sans risque partout : liste « Déjà contacté », carnet, carte, bilan, import ADIF.
+- Si OndeLog se ferme quand même, la cause est gardée : au démarrage suivant, une fenêtre la montre avec un bouton **Copier le rapport** (fichier plantage-precedent.txt dans le dossier des données).
+- Mode d'emploi mis à jour (chapitre 32).
+
 ## OndeLog 0.36.3
 
 **Corrections**

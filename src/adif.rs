@@ -66,10 +66,10 @@ fn take(m: &mut BTreeMap<String, String>, k: &str) -> String {
 pub fn record_to_qso(mut m: BTreeMap<String, String>) -> Option<Qso> {
     let call = take(&mut m, "CALL").to_uppercase();
     let date = take(&mut m, "QSO_DATE");
-    if call.is_empty() || date.len() != 8 {
+    if call.is_empty() || date.len() != 8 || !date.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let mut time = take(&mut m, "TIME_ON");
+    let mut time: String = take(&mut m, "TIME_ON").chars().filter(|c| c.is_ascii_digit()).take(6).collect();
     while time.len() < 6 {
         time.push('0');
     }

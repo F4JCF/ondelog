@@ -398,7 +398,7 @@ impl App {
                 .take(8)
                 .map(|&k| {
                     let q = &self.qsos[k];
-                    format!("{}  {}  {}  {}", q.call, &q.start[..q.start.len().min(16)], q.band, q.mode)
+                    format!("{}  {}  {}  {}", q.call, crate::st16(&q.start), q.band, q.mode)
                 })
                 .collect();
             let more = if p.qsos.len() > 8 { format!("\n… et {} autres", p.qsos.len() - 8) } else { String::new() };

@@ -1362,3 +1362,6 @@ Yaesu : port USB « Standard » (pas celui du CAT), menu PC KEYING = {} (FT-991A
 Réglez le menu du poste sur la ligne {} (Icom : USB SEND/KEYING ; Kenwood : PC KEYING), mode CW et BK-IN (semi ou full break-in) allumé. Sur Icom, le port peut être celui du CAT.	Set the rig menu to the {} line (Icom: USB SEND/KEYING; Kenwood: PC KEYING), CW mode and BK-IN (semi or full break-in) on. On Icom, the port can be the CAT one.
 Essai : clé baissée 2 s	Test: key down 2 s
 Le poste doit passer en émission pendant 2 secondes (porteuse CW). Sinon, revoir le port, le menu du poste et le BK-IN.	The rig should transmit for 2 seconds (CW carrier). If not, check the port, the rig menu and BK-IN.
+⚠ OndeLog s'est fermé brusquement	⚠ OndeLog closed unexpectedly
+La dernière fois, OndeLog s'est arrêté à cause d'une erreur. Votre carnet n'est pas touché. Copiez ce rapport et envoyez-le pour que l'erreur soit corrigée.	Last time, OndeLog stopped because of an error. Your log is safe. Copy this report and send it so the error can be fixed.
+📋 Copier le rapport	📋 Copy the report
