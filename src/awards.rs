@@ -161,7 +161,7 @@ pub fn subdivision(dxcc: u32, state: &str, zip: &str) -> Option<String> {
 /// Référence IOTA normalisée (« eu5 », « EU-5 » -> « EU-005 »)
 pub fn norm_iota(s: &str) -> Option<String> {
     let s = s.trim().to_uppercase().replace([' ', '-'], "");
-    if s.len() < 3 {
+    if s.len() < 3 || !s.is_ascii() {
         return None;
     }
     let (c, n) = s.split_at(2);

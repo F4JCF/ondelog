@@ -1,3 +1,11 @@
+## OndeLog 0.36.5
+
+**Corrections**
+
+- **OndeLog se fermait d'un coup en cliquant sur une station en FT8** (merci pour le rapport de plantage !). La vraie cause : les alertes DX cherchent une référence IOTA dans les commentaires des spots, et un commentaire contenant une lettre accentuée (par exemple « Ê ») faisait planter cette recherche. Elle lit maintenant le texte lettre par lettre, accents compris.
+- Même protection ajoutée partout où OndeLog découpe du texte venu de l'extérieur : lignes du DX cluster, recherche du pays DXCC, références IOTA, locators, réponses du poste (Yaesu, Kenwood, Elecraft), trames GPS et dates du bilan.
+- Mode d'emploi mis à jour (chapitre 32).
+
 ## OndeLog 0.36.4
 
 **Corrections**

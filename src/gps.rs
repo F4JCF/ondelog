@@ -60,7 +60,7 @@ impl Nmea {
         if !checksum_ok(line) {
             return false;
         }
-        let data = line[1..].split('*').next().unwrap_or("");
+        let data = line.get(1..).unwrap_or("").split('*').next().unwrap_or("");
         let f: Vec<&str> = data.split(',').collect();
         let kind = f[0].get(2..).unwrap_or("");
         match kind {
@@ -94,7 +94,7 @@ impl Nmea {
 }
 
 fn hms(t: &str) -> String {
-    if t.len() >= 6 {
+    if t.len() >= 6 && t.as_bytes()[..6].is_ascii() {
         format!("{}:{}:{}", &t[0..2], &t[2..4], &t[4..6])
     } else {
         String::new()

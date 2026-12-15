@@ -535,7 +535,7 @@ impl Serial {
                     * 10.0
                     / 1e6
             }
-            _ => digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6,
+            _ => digits(&self.ask("FA;")?.get(2..).unwrap_or("")).unwrap_or(0.0) / 1e6,
         })
     }
 
@@ -704,7 +704,7 @@ impl Serial {
                         progress(format!("Lecture des mémoires… {ch}/{hi}"));
                     }
                     if let Ok(r) = self.ask(&format!("MT{ch:03};")) {
-                        if let Some(mut m) = crate::mem::yaesu_parse(&r[2..]) {
+                        if let Some(mut m) = crate::mem::yaesu_parse(r.get(2..).unwrap_or("")) {
                             // certains postes ne renvoient pas le bon numéro : on garde celui demandé
                             m.ch = ch;
                             out.push(m);
@@ -768,7 +768,7 @@ impl Serial {
                         std::thread::sleep(Duration::from_millis(150));
                         self.ask(&format!("MT{:03};", m.ch))
                             .ok()
-                            .and_then(|r| crate::mem::yaesu_parse(&r[2..]))
+                            .and_then(|r| crate::mem::yaesu_parse(r.get(2..).unwrap_or("")))
                             .map(|b| {
                                 b.hz == m.hz && b.name == crate::mem::clean_tag(&m.name, 12).trim()
                             })
@@ -1093,7 +1093,7 @@ impl Serial {
                 };
             }
             Proto::Kenwood | Proto::Elecraft => {
-                st.freq = digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6;
+                st.freq = digits(&self.ask("FA;")?.get(2..).unwrap_or("")).unwrap_or(0.0) / 1e6;
                 if tick % 4 == 0 {
                     let md = self.ask("MD;")?;
                     let mut mode = kenwood_mode(md.chars().nth(2).unwrap_or('2')).to_string();
@@ -1119,7 +1119,7 @@ impl Serial {
                 st.smeter = self
                     .ask(cmd)
                     .ok()
-                    .and_then(|s| digits(&s[2..]))
+                    .and_then(|s| digits(s.get(2..).unwrap_or("")))
                     .map(|v| smeter_db(v as f32, max / 2.0, max));
                 st.swr = if st.tx {
                     self.ask("RM;")
@@ -1131,7 +1131,7 @@ impl Serial {
                 };
             }
             Proto::YaesuNew => {
-                st.freq = digits(&self.ask("FA;")?[2..]).unwrap_or(0.0) / 1e6;
+                st.freq = digits(&self.ask("FA;")?.get(2..).unwrap_or("")).unwrap_or(0.0) / 1e6;
                 if tick % 4 == 0 {
                     let md = self.ask("MD0;")?;
                     st.mode = yaesu_mode(md.chars().nth(3).unwrap_or('2')).to_string();
@@ -1140,12 +1140,12 @@ impl Serial {
                 st.smeter = self
                     .ask("SM0;")
                     .ok()
-                    .and_then(|s| digits(&s[3..]))
+                    .and_then(|s| digits(s.get(3..).unwrap_or("")))
                     .map(|v| smeter_db(v as f32, 128.0, 255.0));
                 st.swr = if st.tx {
                     self.ask("RM6;")
                         .ok()
-                        .and_then(|s| digits(&s[3..]))
+                        .and_then(|s| digits(s.get(3..).unwrap_or("")))
                         .map(|v| icom_swr(v as f32 * 0.94))
                 } else {
                     Some(1.0)

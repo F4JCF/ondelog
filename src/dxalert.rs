@@ -76,21 +76,23 @@ impl Worked {
 
 /// Île IOTA citée dans le commentaire du spot (« IOTA EU-005 », « EU005 »…)
 pub fn iota_in(text: &str) -> Option<String> {
-    let t = text.to_uppercase();
-    let b = t.as_bytes();
-    for i in 0..b.len().saturating_sub(4) {
-        if i > 0 && b[i - 1].is_ascii_alphanumeric() {
+    // travail sur les caractères (pas les octets) : les commentaires des spots ont des accents (« Ê »…)
+    let c: Vec<char> = text.to_uppercase().chars().collect();
+    for i in 0..c.len() {
+        if i > 0 && c[i - 1].is_alphanumeric() {
             continue;
         }
-        let cont = &t[i..i + 2];
-        if !["AF", "AN", "AS", "EU", "NA", "OC", "SA"].contains(&cont) {
+        let cont: String = c[i..].iter().take(2).collect();
+        if !["AF", "AN", "AS", "EU", "NA", "OC", "SA"].contains(&cont.as_str()) {
             continue;
         }
-        let rest = &t[i + 2..];
-        let rest = rest.strip_prefix('-').unwrap_or(rest);
-        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        let mut j = i + 2;
+        if c.get(j) == Some(&'-') {
+            j += 1;
+        }
+        let digits: String = c[j.min(c.len())..].iter().take_while(|x| x.is_ascii_digit()).collect();
         if digits.len() == 3 {
-            return awards::norm_iota(&format!("{cont}{digits}"));
+            return crate::awards::norm_iota(&format!("{cont}{digits}"));
         }
     }
     None
@@ -229,6 +231,8 @@ mod tests {
         assert_eq!(iota_in("QRV from EU-005 tnx").as_deref(), Some("EU-005"));
         assert_eq!(iota_in("iota oc001").as_deref(), Some("OC-001"));
         assert_eq!(iota_in("SEU-0051"), None);
+        assert_eq!(iota_in("ÎLE D'YEU ÊTRE EU-064 Ê"), Some("EU-064".into()));
+        assert_eq!(iota_in("TNX ÊÊ"), None);
         let mut log = vec![];
         for (c, b, ex) in [("DL1ABC", "20m", ""), ("DL2XY", "40m", "Y"), ("G4ABC", "20m", "")] {
             let mut q = Qso { call: c.into(), band: b.into(), mode: "SSB".into(), ..Default::default() };

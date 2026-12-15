@@ -248,8 +248,8 @@ pub fn guess_mode(hz: u64, comment: &str) -> String {
 
 /// « DX de F4ABC:     14074.0  JA1XYZ       FT8 -12 dB                 2140Z »
 pub fn parse_dx_line(line: &str) -> Option<Spot> {
-    let i = line.to_uppercase().find("DX DE")?;
-    let rest = line[i + 5..].trim_start();
+    let i = line.to_ascii_uppercase().find("DX DE")?;
+    let rest = line.get(i + 5..)?.trim_start();
     let (spotter, rest) = rest.split_once(char::is_whitespace)?;
     let rest = rest.trim_start();
     let (khz, rest) = rest.split_once(char::is_whitespace)?;

@@ -85,7 +85,7 @@ pub fn lookup(call: &str) -> Option<&'static Entity> {
     let base = base_call(call)?;
     let n = base.len().min(t.max_len);
     for l in (1..=n).rev() {
-        if let Some(&i) = t.prefixes.get(&base[..l]) {
+        if let Some(&i) = base.get(..l).and_then(|b| t.prefixes.get(b)) {
             return Some(&t.entities[i]);
         }
     }

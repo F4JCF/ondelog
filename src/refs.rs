@@ -534,7 +534,8 @@ pub fn latlon_to_grid(lat: f64, lon: f64) -> String {
 fn grid(given: &str, lat: Option<f64>, lon: Option<f64>) -> String {
     let g = given.trim();
     if g.len() >= 4 {
-        let (a, b) = g.split_at(4.min(g.len()));
+        let a: String = g.chars().take(4).collect();
+        let b: String = g.chars().skip(4).collect();
         return format!("{}{}", a.to_uppercase(), b.to_lowercase());
     }
     match (lat, lon) {

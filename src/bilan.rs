@@ -170,7 +170,7 @@ const GREY: [u8; 4] = [100, 100, 100, 255];
 const LIGHT: [u8; 4] = [228, 236, 248, 255];
 
 fn date_fr(d: &str) -> String {
-    if d.len() >= 10 {
+    if d.len() >= 10 && d.is_char_boundary(10) && d[..10].is_ascii() {
         format!("{}/{}/{}", &d[8..10], &d[5..7], &d[..4])
     } else {
         d.into()
