@@ -1365,3 +1365,45 @@ Le poste doit passer en émission pendant 2 secondes (porteuse CW). Sinon, revoi
 ⚠ OndeLog s'est fermé brusquement	⚠ OndeLog closed unexpectedly
 La dernière fois, OndeLog s'est arrêté à cause d'une erreur. Votre carnet n'est pas touché. Copiez ce rapport et envoyez-le pour que l'erreur soit corrigée.	Last time, OndeLog stopped because of an error. Your log is safe. Copy this report and send it so the error can be fixed.
 📋 Copier le rapport	📋 Copy the report
+📡 VARA (liaison clavier)…	📡 VARA (keyboard link)…
+📡 VARA	📡 VARA
+● VARA non connecté	● VARA not connected
+● liaison établie	● link established
+● VARA prêt	● VARA ready
+canal occupé	channel busy
+S/B {} dB	S/N {} dB
+{} octets à émettre	{} bytes to send
+Réglages de la liaison avec VARA	VARA link settings
+Port de commande	Command port
+(données : {})	(data: {})
+{} Hz	{} Hz
+OndeLog commande le PTT par le CAT (dans VARA, laissez le PTT sur « None » ou « VOX »)	OndeLog keys the PTT through CAT (in VARA, leave PTT on “None” or “VOX”)
+Noter chaque liaison au carnet à sa fin	Log each link when it ends
+VARA (EA5HVK) est un programme à part, à installer et lancer : OndeLog le pilote par le réseau. Dans VARA, réglez la carte son du poste ; la version gratuite est limitée en vitesse.	VARA (EA5HVK) is a separate program that you install and start: OndeLog drives it over the network. Set the radio's sound card in VARA; the free version is speed-limited.
+Correspondant	Other station
+Appeler	Call
+CQ	CQ
+Envoie une trame d'appel général (CQ)	Sends a general call (CQ) frame
+Fin de liaison	End link
+Abandon	Abort
+Coupe tout de suite (appel en cours ou liaison)	Cuts off at once (call in progress or link)
+CQ entendus :	CQs heard:
+Le texte échangé s'affiche ici. Appelez une station ou attendez qu'on vous appelle : VARA écoute en permanence.	Exchanged text shows here. Call a station or wait to be called: VARA listens all the time.
+Texte à envoyer puis Entrée	Text to send, then Enter
+Envoyer	Send
+VARA : envoi impossible (pas de liaison)	VARA: cannot send (no link)
+connexion à VARA…	connecting to VARA…
+VARA injoignable sur {}:{} ({}) : lancez VARA puis patientez	VARA unreachable at {}:{} ({}): start VARA and wait
+port de données {} injoignable ({})	data port {} unreachable ({})
+VARA connecté, en écoute	VARA connected, listening
+appel de {}…	calling {}…
+PTT relâché par sécurité après {} s	PTT released for safety after {} s
+demande de liaison reçue…	link request received…
+liaison avec {}	link with {}
+VARA ne trouve plus la carte son (souvent du retour HF) : redémarrez le PC	VARA lost the sound card (often RF feedback): restart the PC
+VARA a refusé une commande	VARA refused a command
+VARA s'est déconnecté : nouvel essai dans 5 s	VARA disconnected: retrying in 5 s
+VARA HF	VARA HF
+VARA FM 1200	VARA FM 1200
+VARA FM 9600	VARA FM 9600
+VARA SATELLITE	VARA SATELLITE

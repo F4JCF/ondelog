@@ -38,6 +38,10 @@ pub const MODES: &[&str] = &[
     "SSTV",
     "DIGITALVOICE",
     "JS8",
+    "VARA HF",
+    "VARA FM 1200",
+    "VARA FM 9600",
+    "VARA SATELLITE",
 ];
 
 pub fn band_for(freq_mhz: f64) -> Option<&'static str> {
@@ -51,6 +55,7 @@ pub fn default_rst(mode: &str) -> &'static str {
     match mode {
         "CW" | "RTTY" | "PSK" => "599",
         "FT8" | "FT4" | "JT65" | "MFSK" | "JS8" | "OLIVIA" => "-10",
+        m if m.starts_with("VARA") => "",
         _ => "59",
     }
 }

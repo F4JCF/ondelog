@@ -57,6 +57,8 @@ mod gps_ui;
 mod terrain_ui;
 mod theme;
 mod updater;
+mod vara;
+mod vara_ui;
 mod view_ui;
 mod voice_ui;
 mod wsjtx;
@@ -370,6 +372,7 @@ struct App {
     dig_engine: Option<dig::Engine>,
     dig_outs: Vec<String>,
     kbd: kbd_ui::KbdUi,
+    vara: vara_ui::VaraUi,
     sstv: sstv_ui::SstvUi,
     carte: carte_ui::Carte,
     wsjtx: Arc<Mutex<wsjtx::State>>,
@@ -526,6 +529,7 @@ impl App {
             dig_engine: None,
             dig_outs: Vec::new(),
             kbd: Default::default(),
+            vara: Default::default(),
             sstv: Default::default(),
             carte: Default::default(),
             wsjtx,
@@ -1248,6 +1252,10 @@ impl App {
                         self.kbd.open = true;
                         self.kbd.outs = txaudio::output_devices();
                     }
+                    if ui.button(crate::i18n::tr("📡 VARA (liaison clavier)…")).clicked() {
+                        ui.close_menu();
+                        self.vara.open = true;
+                    }
                     if ui.button(crate::i18n::tr("🖼 SSTV (images)…")).clicked() {
                         ui.close_menu();
                         self.sstv.open = true;
@@ -1483,7 +1491,7 @@ impl App {
                             | "MFSK"
                             | "OLIVIA"
                             | "SSTV"
-                    );
+                    ) || self.form.q.mode.starts_with("VARA");
                     if !(digital && m.starts_with("PKT")) {
                         let nm = bands::hamlib_mode(m).to_string();
                         if nm != self.form.q.mode {
@@ -3755,6 +3763,7 @@ impl eframe::App for App {
         self.mem_window(ctx);
         self.dig_window(ctx);
         self.kbd_window(ctx);
+        self.vara_window(ctx);
         self.sstv_window(ctx);
         self.carte_window(ctx);
         self.wsjtx_poll();

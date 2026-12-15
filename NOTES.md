@@ -1,3 +1,13 @@
+## OndeLog 0.37.0
+
+**Nouveau : liaisons VARA** (menu Trafic › VARA)
+
+- OndeLog pilote le modem **VARA** d'EA5HVK (VARA HF, FM ou SAT, programme à installer à part) par le réseau : appel d'une station, CQ, réponse automatique quand on vous appelle, texte échangé à l'écran, macros F1 à F5.
+- Le **PTT** passe par le CAT d'OndeLog (dans VARA, laissez le PTT sur « None » ou « VOX ») ; il est relâché par sécurité après 60 s ou si VARA se ferme.
+- Chaque liaison est **notée au carnet** à sa fin : mode VARA HF (en ADIF : mode DYNAMIC, sous-mode VARA HF), fréquence du poste, S/B reçu, nom et locator trouvés par la recherche.
+- Les modes VARA HF, VARA FM 1200, VARA FM 9600 et VARA SATELLITE sont aussi dans la liste des modes de la saisie.
+- Mode d'emploi mis à jour (chapitre 18).
+
 ## OndeLog 0.36.5
 
 **Corrections**

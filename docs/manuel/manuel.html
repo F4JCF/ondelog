@@ -64,7 +64,7 @@
   <li><a href="#rotor">Rotor d'antenne et satellites</a></li>
   <li><a href="#memoires">Mémoires du poste et scan</a></li>
   <li><a href="#ft8">Modes numériques FT8 et FT4</a></li>
-  <li><a href="#rtty">RTTY et PSK31</a></li>
+  <li><a href="#rtty">RTTY, PSK31 et VARA</a></li>
   <li><a href="#sstv">SSTV (images)</a></li>
   <li><a href="#carte">Carte des QSO et ligne grise</a></li>
   <li><a href="#wsjtx">Lien avec WSJT-X</a></li>
@@ -91,7 +91,7 @@
   <li>des <b>profils</b> séparent la station fixe, le portable (/P) et le trafic depuis l'étranger ;</li>
   <li>les <b>opérations</b> gèrent les activations POTA, WWFF, SOTA, châteaux, moulins, phares, îles… avec les listes de références consultables sans réseau ;</li>
   <li>le <b>poste se pilote depuis le PC</b> (fréquence, bande, mode, mémoires) en CAT direct, sans logiciel supplémentaire ;</li>
-  <li>le <b>trafic</b> se fait depuis OndeLog : spots et DX cluster, CW au clavier avec décodeur, <b>FT8 et FT4</b> avec notation automatique au carnet, <b>RTTY et PSK31</b>, <b>SSTV</b> ;</li>
+  <li>le <b>trafic</b> se fait depuis OndeLog : spots et DX cluster, CW au clavier avec décodeur, <b>FT8 et FT4</b> avec notation automatique au carnet, <b>RTTY et PSK31</b>, liaisons <b>VARA</b>, <b>SSTV</b> ;</li>
   <li>les <b>QSL</b> papier, LoTW, eQSL et Club Log sont suivies, et OndeLog imprime vos <b>cartes QSL personnalisées</b>.</li>
 </ul>
 <p>OndeLog est un logiciel libre (licence GNU GPL version 3). Il tient dans un seul fichier, démarre instantanément et consomme très peu, ce qui ménage la batterie du portable.</p>
@@ -451,7 +451,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 </ul>
 <div class="tip">Le bouton rouge « ● Émission activée » montre que l'émission est armée. Le PTT passe par le CAT au début du créneau et retombe dès la fin du message.</div>
 
-<h2 id="rtty" class="pb">18. RTTY et PSK31</h2>
+<h2 id="rtty" class="pb">18. RTTY, PSK31 et VARA</h2>
 <figure><img src="img/rtty.jpg" alt=""><figcaption>Trafic › RTTY et PSK31</figcaption></figure>
 <p>Le trafic « clavier à clavier » en <b>PSK31</b> et en <b>RTTY</b> 45 bauds (décalage 170 Hz), comme avec Fldigi. La réception et l'émission se règlent comme pour le FT8 (chapitre 17) : chute d'eau activée sur la carte son du poste, même carte dans <b>Sortie audio</b>, poste en USB données.</p>
 <h3>Recevoir</h3>
@@ -467,6 +467,22 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li><b>F1 à F5</b> (touches ou boutons) envoient les macros : CQ, réponse, report, retour, 73. Survolez un bouton pour voir le texte qui partira ; un <b>clic droit</b> permet de le modifier. Les champs <code>{MYCALL}</code> <code>{CALL}</code> <code>{NAME}</code> <code>{RST}</code> <code>{OP}</code> <code>{NR}</code> <code>{MYGRID}</code> <code>{MYQTH}</code> sont remplacés à l'envoi.</li>
   <li>Le texte libre part avec <kbd>Entrée</kbd> ou <b>Émettre</b>. Ce qui est émis s'affiche en rouge dans le texte. <b>Stop</b> coupe l'émission.</li>
   <li><b>Noter au carnet</b> enregistre le QSO en RTTY ou en PSK (sous-mode PSK31), avec la fréquence et la bande du poste.</li>
+</ul>
+<h3 id="vara">Liaisons VARA</h3>
+<figure><img src="img/vara.png" alt=""><figcaption>Trafic › VARA (liaison clavier)</figcaption></figure>
+<p><b>VARA</b> est un modem très robuste écrit par EA5HVK. C'est un <b>programme à part</b>, à télécharger et installer vous-même (Windows ; sous Linux, avec Wine). Sa version gratuite fonctionne mais est limitée en vitesse. OndeLog ne contient pas le modem : il le <b>pilote par le réseau</b>, commande le PTT, affiche le texte échangé et note les QSO au carnet. C'est une liaison connectée entre deux stations, comme avec VarAC : chaque bloc de texte est acquitté et répété si besoin.</p>
+<ol>
+  <li>Lancez <b>VARA HF</b> (ou VARA FM, VARA SAT). Dans VARA, choisissez la carte son du poste (<i>SoundCard</i>). Pour le PTT (<i>PTT</i>), laissez <b>None</b> ou <b>VOX</b> : OndeLog s'en charge par le CAT. Le poste est en USB données, comme pour le FT8.</li>
+  <li>Dans OndeLog, ouvrez <b>Trafic › VARA (liaison clavier)</b>. L'état passe à <b>VARA prêt</b> : OndeLog a envoyé votre indicatif à VARA, qui écoute en permanence. Si VARA n'est pas encore lancé, OndeLog réessaie toutes les 5 secondes.</li>
+  <li><b>Réglages de la liaison avec VARA</b> : adresse <code>127.0.0.1</code> et port <code>8300</code> par défaut (ceux de VARA, menu <i>Settings › VARA Setup › TCP Ports</i>) ; le port de données est le suivant (8301). Choisissez le programme (VARA HF, FM 1200, FM 9600, SATELLITE) et, en HF, la largeur : 500, 2300 ou 2750 Hz. VARA peut tourner sur un autre PC : indiquez son adresse.</li>
+</ol>
+<ul>
+  <li><b>CQ</b> envoie une trame d'appel général. Les CQ des autres stations s'affichent dans <b>CQ entendus</b> : un clic place l'indicatif dans la saisie.</li>
+  <li><b>Appeler</b> établit la liaison avec l'indicatif du champ <b>Correspondant</b>. Quand quelqu'un vous appelle, la liaison s'établit toute seule et son indicatif arrive dans la saisie (avec la recherche du nom et du locator).</li>
+  <li>Une fois la liaison établie, envoyez du texte (<kbd>Entrée</kbd> ou <b>Envoyer</b>) ou les macros <b>F1 à F5</b>, les mêmes qu'en RTTY et PSK31. Ce que vous envoyez s'affiche en rouge. Le rapport signal/bruit (S/B) de la dernière trame reçue s'affiche en haut.</li>
+  <li><b>Fin de liaison</b> termine proprement ; <b>Abandon</b> coupe tout de suite.</li>
+  <li>À la fin de chaque liaison, le QSO est <b>noté au carnet</b> (case à décocher dans les réglages) : mode <b>VARA HF</b> (en ADIF : mode DYNAMIC, sous-mode VARA HF), fréquence et bande du poste, report reçu = S/B en dB, nom, QTH et locator trouvés par la recherche. <b>Noter au carnet</b> le fait à la main.</li>
+  <li>Sécurité : si VARA garde le PTT plus de 60 secondes, ou se ferme pendant une émission, OndeLog relâche le PTT.</li>
 </ul>
 
 <h2 id="sstv" class="pb">19. SSTV (images)</h2>
