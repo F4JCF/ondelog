@@ -1431,3 +1431,104 @@ Niveau du son envoyé au poste. Avec « Accord », réglez-le pour que l'ALC bou
 Accord	Tune
 Émet une tonalité continue à la fréquence TX (10 s au plus) pour régler le niveau : regardez la puissance et l'ALC du poste.	Sends a steady tone at the TX frequency (10 s at most) to set the level: watch the radio's power and ALC.
 niveau trop bas : rien ne part	level too low: nothing is sent
+Afficher les réglages audio du poste à la place du waterfall	Show the radio's audio settings instead of the waterfall
+Atténuateur	Attenuator
+Aucune commande de façade accessible par le CAT sur ce poste	No front-panel control reachable by CAT on this radio
+Chercher	Search
+Clarifier RX (RIT)	RX clarifier (RIT)
+Clarifier TX (XIT)	TX clarifier (XIT)
+Cliquez sur « Lire les menus du poste » (environ 10 s). Une copie des valeurs lues est gardée dans le dossier « sauvegardes » à chaque lecture.	Click “Read the radio's menus” (about 10 s). A copy of the values read is kept in the “sauvegardes” folder each time.
+Commandes de façade par le CAT : Yaesu récents et Icom en CAT natif, quelques-unes par rigctld.	Front-panel controls by CAT: recent Yaesu and Icom in native CAT, a few through rigctld.
+Coupleur d'antenne	Antenna tuner
+Coupleur, clarifier et VFO	Tuner, clarifier and VFO
+Décalage FI (shift)	IF shift
+Enregistrer dans un fichier…	Save to a file…
+Export : {}	Export: {}
+Façade	Front panel
+Fenêtre Réglages du poste	Radio settings window
+Filtre audio de crête (APF)	Audio peak filter (APF)
+Filtre étroit (NAR)	Narrow filter (NAR)
+Filtres	Filters
+Fréquence du contour	Contour frequency
+Fréquence du notch	Notch frequency
+Gain HF	RF gain
+IPO (aucun)	IPO (none)
+Lancer l'accord du coupleur	Start tuning
+Largeur du filtre	Filter width
+Largeur du filtre : position 0 à 21 comme sur le bouton WIDTH du poste (0 = largeur par défaut du mode). Notch : 1 à 320 (× 10 Hz).	Filter width: position 0 to 21 as on the radio's WIDTH knob (0 = mode default). Notch: 1 to 320 (× 10 Hz).
+Lecture des menus…	Reading menus…
+Lecture des menus… {}/{}	Reading menus… {} of {}
+Les mémoires du poste se lisent, se modifient (nom, fréquence, mode, relais, tonalité) et se réécrivent dans l'éditeur de mémoires.	The radio's memories are read, edited (name, frequency, mode, repeater, tone) and written back in the memory editor.
+Manipulateur électronique	Electronic keyer
+Menu du poste	Radio menu
+Menus du poste	Radio menus
+Menus du poste : pour l'instant FT-991 / FT-991A en CAT natif (Paramètres › Poste › modèle « Yaesu FT-991 / 991A »).	Radio menus: FT-991 / FT-991A in native CAT for now (Settings › Radio › model “Yaesu FT-991 / 991A”).
+Micro	Mic
+Moniteur	Monitor
+Mémoire → VFO	Memory → VFO
+Niveau du DNR	DNR level
+Niveau du NB	NB level
+Niveau du moniteur	Monitor level
+Notch automatique (DNF)	Auto notch (DNF)
+Notch manuel	Manual notch
+N°	No.
+P.AMP 1	P.AMP 1
+P.AMP 2	P.AMP 2
+Processeur	Processor
+Préampli	Preamp
+Puissance	Power
+Refusé : {}	Refused: {}
+Remettre le clarifier à zéro	Clear the clarifier
+Renvoie au poste les menus du fichier qui diffèrent des valeurs lues (sauf vitesse, délai et RTS du CAT).	Sends back to the radio the menus of the file that differ from the values read (except CAT rate, timeout and RTS).
+Restaurer un fichier…	Restore a file…
+Revenir au waterfall	Back to the waterfall
+Réducteur de bruit (DNR)	Noise reduction (DNR)
+Réduction du bruit	Noise reduction
+Réglages audio du poste à la place du waterfall	Radio audio settings instead of the waterfall
+Rôle	Purpose
+Squelch	Squelch
+Sur le poste	On the radio
+Tonalité CW	CW pitch
+Tous les réglages…	All settings…
+VFO A → VFO B	VFO A → VFO B
+VFO → mémoire en cours	VFO → current memory
+Valeur	Value
+Verrouillage du bouton	Dial lock
+Vitesse du manipulateur	Keyer speed
+Volume (gain BF)	Volume (AF gain)
+Waterfall	Waterfall
+lent	slow
+moyen	mid
+rapide	fast
+aucun	none
+le poste garde {}	the radio keeps {}
+le poste ne répond pas aux menus EX : {}	the radio does not answer EX menus: {}
+menus du poste : CAT natif seulement	radio menus: native CAT only
+menus du poste : CAT natif seulement (pas par rigctld ni à distance)	radio menus: native CAT only (not through rigctld or remote)
+menus du poste : Yaesu récents seulement	radio menus: recent Yaesu only
+numéro, nom ou mot	number, name or word
+réglages du poste : à faire sur le PC de la station	radio settings: to be done on the station PC
+semi	semi
+total (QSK)	full (QSK)
+{} menus lus	{} menus read
+{} menus renvoyés au poste	{} menus sent back to the radio
+« VFO → mémoire en cours » enregistre la fréquence et le mode du VFO dans le canal mémoire sélectionné sur le poste (comme le bouton A→M). « Mémoire → VFO » recopie le canal sur le VFO.	“VFO → current memory” stores the VFO frequency and mode in the memory channel selected on the radio (like the A→M key). “Memory → VFO” copies the channel to the VFO.
+À changer sur le poste : le modifier par le CAT couperait la liaison.	Change it on the radio: changing it by CAT would cut the link.
+Échanger VFO A et B	Swap VFO A and B
+Égaliseur micro, filtres d'émission, niveaux de sortie et ports audio : onglet « Menus du poste », groupes « Égaliseur micro », « Mode SSB », « Mode DATA »…	Mic equalizer, TX filters, output levels and audio ports: “Radio menus” tab, groups “Égaliseur micro”, “Mode SSB”, “Mode DATA”…
+🔊 Audio	🔊 Audio
+🔧 Réglages du poste	🔧 Radio settings
+🔧 Réglages du poste (façade, menus, mémoires)…	🔧 Radio settings (front panel, menus, memories)…
+Lancer l'accord	Start tuning
+CW et manipulateur	CW and keyer
+Général et CAT	General and CAT
+Mode AM	AM mode
+Mode CW	CW mode
+Mode DATA	DATA mode
+Mode FM	FM mode
+C4FM numérique	C4FM digital
+Mode RTTY	RTTY mode
+Mode SSB	SSB mode
+Filtres et DSP	Filters and DSP
+Analyseur de spectre	Spectrum scope
+Divers	Misc

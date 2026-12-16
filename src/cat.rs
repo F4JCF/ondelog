@@ -5,6 +5,7 @@
 
 use crate::cw::CwDialect;
 use crate::shared::Shared;
+use crate::rigctl::{Ctl, ISpec};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -62,6 +63,14 @@ pub enum RigCmd {
     TxGet,
     /// réglage d'émission : niveaux 0-100 (puissance en W sauf Icom et rigctld : en %), marche/arrêt 0/1
     TxSet(TxParam, i32),
+    /// lecture des commandes de façade (résultat dans Status.ctl_vals)
+    CtlGet,
+    /// réglage d'une commande de façade (bouton : valeur ignorée)
+    CtlSet(crate::rigctl::Ctl, i32),
+    /// lecture des menus EX (Yaesu) de from à to (résultat dans Status.menu_read)
+    MenuRead { from: u16, to: u16 },
+    /// écriture d'un menu EX (valeur brute), puis relecture (résultat dans Status.menu_set)
+    MenuSet(u16, String),
 }
 
 /// Réglages d'émission du poste
@@ -671,6 +680,108 @@ impl Serial {
         m
     }
 
+    /// Lecture des commandes de façade ; celles que le poste refuse sont absentes
+    fn ctl_get(&mut self) -> std::collections::BTreeMap<Ctl, i32> {
+        let mut m = std::collections::BTreeMap::new();
+        for c in Ctl::ALL {
+            let v = match self.proto {
+                Proto::YaesuNew => c.yaesu().and_then(|sp| {
+                    let r = self.ask(sp.read?).ok()?;
+                    let v = crate::rigctl::yparse(&r, sp.prefix, sp.digits)?;
+                    // AGC : 4, 5, 6 = auto (rapide, moyen, lent)
+                    Some(if c == Ctl::Agc { v.min(4) } else if c == Ctl::Tuner { (v != 0) as i32 } else { v })
+                }),
+                Proto::Icom => match c.icom() {
+                    Some(ISpec::Level(sub)) => match self.civ(&[0x14, sub]) {
+                        Ok(d) if d.len() >= 3 && d[0] == sub => Some(bcd_val(&d[1..3])),
+                        _ => None,
+                    },
+                    Some(ISpec::Func(sub)) => match self.civ(&[0x16, sub]) {
+                        Ok(d) if d.len() >= 2 && d[0] == sub => Some(bcd_val(&d[1..2])),
+                        _ => None,
+                    },
+                    Some(ISpec::Att) => match self.civ(&[0x11]) {
+                        Ok(d) if !d.is_empty() => Some((d[0] != 0) as i32),
+                        _ => None,
+                    },
+                    Some(ISpec::Tuner) => match self.civ(&[0x1C, 0x01]) {
+                        Ok(d) if !d.is_empty() => Some((d[0] != 0) as i32),
+                        _ => None,
+                    },
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(v) = v {
+                m.insert(c, v);
+            }
+        }
+        m
+    }
+
+    fn ctl_set(&mut self, c: Ctl, v: i32) -> std::io::Result<()> {
+        match self.proto {
+            Proto::YaesuNew => match c.yaesu() {
+                Some(sp) if sp.digits == 0 => self.send(sp.prefix),
+                Some(sp) => self.send(&format!("{}{};", sp.prefix, crate::rigctl::yfmt(v, sp.digits, sp.signed))),
+                None => Ok(()),
+            },
+            Proto::Icom => match c.icom() {
+                Some(ISpec::Level(sub)) => {
+                    let raw = v.clamp(0, 255) as u64;
+                    self.civ(&[0x14, sub, to_bcd(raw / 100), to_bcd(raw)]).map(|_| ())
+                }
+                Some(ISpec::Func(sub)) => self.civ(&[0x16, sub, to_bcd(v.clamp(0, 99) as u64)]).map(|_| ()),
+                Some(ISpec::Att) => self.civ(&[0x11, if v != 0 { 0x20 } else { 0x00 }]).map(|_| ()),
+                Some(ISpec::Tuner) => self.civ(&[0x1C, 0x01, v.clamp(0, 2) as u8]).map(|_| ()),
+                Some(ISpec::Fixed(b)) => self.civ(b).map(|_| ()),
+                None => Ok(()),
+            },
+            _ => Ok(()),
+        }
+    }
+
+    /// Lecture des menus EX (Yaesu récents) : (numéro, valeur brute)
+    fn menu_read(&mut self, from: u16, to: u16, progress: &dyn Fn(String)) -> Result<Vec<(u16, String)>, String> {
+        if self.proto != Proto::YaesuNew {
+            return Err("menus du poste : Yaesu récents seulement".into());
+        }
+        let mut out = vec![];
+        let mut fails = 0;
+        for n in from..=to {
+            if n % 10 == 0 {
+                progress(format!("Lecture des menus… {n}/{to}"));
+            }
+            let p = format!("EX{n:03}");
+            match self.ask(&format!("{p};")) {
+                Ok(r) => {
+                    if let Some(v) = r.strip_prefix(&p) {
+                        out.push((n, v.to_string()));
+                    }
+                    fails = 0;
+                }
+                Err(e) => {
+                    fails += 1;
+                    if fails >= 5 && out.is_empty() {
+                        return Err(format!("le poste ne répond pas aux menus EX : {e}"));
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn menu_set(&mut self, n: u16, raw: &str) -> Result<String, String> {
+        if self.proto != Proto::YaesuNew {
+            return Err("menus du poste : Yaesu récents seulement".into());
+        }
+        let p = format!("EX{n:03}");
+        self.send(&format!("{p}{raw};")).map_err(|e| e.to_string())?;
+        std::thread::sleep(Duration::from_millis(60));
+        let r = self.ask(&format!("{p};")).map_err(|e| e.to_string())?;
+        Ok(r.strip_prefix(&p).unwrap_or("").to_string())
+    }
+
     /// Tension d'alimentation du poste (V), si le poste la donne par le CAT
     fn volts(&mut self, model: &str) -> Option<f32> {
         match self.proto {
@@ -959,6 +1070,8 @@ impl Serial {
                 None => Ok(()),
             },
             (_, RigCmd::TxSet(..) | RigCmd::TxGet) => Ok(()),
+            (_, RigCmd::CtlSet(c, v)) => self.ctl_set(*c, *v),
+            (_, RigCmd::CtlGet | RigCmd::MenuRead { .. } | RigCmd::MenuSet(..)) => Ok(()),
             // --- satellites : split, VFO B, tonalité ---
             (Proto::Icom, RigCmd::Split(on)) => self.civ(&[0x0F, *on as u8]).map(|_| ()),
             (Proto::Icom, RigCmd::TxFreq(f)) => {
@@ -1329,6 +1442,18 @@ impl Rigctld {
         }
         m
     }
+    fn ctl_get(&mut self) -> std::collections::BTreeMap<Ctl, i32> {
+        let mut m = std::collections::BTreeMap::new();
+        for c in Ctl::ALL {
+            let Some((n, func)) = c.hamlib() else { continue };
+            let r = self.q(&format!("{} {n}", if func { "u" } else { "l" }), 1).ok();
+            let v = r.and_then(|l| l[0].parse::<f64>().ok()).map(|x| if func { x as i32 } else { (x * 255.0).round() as i32 });
+            if let Some(v) = v {
+                m.insert(c, v);
+            }
+        }
+        m
+    }
     fn volts(&mut self) -> Option<f32> {
         let l = self.q("l VD_METER", 1).ok()?;
         l[0].parse::<f32>().ok().filter(|v| *v > 0.5)
@@ -1364,7 +1489,12 @@ impl Rigctld {
                 Some((n, false)) => self.q(&format!("L {n} {:.2}", (*v).clamp(0, 100) as f64 / 100.0), 1).map(|_| ()),
                 None => Ok(()),
             },
-            RigCmd::TxGet => Ok(()),
+            RigCmd::TxGet | RigCmd::CtlGet | RigCmd::MenuRead { .. } | RigCmd::MenuSet(..) => Ok(()),
+            RigCmd::CtlSet(c, v) => match c.hamlib() {
+                Some((n, true)) => self.q(&format!("U {n} {}", (*v != 0) as u8), 1).map(|_| ()),
+                Some((n, false)) => self.q(&format!("L {n} {:.3}", (*v).clamp(0, 255) as f64 / 255.0), 1).map(|_| ()),
+                None => Ok(()),
+            },
             RigCmd::Split(on) => self.q(&format!("S {} VFOB", *on as u8), 1).map(|_| ()),
             RigCmd::TxFreq(f) => self.q(&format!("I {}", (f * 1e6).round() as u64), 1).map(|_| ()),
             RigCmd::TxMode(m) => self.q(&format!("X {m} 0"), 1).map(|_| ()),
@@ -1544,6 +1674,47 @@ pub fn start(sh: Arc<Shared>) {
                             st.tx_audio = Some(Default::default());
                         }
                     });
+                    continue;
+                }
+                if let RigCmd::CtlGet = c {
+                    let r = match &mut dev {
+                        B::S(s) => Ok(s.ctl_get()),
+                        B::R(r) => Ok(r.ctl_get()),
+                        B::N(_) => Err("réglages du poste : à faire sur le PC de la station".to_string()),
+                    };
+                    sh.status(|st| match r {
+                        Ok(m) => {
+                            st.ctl_msg = if m.is_empty() { "Aucune commande de façade accessible par le CAT sur ce poste".into() } else { String::new() };
+                            st.ctl_vals = Some(m);
+                        }
+                        Err(e) => {
+                            st.ctl_msg = e;
+                            st.ctl_vals = Some(Default::default());
+                        }
+                    });
+                    continue;
+                }
+                if let RigCmd::MenuRead { from, to } = c {
+                    let prog = |m: String| sh.status(|st| st.menu_msg = m);
+                    let r = match &mut dev {
+                        B::S(s) => s.menu_read(*from, *to, &prog),
+                        _ => Err("menus du poste : CAT natif seulement (pas par rigctld ni à distance)".to_string()),
+                    };
+                    sh.status(|st| {
+                        st.menu_msg = match &r {
+                            Ok(v) => format!("{} menus lus", v.len()),
+                            Err(e) => e.clone(),
+                        };
+                        st.menu_read = Some(r.unwrap_or_default());
+                    });
+                    continue;
+                }
+                if let RigCmd::MenuSet(n, raw) = c {
+                    let r = match &mut dev {
+                        B::S(s) => s.menu_set(*n, raw),
+                        _ => Err("menus du poste : CAT natif seulement".to_string()),
+                    };
+                    sh.status(|st| st.menu_set.push((*n, raw.clone(), r)));
                     continue;
                 }
                 if let RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } = c {

@@ -287,7 +287,8 @@ pub fn cmd_to_json(c: &RigCmd) -> Option<Value> {
         RigCmd::TxMode(m) => json!({"op": "tx_mode", "v": m}),
         RigCmd::Tone(t) => json!({"op": "tone", "v": t}),
         RigCmd::TxSet(p, v) => json!({"op": "set_tx", "k": p.key(), "v": v}),
-        RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } | RigCmd::TxGet => return None,
+        RigCmd::CtlSet(c, v) => json!({"op": "set_ctl", "k": c.key(), "v": v}),
+        RigCmd::MemRead { .. } | RigCmd::MemWrite { .. } | RigCmd::TxGet | RigCmd::CtlGet | RigCmd::MenuRead { .. } | RigCmd::MenuSet(..) => return None,
     })
 }
 
@@ -314,6 +315,7 @@ pub fn json_to_cmd(m: &Value) -> Option<RigCmd> {
         "tx_freq" => RigCmd::TxFreq(hz()? / 1e6),
         "tx_mode" => RigCmd::TxMode(s()?),
         "tone" => RigCmd::Tone(v.and_then(|x| x.as_f64())),
+        "set_ctl" => RigCmd::CtlSet(crate::rigctl::Ctl::from_key(m.get("k")?.as_str()?)?, v?.as_i64()? as i32),
         "set_tx" => RigCmd::TxSet(crate::cat::TxParam::from_key(m.get("k")?.as_str()?)?, v?.as_i64()? as i32),
         _ => return None,
     })

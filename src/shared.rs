@@ -34,6 +34,13 @@ pub struct Status {
     pub gps: Option<crate::gps::Fix>,
     pub gps_msg: String,
     pub mem_read: Option<Vec<crate::mem::Mem>>,
+    /// commandes de façade lues sur le poste et message
+    pub ctl_vals: Option<std::collections::BTreeMap<crate::rigctl::Ctl, i32>>,
+    pub ctl_msg: String,
+    /// menus EX : avancement de la lecture, valeurs lues, résultats d'écriture (numéro, demandé, relu)
+    pub menu_msg: String,
+    pub menu_read: Option<Vec<(u16, String)>>,
+    pub menu_set: Vec<(u16, String, Result<String, String>)>,
     pub mem_written: Option<Vec<(u32, bool)>>,
 }
 

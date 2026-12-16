@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 pub struct TxAudioUi {
     pub open: bool,
     asked: bool,
-    vals: BTreeMap<TxParam, i32>,
+    pub vals: BTreeMap<TxParam, i32>,
     /// curseurs déplacés, envoyés au poste une fois le bouton de la souris relâché
     pending: BTreeMap<TxParam, i32>,
 }
@@ -43,10 +43,8 @@ impl App {
             });
             self.shared.rig_cmd(RigCmd::TxGet);
         }
-        let (read, msg) = self.shared.status(|s| (s.tx_audio.take(), s.tx_msg.clone()));
-        if let Some(m) = read {
-            self.txa.vals = m;
-        }
+        // les valeurs lues sont rangées dans self.txa.vals par rig_poll
+        let msg = self.shared.status(|s| s.tx_msg.clone());
         let s = self.shared.settings();
         // Icom et rigctld : puissance en % ; Yaesu, Kenwood, Elecraft : en watts
         let proto = (s.rig_backend == "cat").then(|| crate::cat::model(&s.cat_model).proto);

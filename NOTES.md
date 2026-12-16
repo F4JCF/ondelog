@@ -1,3 +1,14 @@
+## OndeLog 0.41.0
+
+**Régler le poste depuis OndeLog** (Trafic › Réglages du poste)
+
+- **Onglet Façade** : volume, gain HF, squelch, préampli, atténuateur, AGC, noise blanker, DNR, notch automatique et manuel, contour, APF, largeur et décalage du filtre, filtre étroit, vitesse et tonalité CW, manipulateur, break-in, coupleur d'antenne (et lancement de l'accord), verrouillage, RIT / XIT, VFO A → B, échange des VFO. Yaesu récents et Icom en CAT natif, quelques réglages par rigctld.
+- **Onglet Audio** : réglages de réception et d'émission sur une même page.
+- **Onglet Menus du poste (FT-991 / FT-991A)** : les 153 menus EX001 à EX153, avec leur rôle en français, modifiables par listes et nombres ; chaque changement est relu pour vérification. Copie automatique des menus à chaque lecture, enregistrement et restauration d'un fichier de menus. Les menus de vitesse, délai et RTS du CAT restent à changer sur le poste.
+- **Onglet Mémoires** : ouvre l'éditeur de mémoires (lecture, modification, écriture dans le poste) et ajoute VFO → mémoire en cours et Mémoire → VFO.
+- **Vignette Réglages audio à la place du waterfall** : bouton 🔊 sur le waterfall ou Affichage › Réglages audio du poste à la place du waterfall. Boutons NB, DNR, DNF, NAR, PROC, MONI, VOX et curseurs volume, gain HF, DNR, micro, puissance, processeur.
+- Mode d'emploi mis à jour (chapitre 5, et chapitre 16 pour les mémoires).
+
 ## OndeLog 0.40.1
 
 **FT8 / FT4**

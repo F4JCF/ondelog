@@ -177,6 +177,28 @@
 </table>
 <p>Avec l'option <i>Allumer le poste au lancement d'OndeLog</i> (Paramètres › Poste), le poste s'allume quand vous ouvrez OndeLog. Avec <i>Éteindre le poste à la fermeture</i>, il s'éteint quand vous le quittez. L'option <i>Lors d'une mise à jour : éteindre le poste, puis le rallumer au redémarrage</i> (cochée d'office) éteint le poste quand une mise à jour relance OndeLog, et la nouvelle version le rallume aussitôt (CAT direct seulement, pas rigctld).</p>
 
+<h3 id="reglages-poste">Réglages du poste : façade, menus, mémoires</h3>
+<figure><img src="img/reglages_poste.jpg" alt=""><figcaption>Trafic › Réglages du poste, onglet Façade (FT-991A)</figcaption></figure>
+<p><i>Trafic › Réglages du poste (façade, menus, mémoires)…</i> règle le poste depuis le PC, comme avec ses boutons et son écran tactile. OndeLog lit d'abord les valeurs du poste, puis les relit toutes les 30 secondes (pas pendant une émission, ni quand la fenêtre FT8, RTTY, SSTV, VARA, CW ou un scan est ouvert). Un curseur part au poste quand vous relâchez la souris, une case ou une liste tout de suite. <b>Relire le poste</b> recharge tout après un réglage fait sur le poste.</p>
+<ul>
+  <li><b>Façade</b> : volume (gain BF), gain HF, squelch, préampli (IPO, AMP 1, AMP 2), atténuateur, AGC ; noise blanker et son niveau, réducteur de bruit DNR et son niveau, notch automatique DNF, notch manuel et sa fréquence ; contour, filtre audio APF, largeur du filtre, décalage FI, filtre étroit ; vitesse du manipulateur, tonalité CW, manipulateur électronique, break-in ; coupleur d'antenne et lancement de l'accord, verrouillage, clarifiers RIT et XIT, VFO A → B, échange des VFO. Seules les commandes que le poste accepte apparaissent.</li>
+  <li><b>Audio</b> : les réglages de réception (volume, gain HF, squelch, DNR, NB, DNF, contour, filtre) et d'émission (puissance, micro, processeur, égaliseur, moniteur, VOX) réunis sur une page.</li>
+  <li><b>Menus du poste</b> : les 153 menus du FT-991 / FT-991A (EX001 à EX153), voir ci-dessous.</li>
+  <li><b>Mémoires</b> : ouvre l'éditeur de mémoires (chapitre 16 : lire, modifier nom, fréquence, mode, relais et tonalité, puis écrire dans le poste) ; boutons <b>VFO → mémoire en cours</b> (comme A→M sur le poste : enregistre le VFO dans le canal sélectionné) et <b>Mémoire → VFO</b>.</li>
+</ul>
+<p>Postes pris en charge : Yaesu récents en CAT natif (FT-991A, et pour l'essentiel FT-891, FTDX10, FTDX101, FT-710) ; Icom en CAT natif (volume, gain HF, squelch, préampli, atténuateur, AGC, NB, NR, notch, CW, coupleur, verrouillage, VFO) ; rigctld pour quelques réglages (volume, gain HF, NB, NR, notch, verrouillage, coupleur).</p>
+<h3 id="menus-poste">Menus du FT-991A</h3>
+<figure><img src="img/menus_poste.jpg" alt=""><figcaption>Onglet Menus du poste : nom affiché par le poste, rôle en français, valeur</figcaption></figure>
+<p><b>Lire les menus du poste</b> charge les 153 menus (une dizaine de secondes). Chaque ligne montre le numéro, le nom affiché par le poste, son rôle en français et la valeur. Une liste ou un nombre modifié est envoyé au poste, puis relu : une roue tourne pendant l'envoi, et ⚠ signale une valeur refusée (le survol donne la valeur gardée par le poste). Pour un nombre, faites glisser la souris ou double-cliquez pour le taper. <b>Chercher</b> filtre par numéro, nom ou mot (« DATA », « 072 », « micro »), <b>Groupe</b> par famille (Mode DATA, Égaliseur micro, Émission…).</p>
+<ul>
+  <li>À chaque lecture, une copie des menus est enregistrée dans le dossier <code>sauvegardes</code> des données d'OndeLog (<code>menus-ft991-date.csv</code>). <b>Enregistrer dans un fichier…</b> en fait une où vous voulez ; <b>Restaurer un fichier…</b> renvoie au poste les menus du fichier qui diffèrent : pratique pour garder un réglage FT8, un réglage phonie, ou après une remise à zéro du poste.</li>
+  <li>Les menus 031 CAT RATE, 032 CAT TOT et 033 CAT RTS s'affichent sans pouvoir être changés : les modifier par le CAT couperait la liaison. Changez-les sur le poste, puis dans Paramètres › Poste.</li>
+  <li>Menus utiles en numérique : 062 DATA MODE, 070 DATA IN SELECT, 071 DATA PTT SELECT, 072 DATA PORT SELECT, 073 DATA OUT LEVEL, 146 à 148 DATA VOX.</li>
+</ul>
+<h3 id="vignette-audio">Vignette Réglages audio</h3>
+<figure class="small"><img src="img/vignette_audio.jpg" alt=""><figcaption>La vignette à la place du waterfall</figcaption></figure>
+<p>Le bouton 🔊 en haut à droite du waterfall (ou <i>Affichage › Réglages audio du poste à la place du waterfall</i>) remplace le waterfall par une vignette de réglages : boutons NB, DNR, DNF, NAR, PROC, MONI et VOX, curseurs volume, gain HF, DNR, micro, puissance, processeur (et moniteur, squelch, largeur si la place le permet). <b>Waterfall</b> revient au waterfall, <b>Tous les réglages…</b> ouvre la fenêtre Réglages du poste. Le choix est gardé d'un lancement à l'autre.</p>
+
 <h3 id="audio-emission">Audio d'émission</h3>
 <figure class="small"><img src="img/audio_emission.jpg" alt=""><figcaption>Trafic › Audio d'émission (IC-7300)</figcaption></figure>
 <p><i>Trafic › Audio d'émission (micro, processeur, VOX)…</i> lit sur le poste et règle par le CAT : la <b>puissance</b>, le <b>gain micro</b>, le <b>processeur</b> (compresseur) et son niveau, l'<b>égaliseur micro</b> (Yaesu), l'<b>écoute de l'émission</b> (moniteur) et son niveau, le <b>VOX</b> et son gain. Seuls les réglages que le poste accepte apparaissent. Un curseur est envoyé au poste quand vous relâchez la souris ; une case l'est tout de suite. <b>Relire le poste</b> recharge les valeurs après un réglage fait sur la face avant.</p>
@@ -186,7 +208,7 @@
   <li><b>Kenwood</b> : puissance, gain micro, processeur et VOX. <b>Elecraft</b> : puissance et gain micro.</li>
   <li><b>rigctld</b> : selon ce que Hamlib sait faire pour le poste, puissance en %.</li>
 </ul>
-<p>Les réglages fins de l'égaliseur (fréquence, niveau et largeur des 3 bandes) et des filtres d'émission se font dans les menus du poste.</p>
+<p>Les réglages fins de l'égaliseur (fréquence, niveau et largeur des 3 bandes) et des filtres d'émission sont dans l'onglet <b>Menus du poste</b> de la fenêtre Réglages du poste (FT-991A), ou dans les menus du poste pour les autres modèles.</p>
 
 <h3 id="distance">Piloter le poste à distance</h3>
 <figure class="small"><img src="img/distance.jpg" alt=""><figcaption>Réseau › Accès à distance, sur le PC relié au poste</figcaption></figure>
@@ -420,6 +442,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li><b>Clic sur une ligne</b> (ou sur ▶ et le numéro) : le poste passe en <b>mode mémoire</b> sur ce canal, et affiche son nom (Yaesu et Icom). Un canal ajouté ou modifié mais pas encore écrit dans le poste (en orange), ou un poste d'une autre marque, se règle sur la fréquence et le mode du canal, en VFO.</li>
   <li><b>Lire les mémoires du poste</b> : lit les canaux programmés dans le poste. Les Yaesu récents (FT-991A, FT-891, FTdx…) et les Icom (IC-7300, IC-705, IC-9700…) sont pris en charge en CAT natif. Pour l'IC-705 et l'IC-905, choisissez le groupe de mémoires ; pour l'IC-9700, la bande. À chaque lecture, le contenu du poste est sauvegardé en CSV dans le dossier <code>sauvegardes</code> des données d'OndeLog.</li>
   <li><b>Écrire dans le poste</b> : écrit les canaux modifiés (en orange), puis les relit pour vérifier. Le message indique combien de canaux sont vérifiés. Avec un Icom, lisez d'abord les mémoires : un canal programmé sert de modèle aux réglages qu'OndeLog ne connaît pas.</li>
+  <li>La fenêtre <i>Trafic › Réglages du poste</i>, onglet Mémoires, ouvre aussi cet éditeur et ajoute les boutons <b>VFO → mémoire en cours</b> et <b>Mémoire → VFO</b> (chapitre 5).</li>
   <li><b>Ajouter un canal</b> reprend la fréquence et le mode du poste. <b>Retirer le canal de la liste</b> ne touche pas au poste.</li>
   <li><b>Importer / Exporter CSV</b> : colonnes Canal, Nom, Fréquence (MHz), Mode, Relais, Décalage (kHz), Tonalité, CTCSS (Hz), séparées par des points-virgules. À l'import, les colonnes sont reconnues par leur titre (les exports CHIRP sont acceptés pour l'essentiel).</li>
 </ul>

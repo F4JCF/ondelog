@@ -202,6 +202,8 @@ pub struct Settings {
     pub wf_device: String,
     pub wf_max_hz: f32,
     pub show_station_panel: bool,
+    /// panneau station : vignette « Réglages audio » à la place du waterfall
+    pub station_audio: bool,
     pub rig_host: String,
     pub rig_port: u16,
 }
@@ -360,6 +362,7 @@ impl Default for Settings {
             wf_device: String::new(),
             wf_max_hz: 3000.0,
             show_station_panel: true,
+            station_audio: false,
             rig_host: "127.0.0.1".into(),
             rig_port: 4532,
         }

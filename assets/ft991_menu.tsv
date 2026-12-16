@@ -1,0 +1,155 @@
+# Menus EX du FT-991 / FT-991A (d'après le tableau EX du manuel CAT Yaesu)
+# num	chiffres	type	nom affiché	groupe	description	valeurs
+001	4	num	AGC FAST DELAY	Affichage	Retard AGC rapide	20|4000|20|ms|1
+002	4	num	AGC MID DELAY	Affichage	Retard AGC moyen	20|4000|20|ms|1
+003	4	num	AGC SLOW DELAY	Affichage	Retard AGC lent	20|4000|20|ms|1
+004	1	enum	HOME FUNCTION	Affichage	Fonction de l'écran d'accueil	0=SCOPE|1=FUNCTION
+005	1	num	MY CALL INDICATION	Affichage	Durée d'affichage de l'indicatif	0|5|1|s|1
+006	1	enum	DISPLAY COLOR	Affichage	Couleur de l'affichage	0=BLUE|1=GRAY|2=GREEN|3=ORANGE|4=PURPLE|5=RED|6=SKY BLUE
+007	1	enum	DIMMER LED	Affichage	Luminosité des voyants	0=1|1=2
+008	2	num	DIMMER TFT	Affichage	Luminosité de l'écran	0|15|1||1
+009	1	enum	BAR MTR PEAK HOLD	Affichage	Maintien de crête du bargraphe	0=OFF|1=0.5 sec|2=1.0 sec|3=2.0 sec
+010	3	num	DVS RX OUT LEVEL	Affichage	Niveau de lecture des messages vocaux (DVS)	0|100|1||1
+011	3	num	DVS TX OUT LEVEL	Affichage	Niveau d'émission des messages vocaux (DVS)	0|100|1||1
+012	1	enum	KEYER TYPE	CW et manipulateur	Type de manipulateur	0=OFF|1=BUG|2=ELEKEY-A|3=ELEKEY-B|4=ELEKEY-Y|5=ACS
+013	1	enum	KEYER DOT/DASH	CW et manipulateur	Inversion point/trait	0=NORMAL|1=REVERSE
+014	2	num	CW WEIGHT	CW et manipulateur	Poids CW	25|45|1||10
+015	3	num	BEACON INTERVAL	CW et manipulateur	Intervalle de la balise	0|690|1|s|1
+016	1	enum	NUMBER STYLE	CW et manipulateur	Format des numéros de concours	0=1290|1=AUNO|2=AUNT|3=A2NO|4=A2NT|5=12NO|6=12NT
+017	4	num	CONTEST NUMBER	CW et manipulateur	Numéro de concours	0|9999|1||1
+018	1	enum	CW MEMORY 1	CW et manipulateur	Mémoire CW 1 : texte ou message	0=TEXT|1=MESSAGE
+019	1	enum	CW MEMORY 2	CW et manipulateur	Mémoire CW 2 : texte ou message	0=TEXT|1=MESSAGE
+020	1	enum	CW MEMORY 3	CW et manipulateur	Mémoire CW 3 : texte ou message	0=TEXT|1=MESSAGE
+021	1	enum	CW MEMORY 4	CW et manipulateur	Mémoire CW 4 : texte ou message	0=TEXT|1=MESSAGE
+022	1	enum	CW MEMORY 5	CW et manipulateur	Mémoire CW 5 : texte ou message	0=TEXT|1=MESSAGE
+023	1	enum	NB WIDTH	Réception	Largeur du NB	0=1 ms|1=3 ms|2=10 ms
+024	1	enum	NB REJECTION	Réception	Réjection du NB	0=10 dB|1=30 dB|2=50 dB
+025	2	num	NB LEVEL	Réception	Niveau du NB	0|10|1||1
+026	3	num	BEEP LEVEL	Général et CAT	Niveau des bips	0|100|1||1
+027	5	text	TIME ZONE UTC	Général et CAT	Fuseau horaire	
+028	1	enum	GPS/232C SELECT	Général et CAT	Prise GPS/RS-232C	0=GPS1|1=GPS2|3=RS232C
+029	1	enum	232C RATE	Général et CAT	Vitesse RS-232C	0=4800 bps|1=9600 bps|2=19200 bps|3=38400 bps
+030	1	enum	232C TOT	Général et CAT	Délai RS-232C	0=10 msec|1=100 msec|2=1000 msec|3=3000 msec
+031	1	enum	CAT RATE	Général et CAT	Vitesse du CAT	0=4800 bps|1=9600 bps|2=19200 bps|3=38400 bps
+032	1	enum	CAT TOT	Général et CAT	Délai du CAT	0=10 msec|1=100 msec|2=1000 msec|3=3000 msec
+033	1	enum	CAT RTS	Général et CAT	RTS du CAT	0=DISABLE|1=ENABLE
+034	1	enum	MEM GROUP	Général et CAT	Groupes de mémoires	0=DISABLE|1=ENABLE
+035	3	signed	QUICK SPLIT FREQ	Général et CAT	Écart du split rapide	-20|20|1|kHz|1
+036	2	num	TX TOT	Général et CAT	Minuterie d'émission (TOT)	0|30|1|min|1
+037	1	enum	MIC SCAN	Général et CAT	Scan par le micro	0=DISABLE|1=ENABLE
+038	1	enum	MIC SCAN RESUME	Général et CAT	Reprise du scan micro	0=PAUSE|1=TIME
+039	3	signed	REF FREQ ADJ	Général et CAT	Ajustement de la référence de fréquence	-25|25|1||1
+040	1	enum	CLAR MODE SELECT	Général et CAT	Clarifier : RX, TX ou les deux	0=RX|1=TX|2=TRX
+041	2	enum	AM LCUT FREQ	Mode AM	AM : coupe-bas	00=OFF|01=100 Hz|02=150 Hz|03=200 Hz|04=250 Hz|05=300 Hz|06=350 Hz|07=400 Hz|08=450 Hz|09=500 Hz|10=550 Hz|11=600 Hz|12=650 Hz|13=700 Hz|14=750 Hz|15=800 Hz|16=850 Hz|17=900 Hz|18=950 Hz|19=1000 Hz
+042	1	enum	AM LCUT SLOPE	Mode AM	AM : pente du coupe-bas	0=6 dB/oct|1=18 dB/oct
+043	2	enum	AM HCUT FREQ	Mode AM	AM : coupe-haut	00=OFF|01=700 Hz|02=750 Hz|03=800 Hz|04=850 Hz|05=900 Hz|06=950 Hz|07=1000 Hz|08=1050 Hz|09=1100 Hz|10=1150 Hz|11=1200 Hz|12=1250 Hz|13=1300 Hz|14=1350 Hz|15=1400 Hz|16=1450 Hz|17=1500 Hz|18=1550 Hz|19=1600 Hz|20=1650 Hz|21=1700 Hz|22=1750 Hz|23=1800 Hz|24=1850 Hz|25=1900 Hz|26=1950 Hz|27=2000 Hz|28=2050 Hz|29=2100 Hz|30=2150 Hz|31=2200 Hz|32=2250 Hz|33=2300 Hz|34=2350 Hz|35=2400 Hz|36=2450 Hz|37=2500 Hz|38=2550 Hz|39=2600 Hz|40=2650 Hz|41=2700 Hz|42=2750 Hz|43=2800 Hz|44=2850 Hz|45=2900 Hz|46=2950 Hz|47=3000 Hz|48=3050 Hz|49=3100 Hz|50=3150 Hz|51=3200 Hz|52=3250 Hz|53=3300 Hz|54=3350 Hz|55=3400 Hz|56=3450 Hz|57=3500 Hz|58=3550 Hz|59=3600 Hz|60=3650 Hz|61=3700 Hz|62=3750 Hz|63=3800 Hz|64=3850 Hz|65=3900 Hz|66=3950 Hz|67=4000 Hz
+044	1	enum	AM HCUT SLOPE	Mode AM	AM : pente du coupe-haut	0=6 dB/oct|1=18 dB/oct
+045	1	enum	AM MIC SELECT	Mode AM	AM : entrée micro	0=MIC|1=REAR
+046	3	num	AM OUT LEVEL	Mode AM	AM : niveau de sortie audio	0|100|1||1
+047	1	enum	AM PTT SELECT	Mode AM	AM : commande d'émission (PTT)	0=DAKY|1=RTS|2=DTR
+048	1	enum	AM PORT SELECT	Mode AM	AM : port audio	0=DATA|1=USB
+049	3	num	AM DATA GAIN	Mode AM	AM : gain des données	0|100|1||1
+050	2	enum	CW LCUT FREQ	Mode CW	CW : coupe-bas	00=OFF|01=100 Hz|02=150 Hz|03=200 Hz|04=250 Hz|05=300 Hz|06=350 Hz|07=400 Hz|08=450 Hz|09=500 Hz|10=550 Hz|11=600 Hz|12=650 Hz|13=700 Hz|14=750 Hz|15=800 Hz|16=850 Hz|17=900 Hz|18=950 Hz|19=1000 Hz
+051	1	enum	CW LCUT SLOPE	Mode CW	CW : pente du coupe-bas	0=6 dB/oct|1=18 dB/oct
+052	2	enum	CW HCUT FREQ	Mode CW	CW : coupe-haut	00=OFF|01=700 Hz|02=750 Hz|03=800 Hz|04=850 Hz|05=900 Hz|06=950 Hz|07=1000 Hz|08=1050 Hz|09=1100 Hz|10=1150 Hz|11=1200 Hz|12=1250 Hz|13=1300 Hz|14=1350 Hz|15=1400 Hz|16=1450 Hz|17=1500 Hz|18=1550 Hz|19=1600 Hz|20=1650 Hz|21=1700 Hz|22=1750 Hz|23=1800 Hz|24=1850 Hz|25=1900 Hz|26=1950 Hz|27=2000 Hz|28=2050 Hz|29=2100 Hz|30=2150 Hz|31=2200 Hz|32=2250 Hz|33=2300 Hz|34=2350 Hz|35=2400 Hz|36=2450 Hz|37=2500 Hz|38=2550 Hz|39=2600 Hz|40=2650 Hz|41=2700 Hz|42=2750 Hz|43=2800 Hz|44=2850 Hz|45=2900 Hz|46=2950 Hz|47=3000 Hz|48=3050 Hz|49=3100 Hz|50=3150 Hz|51=3200 Hz|52=3250 Hz|53=3300 Hz|54=3350 Hz|55=3400 Hz|56=3450 Hz|57=3500 Hz|58=3550 Hz|59=3600 Hz|60=3650 Hz|61=3700 Hz|62=3750 Hz|63=3800 Hz|64=3850 Hz|65=3900 Hz|66=3950 Hz|67=4000 Hz
+053	1	enum	CW HCUT SLOPE	Mode CW	CW : pente du coupe-haut	0=6 dB/oct|1=18 dB/oct
+054	3	num	CW OUT LEVEL	Mode CW	CW : niveau de sortie audio	0|100|1||1
+055	1	enum	CW AUTO MODE	Mode CW	CW automatique (manip en SSB)	0=OFF|1=50 MHz|2=ON
+056	1	enum	CW BK-IN TYPE	Mode CW	Type de break-in	0=SEMI BREAK-IN|1=FULL BREAK-IN
+057	4	num	CW BK-IN DELAY	Mode CW	Retard du break-in	30|3000|10|ms|1
+058	1	enum	CW WAVE SHAPE	Mode CW	Forme de l'onde CW	0=1 msec|1=2 msec|2=4 msec|3=6 msec
+059	1	enum	CW FREQ DISPLAY	Mode CW	Affichage de la fréquence CW	0=DIRECT FREQ|1=PITCH OFFSET
+060	1	enum	PC KEYING	Mode CW	Manipulation par le PC	0=OFF|1=DAKY|2=RTS|3=DTR
+061	1	enum	QSK DELAY TIME	Mode CW	Retard QSK	0=15 msec|1=20 msec|2=25 mesc|3=30 msec
+062	1	enum	DATA MODE	Mode DATA	Mode DATA : PSK ou autre	0=PSK|1=OTHER
+063	1	enum	PSK TONE	Mode DATA	Tonalité PSK	0=1000 Hz|1=1500 Hz|2=2000 Hz
+064	5	signed	OTHER DISP (SSB)	Mode DATA	DATA autre : décalage d'affichage	-3000|3000|10|Hz|1
+065	5	signed	OTHER SHIFT (SSB)	Mode DATA	DATA autre : décalage de fréquence	-3000|3000|10|Hz|1
+066	2	enum	DATA LCUT FREQ	Mode DATA	DATA : coupe-bas	00=OFF|01=100 Hz|02=150 Hz|03=200 Hz|04=250 Hz|05=300 Hz|06=350 Hz|07=400 Hz|08=450 Hz|09=500 Hz|10=550 Hz|11=600 Hz|12=650 Hz|13=700 Hz|14=750 Hz|15=800 Hz|16=850 Hz|17=900 Hz|18=950 Hz|19=1000 Hz
+067	1	enum	DATA LCUT SLOPE	Mode DATA	DATA : pente du coupe-bas	0=6 dB/oct|1=18 dB/oct
+068	2	enum	DATA HCUT FREQ	Mode DATA	DATA : coupe-haut	00=OFF|01=700 Hz|02=750 Hz|03=800 Hz|04=850 Hz|05=900 Hz|06=950 Hz|07=1000 Hz|08=1050 Hz|09=1100 Hz|10=1150 Hz|11=1200 Hz|12=1250 Hz|13=1300 Hz|14=1350 Hz|15=1400 Hz|16=1450 Hz|17=1500 Hz|18=1550 Hz|19=1600 Hz|20=1650 Hz|21=1700 Hz|22=1750 Hz|23=1800 Hz|24=1850 Hz|25=1900 Hz|26=1950 Hz|27=2000 Hz|28=2050 Hz|29=2100 Hz|30=2150 Hz|31=2200 Hz|32=2250 Hz|33=2300 Hz|34=2350 Hz|35=2400 Hz|36=2450 Hz|37=2500 Hz|38=2550 Hz|39=2600 Hz|40=2650 Hz|41=2700 Hz|42=2750 Hz|43=2800 Hz|44=2850 Hz|45=2900 Hz|46=2950 Hz|47=3000 Hz|48=3050 Hz|49=3100 Hz|50=3150 Hz|51=3200 Hz|52=3250 Hz|53=3300 Hz|54=3350 Hz|55=3400 Hz|56=3450 Hz|57=3500 Hz|58=3550 Hz|59=3600 Hz|60=3650 Hz|61=3700 Hz|62=3750 Hz|63=3800 Hz|64=3850 Hz|65=3900 Hz|66=3950 Hz|67=4000 Hz
+069	1	enum	DATA HCUT SLOPE	Mode DATA	DATA : pente du coupe-haut	0=6 dB/oct|1=18 dB/oct
+070	1	enum	DATA IN SELECT	Mode DATA	DATA : entrée audio	0=MIC|1=REAR
+071	1	enum	DATA PTT SELECT	Mode DATA	DATA : commande d'émission (PTT)	0=DAKY|1=RTS|2=DTR
+072	1	enum	DATA PORT SELECT	Mode DATA	DATA : port audio	1=DATA|2=USB
+073	3	num	DATA OUT LEVEL	Mode DATA	DATA : niveau de sortie audio	0|100|1||1
+074	1	enum	FM MIC SELECT	Mode FM	FM : entrée micro	0=MIC|1=REAR
+075	3	num	FM OUT LEVEL	Mode FM	FM : niveau de sortie audio	0|100|1||1
+076	1	enum	FM PKT PTT SELECT	Mode FM	Packet FM : commande d'émission	0=DAKY|1=RTS|2=DTR
+077	1	enum	FM PKT PORT SELECT	Mode FM	Packet FM : port audio	1=DATA|2=USB
+078	3	num	FM PKT TX GAIN	Mode FM	Packet FM : gain d'émission	0|100|1||1
+079	1	enum	FM PKT MODE	Mode FM	Packet FM : vitesse	0=1200|1=9600
+080	4	num	RPT SHIFT 28MHz	Mode FM	Décalage relais 28 MHz	0|1000|10|kHz|1
+081	4	num	RPT SHIFT 50MHz	Mode FM	Décalage relais 50 MHz	0|4000|10|kHz|1
+082	4	num	RPT SHIFT 144MHz	Mode FM	Décalage relais 144 MHz	0|4000|10|kHz|1
+083	5	num	RPT SHIFT 430MHz	Mode FM	Décalage relais 430 MHz	0|10000|10|kHz|1
+084	1	enum	ARS 144MHz	Mode FM	Décalage relais automatique 144 MHz	0=OFF|1=ON
+085	1	enum	ARS 430MHz	Mode FM	Décalage relais automatique 430 MHz	0=OFF|1=ON
+086	1	enum	DCS POLARITY	Mode FM	Polarité DCS	0=Tn-Rn|1=Tn-Riv|2=Tiv-Rn|3=Tiv-Riv
+087	0	ro	RADIO ID	C4FM numérique	Identifiant radio	
+088	1	enum	GM DISPLY	C4FM numérique	Affichage GM	0=DISTANCE|1=STRENGTH
+089	1	enum	DISTANCE	C4FM numérique	Unité de distance	0=km|1=mile
+090	1	enum	AMS TX MODE	C4FM numérique	Mode d'émission AMS	0=AUTO|1=MANUAL|2=DN|3=VW|4=ANALOG
+091	1	enum	STANDBY BEEP	C4FM numérique	Bip de fin d'émission	0=OFF|1=ON
+092	2	enum	RTTY LCUT FREQ	Mode RTTY	RTTY : coupe-bas	00=OFF|01=100 Hz|02=150 Hz|03=200 Hz|04=250 Hz|05=300 Hz|06=350 Hz|07=400 Hz|08=450 Hz|09=500 Hz|10=550 Hz|11=600 Hz|12=650 Hz|13=700 Hz|14=750 Hz|15=800 Hz|16=850 Hz|17=900 Hz|18=950 Hz|19=1000 Hz
+093	1	enum	RTTY LCUT SLOPE	Mode RTTY	RTTY : pente du coupe-bas	0=6 dB/oct|1=18 dB/oct
+094	2	enum	RTTY HCUT FREQ	Mode RTTY	RTTY : coupe-haut	00=OFF|01=700 Hz|02=750 Hz|03=800 Hz|04=850 Hz|05=900 Hz|06=950 Hz|07=1000 Hz|08=1050 Hz|09=1100 Hz|10=1150 Hz|11=1200 Hz|12=1250 Hz|13=1300 Hz|14=1350 Hz|15=1400 Hz|16=1450 Hz|17=1500 Hz|18=1550 Hz|19=1600 Hz|20=1650 Hz|21=1700 Hz|22=1750 Hz|23=1800 Hz|24=1850 Hz|25=1900 Hz|26=1950 Hz|27=2000 Hz|28=2050 Hz|29=2100 Hz|30=2150 Hz|31=2200 Hz|32=2250 Hz|33=2300 Hz|34=2350 Hz|35=2400 Hz|36=2450 Hz|37=2500 Hz|38=2550 Hz|39=2600 Hz|40=2650 Hz|41=2700 Hz|42=2750 Hz|43=2800 Hz|44=2850 Hz|45=2900 Hz|46=2950 Hz|47=3000 Hz|48=3050 Hz|49=3100 Hz|50=3150 Hz|51=3200 Hz|52=3250 Hz|53=3300 Hz|54=3350 Hz|55=3400 Hz|56=3450 Hz|57=3500 Hz|58=3550 Hz|59=3600 Hz|60=3650 Hz|61=3700 Hz|62=3750 Hz|63=3800 Hz|64=3850 Hz|65=3900 Hz|66=3950 Hz|67=4000 Hz
+095	1	enum	RTTY HCUT SLOPE	Mode RTTY	RTTY : pente du coupe-haut	0=6 dB/oct|1=18 dB/oct
+096	1	enum	RTTY SHIFT PORT	Mode RTTY	RTTY : manipulation par	0=SHIFT|1=DTR|2=RTS
+097	1	enum	RTTY POLARITY-RX	Mode RTTY	RTTY : polarité en réception	0=NORMAL|1=REVERSE
+098	1	enum	RTTY POLARITY-TX	Mode RTTY	RTTY : polarité en émission	0=NORMAL|1=REVERSE
+099	3	num	RTTY OUT LEVEL	Mode RTTY	RTTY : niveau de sortie audio	0|100|1||1
+100	1	enum	RTTY SHIFT FREQ	Mode RTTY	RTTY : shift	0=170 Hz|1=200 Hz|2=425 Hz|3=850 Hz
+101	1	enum	RTTY MARK FREQ	Mode RTTY	RTTY : fréquence de marque	1=1275 Hz|2=2125 Hz
+102	2	enum	SSB LCUT FREQ	Mode SSB	SSB : coupe-bas	00=OFF|01=100 Hz|02=150 Hz|03=200 Hz|04=250 Hz|05=300 Hz|06=350 Hz|07=400 Hz|08=450 Hz|09=500 Hz|10=550 Hz|11=600 Hz|12=650 Hz|13=700 Hz|14=750 Hz|15=800 Hz|16=850 Hz|17=900 Hz|18=950 Hz|19=1000 Hz
+103	1	enum	SSB LCUT SLOPE	Mode SSB	SSB : pente du coupe-bas	0=6 dB/oct|1=18 dB/oct
+104	2	enum	SSB HCUT FREQ	Mode SSB	SSB : coupe-haut	00=OFF|01=700 Hz|02=750 Hz|03=800 Hz|04=850 Hz|05=900 Hz|06=950 Hz|07=1000 Hz|08=1050 Hz|09=1100 Hz|10=1150 Hz|11=1200 Hz|12=1250 Hz|13=1300 Hz|14=1350 Hz|15=1400 Hz|16=1450 Hz|17=1500 Hz|18=1550 Hz|19=1600 Hz|20=1650 Hz|21=1700 Hz|22=1750 Hz|23=1800 Hz|24=1850 Hz|25=1900 Hz|26=1950 Hz|27=2000 Hz|28=2050 Hz|29=2100 Hz|30=2150 Hz|31=2200 Hz|32=2250 Hz|33=2300 Hz|34=2350 Hz|35=2400 Hz|36=2450 Hz|37=2500 Hz|38=2550 Hz|39=2600 Hz|40=2650 Hz|41=2700 Hz|42=2750 Hz|43=2800 Hz|44=2850 Hz|45=2900 Hz|46=2950 Hz|47=3000 Hz|48=3050 Hz|49=3100 Hz|50=3150 Hz|51=3200 Hz|52=3250 Hz|53=3300 Hz|54=3350 Hz|55=3400 Hz|56=3450 Hz|57=3500 Hz|58=3550 Hz|59=3600 Hz|60=3650 Hz|61=3700 Hz|62=3750 Hz|63=3800 Hz|64=3850 Hz|65=3900 Hz|66=3950 Hz|67=4000 Hz
+105	1	enum	SSB HCUT SLOPE	Mode SSB	SSB : pente du coupe-haut	0=6 dB/oct|1=18 dB/oct
+106	1	enum	SSB MIC SELECT	Mode SSB	SSB : entrée micro	0=MIC|1=REAR
+107	3	num	SSB OUT LEVEL	Mode SSB	SSB : niveau de sortie audio	0|100|1||1
+108	1	enum	SSB PTT SELECT	Mode SSB	SSB : commande d'émission (PTT)	0=DAKY|1=RTS|2=DTR
+109	1	enum	SSB PORT SELECT	Mode SSB	SSB : port audio	0=DATA|1=USB
+110	1	enum	SSB TX BPF	Mode SSB	SSB : bande passante d'émission	0=50 ~ 3000|1=100 ~ 2900|2=200 ~ 2800|3=300 ~ 2700|4=400 ~ 2600
+111	1	enum	APF WIDTH	Filtres et DSP	Largeur de l'APF	0=NARROW|1=MEDIUM|2=WIDE
+112	3	signed	CONTOUR LEVEL	Filtres et DSP	Niveau du contour	-40|20|1||1
+113	2	num	CONTOUR WIDTH	Filtres et DSP	Largeur du contour	1|11|1||1
+114	1	enum	IF NOTCH WIDTH	Filtres et DSP	Largeur du notch FI	0=NARROW|1=WIDE
+115	1	enum	SCP DISPLAY MODE	Analyseur de spectre	Analyseur : spectre ou chute d'eau	0=SPECTRUM|1=WATER FALL
+116	2	enum	SCP SPAN FREQ	Analyseur de spectre	Analyseur : largeur affichée	03=50 kHz|04=100 kHz|05=200 kHz|06=500 kHz|07=1000 kHz
+117	1	enum	SPECTRUM COLOR	Analyseur de spectre	Couleur du spectre	0=BLUE|1=GRAY|2=GREEN|3=ORANGE|4=PURPLE|5=RED|6=SKY BLUE
+118	1	enum	WATER FALL COLOR	Analyseur de spectre	Couleur de la chute d'eau	0=BLUE|1=GRAY|2=GREEN|3=ORANGE|4=PURPLE|5=RED|6=SKY BLUE|7=MULTI
+119	2	enum	PRMTRC EQ1 FREQ	Égaliseur micro	Égaliseur micro 1 : fréquence	01=100|02=200|03=300|04=400|05=500|06=600|07=700 Hz
+120	3	signed	PRMTRC EQ1 LEVEL	Égaliseur micro	Égaliseur micro 1 : niveau	-20|10|1||1
+121	2	num	PRMTRC EQ1 BWTH	Égaliseur micro	Égaliseur micro 1 : largeur	1|10|1||1
+122	2	enum	PRMTRC EQ2 FREQ	Égaliseur micro	Égaliseur micro 2 : fréquence	00=OFF|01=700|02=800|03=900|04=1000|05=1100|06=1200|07=1300|08=1400|09=1500 Hz
+123	3	signed	PRMTRC EQ2 LEVEL	Égaliseur micro	Égaliseur micro 2 : niveau	-20|10|1||1
+124	2	num	PRMTRC EQ2 BWTH	Égaliseur micro	Égaliseur micro 2 : largeur	1|10|1||1
+125	2	enum	PRMTRC EQ3 FREQ	Égaliseur micro	Égaliseur micro 3 : fréquence	00=OFF|01=1500 Hz|02=1600 Hz|03=1700 Hz|04=1800 Hz|05=1900 Hz|06=2000 Hz|07=2100 Hz|08=2200 Hz|09=2300 Hz|10=2400 Hz|11=2500 Hz|12=2600 Hz|13=2700 Hz|14=2800 Hz|15=2900 Hz|16=3000 Hz|17=3100 Hz|18=3200 Hz
+126	3	signed	PRMTRC EQ3 LEVEL	Égaliseur micro	Égaliseur micro 3 : niveau	-20|10|1||1
+127	2	num	PRMTRC EQ3 BWTH	Égaliseur micro	Égaliseur micro 3 : largeur	1|10|1||1
+128	2	enum	P-PRMTRC EQ1 FREQ	Égaliseur micro	Égaliseur avec processeur 1 : fréquence	01=100|02=200|03=300|04=400|05=500|06=600|07=700 Hz
+129	3	signed	P-PRMTRC EQ1 LEVEL	Égaliseur micro	Égaliseur avec processeur 1 : niveau	-20|10|1||1
+130	2	num	P-PRMTRC EQ1 BWTH	Égaliseur micro	Égaliseur avec processeur 1 : largeur	1|10|1||1
+131	2	enum	P-PRMTRC EQ2 FREQ	Égaliseur micro	Égaliseur avec processeur 2 : fréquence	00=OFF|01=700|02=800|03=900|04=1000|05=1100|06=1200|07=1300|08=1400|09=1500 Hz
+132	3	signed	P-PRMTRC EQ2 LEVEL	Égaliseur micro	Égaliseur avec processeur 2 : niveau	-20|10|1||1
+133	2	num	P-PRMTRC EQ2 BWTH	Égaliseur micro	Égaliseur avec processeur 2 : largeur	1|10|1||1
+134	2	enum	P-PRMTRC EQ3 FREQ	Égaliseur micro	Égaliseur avec processeur 3 : fréquence	00=OFF|01=1500 Hz|02=1600 Hz|03=1700 Hz|04=1800 Hz|05=1900 Hz|06=2000 Hz|07=2100 Hz|08=2200 Hz|09=2300 Hz|10=2400 Hz|11=2500 Hz|12=2600 Hz|13=2700 Hz|14=2800 Hz|15=2900 Hz|16=3000 Hz|17=3100 Hz|18=3200 Hz
+135	3	signed	P-PRMTRC EQ3 LEVEL	Égaliseur micro	Égaliseur avec processeur 3 : niveau	-20|10|1||1
+136	2	num	P-PRMTRC EQ3 BWTH	Égaliseur micro	Égaliseur avec processeur 3 : largeur	1|10|1||1
+137	3	num	HF TX MAX POWER	Émission	Puissance maximale HF	5|100|1|W|1
+138	3	num	50M TX MAX POWER	Émission	Puissance maximale 50 MHz	5|100|1|W|1
+139	3	num	144M TX MAX POWER	Émission	Puissance maximale 144 MHz	5|50|1|W|1
+140	3	num	430M TX MAX POWER	Émission	Puissance maximale 430 MHz	5|50|1|W|1
+141	1	enum	TUNER SELECT	Émission	Coupleur d'antenne	0=OFF|1=INTERNAL|2=EXTERNAL|3=ATAS|4=LAMP
+142	1	enum	VOX SELECT	Émission	Entrée du VOX	0=MIC|1=DATA
+143	3	num	VOX GAIN	Émission	Gain du VOX	0|100|1||1
+144	4	num	VOX DELAY	Émission	Retard du VOX	30|3000|10|ms|1
+145	3	num	ANTI VOX GAIN	Émission	Anti-VOX	0|100|1||1
+146	3	num	DATA VOX GAIN	Émission	Gain du VOX en DATA	0|100|1||1
+147	4	num	DATA VOX DELAY	Émission	Retard du VOX en DATA	30|3000|10|ms|1
+148	3	num	ANTI DVOX GAIN	Émission	Anti-VOX en DATA	0|100|1||1
+149	1	enum	EMERGENCY FREQ TX	Divers	Émission sur la fréquence d'urgence	0=DISABLE|1=ENABLE
+150	1	enum	PRT/WIRES FREQ	Divers	Fréquence WIRES	0=MANUAL|1=PRESET
+151	8	num	PRESET FREQUENCY	Divers	Fréquence WIRES préréglée	30000|47000000|1|Hz|1
+152	1	enum	SEARCH SETUP	Divers	Recherche WIRES	0=HISTORY|1=ACTIVITY
+153	2	enum	WIRES DG-ID	Divers	DG-ID WIRES	00=AUTO|01=DG-ID 01|02=DG-ID 02|03=DG-ID 03|04=DG-ID 04|05=DG-ID 05|06=DG-ID 06|07=DG-ID 07|08=DG-ID 08|09=DG-ID 09|10=DG-ID 10|11=DG-ID 11|12=DG-ID 12|13=DG-ID 13|14=DG-ID 14|15=DG-ID 15|16=DG-ID 16|17=DG-ID 17|18=DG-ID 18|19=DG-ID 19|20=DG-ID 20|21=DG-ID 21|22=DG-ID 22|23=DG-ID 23|24=DG-ID 24|25=DG-ID 25|26=DG-ID 26|27=DG-ID 27|28=DG-ID 28|29=DG-ID 29|30=DG-ID 30|31=DG-ID 31|32=DG-ID 32|33=DG-ID 33|34=DG-ID 34|35=DG-ID 35|36=DG-ID 36|37=DG-ID 37|38=DG-ID 38|39=DG-ID 39|40=DG-ID 40|41=DG-ID 41|42=DG-ID 42|43=DG-ID 43|44=DG-ID 44|45=DG-ID 45|46=DG-ID 46|47=DG-ID 47|48=DG-ID 48|49=DG-ID 49|50=DG-ID 50|51=DG-ID 51|52=DG-ID 52|53=DG-ID 53|54=DG-ID 54|55=DG-ID 55|56=DG-ID 56|57=DG-ID 57|58=DG-ID 58|59=DG-ID 59|60=DG-ID 60|61=DG-ID 61|62=DG-ID 62|63=DG-ID 63|64=DG-ID 64|65=DG-ID 65|66=DG-ID 66|67=DG-ID 67|68=DG-ID 68|69=DG-ID 69|70=DG-ID 70|71=DG-ID 71|72=DG-ID 72|73=DG-ID 73|74=DG-ID 74|75=DG-ID 75|76=DG-ID 76|77=DG-ID 77|78=DG-ID 78|79=DG-ID 79|80=DG-ID 80|81=DG-ID 81|82=DG-ID 82|83=DG-ID 83|84=DG-ID 84|85=DG-ID 85|86=DG-ID 86|87=DG-ID 87|88=DG-ID 88|89=DG-ID 89|90=DG-ID 90|91=DG-ID 91|92=DG-ID 92|93=DG-ID 93|94=DG-ID 94|95=DG-ID 95|96=DG-ID 96|97=DG-ID 97|98=DG-ID 98|99=DG-ID 99

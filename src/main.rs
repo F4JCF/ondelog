@@ -43,6 +43,8 @@ mod remote;
 mod remote_ui;
 mod txaudio_ui;
 mod rotor_ui;
+mod rigctl;
+mod rig_ui;
 mod settings;
 mod shared;
 mod solar;
@@ -385,6 +387,7 @@ struct App {
     remote_srv: remote::Server,
     remote_ui: remote_ui::RemoteUi,
     txa: txaudio_ui::TxAudioUi,
+    rig: rig_ui::RigUi,
     /// spot à envoyer au cluster : (indicatif, commentaire)
     spot_send: (String, String),
     /// choix de région proposé pour le profil actif (None = pas de question en cours)
@@ -544,6 +547,7 @@ impl App {
             remote_srv,
             remote_ui: Default::default(),
             txa: Default::default(),
+            rig: Default::default(),
             spot_send: Default::default(),
             region_ask: None,
             region_dismissed: false,
@@ -1240,6 +1244,10 @@ impl App {
                         self.cw_win = true;
                         self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
                     }
+                    if ui.button(crate::i18n::tr("🔧 Réglages du poste (façade, menus, mémoires)…")).clicked() {
+                        ui.close_menu();
+                        self.rig.open = true;
+                    }
                     if ui.button(crate::i18n::tr("🎤 Audio d'émission (micro, processeur, VOX)…")).clicked() {
                         ui.close_menu();
                         self.txa.open = true;
@@ -1293,6 +1301,7 @@ impl App {
                     ui.separator();
                     let mut s = self.shared.settings();
                     let mut changed = ui.checkbox(&mut s.show_station_panel, crate::i18n::tr("Panneau station (fréquence, vu-mètres, waterfall)")).changed();
+                    changed |= ui.add_enabled(s.show_station_panel, egui::Checkbox::new(&mut s.station_audio, crate::i18n::tr("Réglages audio du poste à la place du waterfall"))).changed();
                     changed |= ui.checkbox(&mut s.show_ops_list, crate::i18n::tr("Liste des opérations (activations)")).changed();
                     if changed {
                         s.save();
@@ -2596,7 +2605,14 @@ impl App {
                         .inner_margin(egui::Margin::same(6))
                         .show(ui, |ui| {
                             let size = egui::vec2(wf_w, 144.0);
-                            if cfg.wf_enabled {
+                            if cfg.station_audio {
+                                if self.audio_vignette(ui, size) {
+                                    let mut s = self.shared.settings();
+                                    s.station_audio = false;
+                                    s.save();
+                                    *self.shared.settings.write().unwrap() = s;
+                                }
+                            } else if cfg.wf_enabled {
                                 if let Some(t) = &self.wf_tex {
                                     let r = ui.add(
                                         egui::Image::new(egui::load::SizedTexture::new(
@@ -2673,6 +2689,20 @@ impl App {
                                         );
                                     });
                                 });
+                            }
+                            if !cfg.station_audio {
+                                let r = ui.min_rect();
+                                let b = egui::Rect::from_min_size(r.right_top() + egui::vec2(-30.0, 2.0), egui::vec2(26.0, 20.0));
+                                if ui
+                                    .put(b, egui::Button::new("🔊").small())
+                                    .on_hover_text(crate::i18n::tr("Afficher les réglages audio du poste à la place du waterfall"))
+                                    .clicked()
+                                {
+                                    let mut s = self.shared.settings();
+                                    s.station_audio = true;
+                                    s.save();
+                                    *self.shared.settings.write().unwrap() = s;
+                                }
                             }
                         });
                     // --- Horloge et propagation
@@ -3796,6 +3826,8 @@ impl eframe::App for App {
         self.rotor_window(ctx);
         self.sat_window(ctx);
         self.remote_window(ctx);
+        self.rig_poll(ctx);
+        self.rig_window(ctx);
         self.txaudio_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
