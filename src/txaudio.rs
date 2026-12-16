@@ -5,6 +5,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+/// Niveau réglé en direct pendant la tonalité d'accord (bits d'un f32 ; 0 = niveau fixé à l'appel)
+pub static LIVE_LEVEL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn live(lvl: f32) -> f32 {
+    match LIVE_LEVEL.load(Ordering::Relaxed) {
+        0 => lvl,
+        b => f32::from_bits(b).clamp(0.0, 1.0),
+    }
+}
+
 pub fn now_secs() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
@@ -63,6 +73,7 @@ pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &A
                     return;
                 }
                 let mut p = p2.lock().unwrap();
+                let lvl = live(lvl);
                 for fr in d.chunks_mut(ch) {
                     let v = w2.get(*p).copied().unwrap_or(0.0) * lvl;
                     *p += 1;
@@ -80,6 +91,7 @@ pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &A
                     return;
                 }
                 let mut p = p2.lock().unwrap();
+                let lvl = live(lvl);
                 for fr in d.chunks_mut(ch) {
                     let v = (w2.get(*p).copied().unwrap_or(0.0) * lvl * 32767.0) as i16;
                     *p += 1;

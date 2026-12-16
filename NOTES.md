@@ -1,3 +1,11 @@
+## OndeLog 0.40.1
+
+**FT8 / FT4**
+
+- Nouveau bouton **Accord** à côté du Niveau : il émet une tonalité continue (10 s au plus) à la fréquence TX ; le curseur **Niveau** agit en direct pendant ce temps, pour régler la puissance et l'ALC.
+- Le Niveau s'affiche en pourcentage et ne descend plus jusqu'à zéro. En dessous de 5 %, un avertissement rouge signale que rien ne part.
+- Mode d'emploi mis à jour (chapitre 17).
+
 ## OndeLog 0.40.0
 
 **FT8 / FT4**

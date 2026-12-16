@@ -29,6 +29,8 @@ pub struct DigUi {
     pub seen_seq: u64,
     /// contact établi avec le correspondant : la suite du QSO se fait seule (émission comprise)
     pub engaged: bool,
+    /// tonalité d'accord en cours (réglage du niveau) : arrêt
+    pub tune: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     /// fréquence audio écoutée (repère vert sur la chute d'eau)
     pub rx_hz: f32,
     /// chute d'eau : lignes de spectre (la plus récente en tête), texture, heure de la dernière ligne
@@ -373,6 +375,9 @@ impl App {
 
     pub(crate) fn dig_window(&mut self, ctx: &egui::Context) {
         if !self.dig.open {
+            if let Some(t) = self.dig.tune.take() {
+                t.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
             if self.dig_engine.is_some() {
                 self.dig_engine = None;
             }
@@ -422,6 +427,7 @@ impl App {
         let mut enable = false;
         let mut goto: Option<f64> = None;
         let mut switch: Option<DigTab> = None;
+        let mut tune_click = false;
         let wf_tex = self.dig.wf_tex.clone();
         let mut rx_hz = self.dig.rx_hz;
         egui::Window::new(crate::i18n::tr("📶 Modes numériques — FT8 / FT4")).id(egui::Id::new(WIN_ID)).open(&mut open).default_size([860.0, 700.0]).resizable(true).show(ctx, |ui| {
@@ -712,12 +718,28 @@ impl App {
                     settings_changed = Some(ns);
                 }
                 ui.label(crate::i18n::tr("Niveau"));
-                let mut lv = g.level;
-                if ui.add(egui::Slider::new(&mut lv, 0.0..=1.0).show_value(false)).changed() {
+                let mut lv = g.level.max(0.01);
+                if ui
+                    .add(egui::Slider::new(&mut lv, 0.01..=1.0).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)))
+                    .on_hover_text(crate::i18n::tr("Niveau du son envoyé au poste. Avec « Accord », réglez-le pour que l'ALC bouge à peine et que la puissance soit atteinte."))
+                    .changed()
+                {
                     g.level = lv;
                     let mut ns = settings_changed.clone().unwrap_or(s.clone());
                     ns.dig_level = lv;
                     settings_changed = Some(ns);
+                }
+                let tuning = self.dig.tune.as_ref().map(|t| !t.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false);
+                let tb = if tuning {
+                    egui::Button::new(RichText::new(crate::i18n::tr("■ Arrêter l'accord")).color(egui::Color32::WHITE)).fill(theme::RED())
+                } else {
+                    egui::Button::new(crate::i18n::tr("Accord"))
+                };
+                if ui.add_enabled(!g.transmitting || tuning, tb).on_hover_text(crate::i18n::tr("Émet une tonalité continue à la fréquence TX (10 s au plus) pour régler le niveau : regardez la puissance et l'ALC du poste.")).clicked() {
+                    tune_click = true;
+                }
+                if g.level < 0.05 {
+                    ui.colored_label(theme::RED(), crate::i18n::tr("niveau trop bas : rien ne part"));
                 }
                 let audio_ok = g.rx_end > 0.0 && dig::now_secs() - g.rx_end < 2.0;
                 ui.label(RichText::new(crate::i18n::tr(if g.transmitting { "émission" } else if audio_ok { "réception active" } else { "pas d'audio (Paramètres › Waterfall)" })).color(if g.transmitting {
@@ -730,6 +752,40 @@ impl App {
             });
         });
         self.dig.rx_hz = rx_hz;
+        // pendant l'accord, le curseur Niveau agit tout de suite
+        let tuning_now = self.dig.tune.as_ref().map(|t| !t.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false);
+        crate::txaudio::LIVE_LEVEL.store(if tuning_now { st.lock().unwrap().level.max(0.001).to_bits() } else { 0 }, std::sync::atomic::Ordering::Relaxed);
+        if tune_click {
+            let running = self.dig.tune.as_ref().map(|t| !t.load(std::sync::atomic::Ordering::SeqCst)).unwrap_or(false);
+            if running {
+                if let Some(t) = &self.dig.tune {
+                    t.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
+            } else {
+                self.dig_ensure_data_mode();
+                let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+                self.dig.tune = Some(stop.clone());
+                let (f, lvl, dev) = {
+                    let g = st.lock().unwrap();
+                    (g.tx_freq, g.level, g.out_device.clone())
+                };
+                let (sh, st2) = (self.shared.clone(), st.clone());
+                std::thread::spawn(move || {
+                    let rate = crate::txaudio::output_rate(&dev).unwrap_or(48000);
+                    let n = rate as usize * 10;
+                    let w = 2.0 * std::f32::consts::PI * f / rate as f32;
+                    let wave: Vec<f32> = (0..n).map(|i| (w * i as f32).sin() * 0.9).collect();
+                    st2.lock().unwrap().transmitting = true;
+                    if let Err(e) = crate::txaudio::play(&sh, wave, &dev, lvl, &stop, None) {
+                        st2.lock().unwrap().msg = e;
+                    }
+                    st2.lock().unwrap().transmitting = false;
+                    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+                    crate::txaudio::LIVE_LEVEL.store(0, std::sync::atomic::Ordering::Relaxed);
+                    sh.ctx.request_repaint();
+                });
+            }
+        }
         // fréquence d'émission choisie dans la chute d'eau : retenue d'une fois sur l'autre
         let txf = st.lock().unwrap().tx_freq;
         if (txf - s.dig_tx_hz).abs() > 0.5 {

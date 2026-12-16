@@ -1426,3 +1426,8 @@ Recaler l'horloge	Sync clock
 Recaler l'horloge ({} s)	Sync clock ({} s)
 Corrige l'heure du PC d'après le décalage (DT) des stations reçues, pour la réception et l'émission. Utile quand l'horloge de Windows dérive de plus d'une demi-seconde.	Corrects the PC time from the offset (DT) of received stations, for receive and transmit. Useful when the Windows clock drifts by more than half a second.
 Horloge du PC décalée : synchronisez l'heure de Windows	PC clock is off: synchronise the Windows time
+Niveau du son envoyé au poste. Avec « Accord », réglez-le pour que l'ALC bouge à peine et que la puissance soit atteinte.	Level of the audio sent to the radio. With “Tune”, set it so the ALC barely moves and full power is reached.
+■ Arrêter l'accord	■ Stop tuning
+Accord	Tune
+Émet une tonalité continue à la fréquence TX (10 s au plus) pour régler le niveau : regardez la puissance et l'ALC du poste.	Sends a steady tone at the TX frequency (10 s at most) to set the level: watch the radio's power and ALC.
+niveau trop bas : rien ne part	level too low: nothing is sent
