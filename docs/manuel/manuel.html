@@ -429,16 +429,18 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <h2 id="ft8" class="pb">17. Modes numériques FT8 et FT4</h2>
 <figure><img src="img/ft8.jpg" alt=""><figcaption>Trafic › Modes numériques (FT8, FT4)</figcaption></figure>
 <p>OndeLog décode et émet le FT8 et le FT4 lui-même, sans WSJT-X. Le décodeur est celui de la bibliothèque libre ft8_lib.</p>
+<p>Comme dans CAT Pilot, les modes numériques sont réunis dans <b>une seule fenêtre à onglets</b> : <b>FT8 / FT4</b>, <b>RTTY / PSK31</b> (chapitre 18) et <b>SSTV</b> (chapitre 19). Les trois entrées du menu <i>Trafic</i> ouvrent cette même fenêtre sur le bon onglet ; changer d'onglet arrête le mode précédent. La sortie audio et le niveau sont communs aux trois.</p>
 <h3>Préparer</h3>
 <ul>
   <li><b>Réception</b> : la fenêtre écoute l'entrée audio de la chute d'eau (<i>Paramètres › Waterfall</i>, à activer). Choisissez-y la carte son du poste (par exemple <i>USB Audio CODEC</i> d'un IC-7300 ou d'un FT-991A).</li>
-  <li><b>Émission</b> : choisissez la même carte son dans <b>Sortie audio</b>, en bas de la fenêtre. Réglez le <b>Niveau</b> pour que l'ALC du poste bouge à peine : trop fort, le signal s'élargit et gêne les autres.</li>
+  <li><b>Émission</b> : choisissez la même carte son dans <b>Sortie audio</b>, en bas de la fenêtre (à la première ouverture, OndeLog choisit tout seul la sortie « USB Audio CODEC » du poste s'il la trouve). Réglez le <b>Niveau</b> pour que l'ALC du poste bouge à peine : trop fort, le signal s'élargit et gêne les autres.</li>
   <li><b>Heure</b> : le FT8 exige une horloge juste à une seconde près. Synchronisez l'heure du PC (Windows : <i>Paramètres › Heure › Synchroniser maintenant</i> ; Linux Mint : activée par défaut).</li>
   <li>Choisissez <b>FT8</b> ou <b>FT4</b> et la bande, puis <b>Aller</b> : le poste se place sur la fréquence habituelle, en USB données.</li>
 </ul>
 <h3>Lire les décodages</h3>
 <p>La barre orange montre l'avancement du créneau de 15 s (7,5 s en FT4), « 1er » ou « 2e » créneau selon la minute. À la fin de chaque créneau, les stations décodées s'ajoutent au tableau : heure, rapport signal/bruit en dB, décalage en temps (DT), fréquence audio, message, pays avec son drapeau et distance (calculée sur le locator).</p>
-<p>Les appels <b>CQ</b> sont en vert. Les messages <b>qui vous sont adressés</b> sont en rouge et s'ajoutent aussi au cadre des échanges, sous le tableau, avec vos propres émissions. <b>Seulement mes échanges</b> ne garde dans le tableau que ce qui concerne votre indicatif et votre correspondant.</p>
+<p>La <b>chute d'eau</b>, sous l'horloge, montre la bande audio de 100 à 3 200 Hz. Le cadre vert <b>RX</b> marque la fréquence écoutée, le cadre rouge <b>TX</b> votre fréquence d'émission. Un <b>clic</b> choisit la fréquence écoutée ; <b>Maj+clic</b> ou un <b>clic droit</b> place votre émission sur un endroit libre. Quand vous répondez à une station, le repère RX se place sur elle.</p>
+<p>Les appels <b>CQ</b> sont en vert, en <b>orange</b> s'ils viennent d'un <b>pays (entité DXCC) jamais contacté</b>, en gris si la station est déjà dans le carnet. Les messages <b>qui vous sont adressés</b> sont en rouge et s'ajoutent aussi au cadre des échanges, sous le tableau, avec vos propres émissions. <b>Seulement mes échanges</b> ne garde dans le tableau que ce qui concerne votre indicatif et votre correspondant.</p>
 <h3>Faire un QSO</h3>
 <ul>
   <li><b>Répondre</b> à une station : <b>double-cliquez</b> sur sa ligne. Le correspondant, son locator et le report se remplissent. OndeLog choisit le créneau opposé au sien et <b>active l'émission</b>.</li>
@@ -449,7 +451,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>Le message à émettre peut être choisi dans la liste (les six messages types) ou tapé à la main. <b>TX</b> règle la fréquence audio d'émission : choisissez un endroit libre de la bande passante.</li>
   <li><b>Stop</b> coupe l'émission tout de suite. Par sécurité, l'émission s'arrête aussi toute seule après 6 envois du même message sans réponse.</li>
 </ul>
-<div class="tip">Le bouton rouge « ● Émission activée » montre que l'émission est armée. Le PTT passe par le CAT au début du créneau et retombe dès la fin du message.</div>
+<div class="tip">Avant d'émettre (FT8, RTTY, PSK31 ou SSTV), OndeLog passe le poste en mode données (USB-D, ou FM-D en FM) s'il n'y est pas. Le bouton rouge « ● Émission activée » montre que l'émission est armée. Le PTT passe par le CAT au début du créneau et retombe dès la fin du message.</div>
 
 <h2 id="rtty" class="pb">18. RTTY, PSK31 et VARA</h2>
 <figure><img src="img/rtty.jpg" alt=""><figcaption>Trafic › RTTY et PSK31</figcaption></figure>

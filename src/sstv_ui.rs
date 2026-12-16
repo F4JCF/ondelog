@@ -349,8 +349,10 @@ impl App {
         let mut pick = false;
         let mut use_rx: Option<PathBuf> = None;
         let mut goto: Option<f64> = None;
-        egui::Window::new(crate::i18n::tr("🖼 SSTV")).open(&mut open).default_size([760.0, 560.0]).max_width(1000.0).resizable(true).show(ctx, |ui| {
+        let mut switch: Option<crate::dig_ui::DigTab> = None;
+        egui::Window::new(crate::i18n::tr("📶 Modes numériques — SSTV")).id(egui::Id::new(crate::dig_ui::WIN_ID)).open(&mut open).default_size([860.0, 700.0]).max_width(1100.0).resizable(true).show(ctx, |ui| {
             ui.set_min_width(720.0);
+            switch = crate::dig_ui::digi_tabs(ui, crate::dig_ui::DigTab::Sstv);
             let g = st.lock().unwrap();
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Bande"));
@@ -494,6 +496,10 @@ impl App {
         if !open {
             self.sstv.open = false;
         }
+        if let Some(t) = switch {
+            self.digi_open(t);
+            return;
+        }
         if let Some(n) = ns {
             n.save();
             *self.shared.settings.write().unwrap() = n;
@@ -511,6 +517,9 @@ impl App {
             self.shared.rig_cmd(crate::cat::RigCmd::Mode(if f > 100.0 { "FM".into() } else { "PKTUSB".into() }));
         }
         let s = self.shared.settings();
+        if send {
+            self.dig_ensure_data_mode();
+        }
         if send {
             if let (Some(e), Some(img)) = (&self.sstv.engine, &self.sstv.tx_img) {
                 e.send(self.shared.clone(), img.clone(), mode, s.dig_out.clone(), s.dig_level);

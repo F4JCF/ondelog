@@ -1264,8 +1264,7 @@ impl App {
                     }
                     if ui.button(crate::i18n::tr("⌨ RTTY et PSK31…")).clicked() {
                         ui.close_menu();
-                        self.kbd.open = true;
-                        self.kbd.outs = txaudio::output_devices();
+                        self.digi_open(dig_ui::DigTab::Kbd);
                     }
                     if ui.button(crate::i18n::tr("📡 VARA (liaison clavier)…")).clicked() {
                         ui.close_menu();
@@ -1273,21 +1272,11 @@ impl App {
                     }
                     if ui.button(crate::i18n::tr("🖼 SSTV (images)…")).clicked() {
                         ui.close_menu();
-                        self.sstv.open = true;
-                        self.sstv.outs = txaudio::output_devices();
+                        self.digi_open(dig_ui::DigTab::Sstv);
                     }
                     if ui.button(crate::i18n::tr("📶 Modes numériques (FT8, FT4)…")).clicked() {
                         ui.close_menu();
-                        self.dig.open = true;
-                        self.dig_outs = dig::output_devices();
-                        // bande du poste par défaut
-                        let fr = self.shared.status.lock().unwrap().rig.as_ref().map(|r| r.freq);
-                        if let Some(b) = fr.and_then(bands::band_for) {
-                            let table = if self.shared.settings().dig_ft4 { dig::FT4_FREQS } else { dig::FT8_FREQS };
-                            if let Some(i) = table.iter().position(|(n, _)| *n == b) {
-                                self.dig.band = i;
-                            }
-                        }
+                        self.digi_open(dig_ui::DigTab::Ft8);
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Affichage"), |ui| {

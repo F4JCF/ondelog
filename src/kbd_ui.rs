@@ -323,8 +323,10 @@ impl App {
             s.kbd_macros.clone()
         };
         let previews: Vec<String> = macros.iter().map(|(_, t)| self.kbd_expand(t)).collect();
-        egui::Window::new(crate::i18n::tr("⌨ RTTY et PSK31")).open(&mut open).default_size([760.0, 640.0]).max_width(1000.0).resizable(true).show(ctx, |ui| {
+        let mut switch: Option<crate::dig_ui::DigTab> = None;
+        egui::Window::new(crate::i18n::tr("📶 Modes numériques — RTTY / PSK31")).id(egui::Id::new(crate::dig_ui::WIN_ID)).open(&mut open).default_size([860.0, 700.0]).max_width(1100.0).resizable(true).show(ctx, |ui| {
             ui.set_min_width(700.0);
+            switch = crate::dig_ui::digi_tabs(ui, crate::dig_ui::DigTab::Kbd);
             let mut g = st.lock().unwrap();
             ui.horizontal(|ui| {
                 let mut m = g.mode;
@@ -363,7 +365,7 @@ impl App {
             // chute d'eau d'accord : clic = fréquence
             if let Some(t) = &self.kbd.tex {
                 let w = ui.available_width();
-                let resp = ui.add(egui::Image::new(t).fit_to_exact_size(egui::vec2(w, 90.0)).sense(egui::Sense::click()));
+                let resp = ui.add(egui::Image::new(t).maintain_aspect_ratio(false).fit_to_exact_size(egui::vec2(w, 90.0)).sense(egui::Sense::click()));
                 let r = resp.rect;
                 let x_of = |f: f32| r.left() + (f - F_LO) / (F_HI - F_LO) * r.width();
                 let p = ui.painter_at(r);
@@ -516,6 +518,10 @@ impl App {
         if !open {
             self.kbd.open = false;
         }
+        if let Some(t) = switch {
+            self.digi_open(t);
+            return;
+        }
         if let Some(c) = set_call {
             self.form.q.call = c;
             self.form.focus_call = false;
@@ -533,6 +539,9 @@ impl App {
             *self.shared.settings.write().unwrap() = ns;
         }
         let s = self.shared.settings();
+        if send.is_some() {
+            self.dig_ensure_data_mode();
+        }
         if let Some(t) = send {
             if let Some(e) = &self.kbd.engine {
                 e.send(self.shared.clone(), t, s.dig_out.clone(), s.dig_level);

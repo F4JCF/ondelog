@@ -1,3 +1,15 @@
+## OndeLog 0.39.0
+
+**Modes numériques repris de CAT Pilot**
+
+- **Une seule fenêtre à onglets** : FT8 / FT4, RTTY / PSK31 et SSTV, comme le panneau « Numérique » de CAT Pilot. Les entrées du menu Trafic ouvrent l'onglet voulu ; la sortie audio et le niveau sont communs.
+- **Chute d'eau dans l'onglet FT8 / FT4**, avec les repères **RX** (vert) et **TX** (rouge) : clic = fréquence écoutée, Maj+clic ou clic droit = fréquence d'émission. En répondant à une station, le repère RX se place sur elle.
+- Un **CQ d'un pays jamais contacté** ressort en orange dans le tableau.
+- Avant chaque émission (FT8, RTTY, PSK31, SSTV), le poste passe tout seul en **mode données** (USB-D, ou FM-D en FM).
+- À la première ouverture, la sortie audio **« USB Audio CODEC »** du poste est choisie d'office.
+- La chute d'eau RTTY / PSK31 occupe toute la largeur de la fenêtre.
+- Mode d'emploi mis à jour (chapitre 17).
+
 ## OndeLog 0.38.1
 
 **Diplômes**

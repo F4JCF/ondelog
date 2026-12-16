@@ -1415,3 +1415,10 @@ Accepter aussi les QSO venant d'un autre PC du réseau local	Also accept QSOs fr
 Dernier QSO reçu : {} ({}, {})	Last QSO received: {} ({}, {})
 à l'écoute sur le port {} (UDP et TCP)	listening on port {} (UDP and TCP)
 Dans VarAC : Settings › Logging, « Send log to » = Log4OM (UDP), IP 127.0.0.1, port 2333 (le même qu'ici), Mode DYNAMIC et Submode VARA HF. Le mode d'emploi (chapitre 21) détaille les réglages.	In VarAC: Settings › Logging, “Send log to” = Log4OM (UDP), IP 127.0.0.1, port 2333 (same as here), Mode DYNAMIC and Submode VARA HF. The user manual (chapter 21) details the settings.
+FT8 / FT4	FT8 / FT4
+RTTY / PSK31	RTTY / PSK31
+SSTV	SSTV
+📶 Modes numériques — RTTY / PSK31	📶 Digital modes — RTTY / PSK31
+📶 Modes numériques — SSTV	📶 Digital modes — SSTV
+Clic : fréquence écoutée (RX). Maj+clic ou clic droit : fréquence d'émission (TX).	Click: listening frequency (RX). Shift+click or right-click: transmit frequency (TX).
+La chute d'eau apparaît dès que l'audio du poste arrive (Paramètres › Waterfall).	The waterfall appears as soon as the radio's audio arrives (Settings › Waterfall).

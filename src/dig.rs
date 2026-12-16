@@ -273,9 +273,6 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
     y
 }
 
-pub fn output_devices() -> Vec<String> {
-    crate::txaudio::output_devices()
-}
 
 #[allow(clippy::too_many_arguments)]
 fn transmit(sh: &Arc<Shared>, st: &Arc<Mutex<State>>, stop: &AtomicBool, msg: &str, ft4: bool, f0: f32, level: f32, dev: &str, slot_start: f64) {
