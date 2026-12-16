@@ -1,3 +1,14 @@
+## OndeLog 0.40.0
+
+**FT8 / FT4**
+
+- **Vos appels n'étaient pas décodés quand l'horloge du PC était décalée.** Toutes les stations reçues affichaient un DT d'environ +1,6 s : l'horloge du PC était en avance, donc vos émissions partaient trop tôt. Nouvelle case **Recaler l'horloge** (cochée d'origine) : OndeLog corrige son heure d'après le DT des stations reçues, pour la réception et l'émission, et affiche la correction. Au-delà d'une seconde, un avertissement invite à synchroniser l'heure de Windows.
+- La sortie audio est ouverte avant l'instant d'émission : le son part à l'heure même si Windows met du temps à ouvrir la carte son.
+- **Une fois le contact établi, la suite du QSO se fait toute seule**, émission comprise (y compris le RR73 renvoyé si le correspondant répète son R-report). Une station inconnue qui vous appelle alors que l'émission est coupée n'a toujours sa réponse que préparée.
+- **Quand le QSO est terminé et noté, ses lignes passent en gris** dans le tableau.
+- Les indicatifs hors norme transmis en abrégé (<PI26FROST>) sont reconnus pendant la séquence.
+- Mode d'emploi mis à jour (chapitre 17).
+
 ## OndeLog 0.39.0
 
 **Modes numériques repris de CAT Pilot**

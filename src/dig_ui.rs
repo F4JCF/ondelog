@@ -27,6 +27,8 @@ pub struct DigUi {
     pub last_tx: String,
     pub filter_me: bool,
     pub seen_seq: u64,
+    /// contact établi avec le correspondant : la suite du QSO se fait seule (émission comprise)
+    pub engaged: bool,
     /// fréquence audio écoutée (repère vert sur la chute d'eau)
     pub rx_hz: f32,
     /// chute d'eau : lignes de spectre (la plus récente en tête), texture, heure de la dernière ligne
@@ -37,6 +39,10 @@ pub struct DigUi {
     /// entités DXCC déjà contactées (recalculées quand le carnet change)
     pub worked_dxcc: std::collections::HashSet<u32>,
     pub worked_n: usize,
+}
+
+fn my_base_of(my: &str) -> String {
+    my.split('/').next().unwrap_or(my).to_string()
 }
 
 /// Onglets du panneau « Modes numériques » (une seule fenêtre, comme dans CAT Pilot)
@@ -249,6 +255,7 @@ impl App {
                     self.dig.dx.clear();
                     self.dig.dx_grid.clear();
                     self.dig.logged = false;
+                    self.dig.engaged = false;
                     self.dig_set_tx(5, false);
                 } else if let Some(e) = &self.dig_engine {
                     e.st.lock().unwrap().tx_enabled = false;
@@ -269,14 +276,19 @@ impl App {
                 e.st.lock().unwrap().log.push(Log::Rx(format!("{} {:+} {}", l.utc, l.d.snr, l.d.text)));
             }
             // quelqu'un répond à notre CQ : il devient le correspondant
-            if self.dig.dx.is_empty() || (self.dig.dx != from && self.dig.sel == 5) || (!enabled && self.dig.dx != from) {
+            if self.dig.dx.is_empty() || (self.dig.dx != from && self.dig.sel == 5) || (!enabled && self.dig.dx != from && !self.dig.engaged) {
                 self.dig.dx = from.clone();
                 self.dig.dx_grid.clear();
                 self.dig.rcvd.clear();
                 self.dig.logged = false;
+                self.dig.engaged = false;
             }
             if from != self.dig.dx {
                 continue;
+            }
+            // il nous répond pendant que nous émettons vers lui (ou en CQ) : le contact est établi
+            if enabled {
+                self.dig.engaged = true;
             }
             self.dig.rpt = l.d.snr;
             if dig::is_grid(rest.trim()) {
@@ -299,10 +311,17 @@ impl App {
                                 e.st.lock().unwrap().tx_odd = !l.odd;
                             }
                         }
-                        // l'émission n'est jamais activée ici : seulement si l'opérateur l'a déjà activée
-                        self.dig_set_tx(i, false);
+                        // contact établi : la suite du QSO part toute seule (y compris s'il répète
+                        // son R-report après notre RR73). Une station inconnue qui nous appelle,
+                        // émission coupée, n'a sa réponse que préparée.
+                        let go = self.dig.engaged;
+                        if go && !enabled {
+                            self.dig_ensure_data_mode();
+                        }
+                        self.dig_set_tx(i, go);
                     }
                     None => {
+                        self.dig.engaged = false;
                         if self.dig.recq {
                             self.dig.dx.clear();
                             self.dig.logged = false;
@@ -337,6 +356,7 @@ impl App {
         self.dig.rcvd.clear();
         self.dig.logged = false;
         self.dig.tx_count = 0;
+        self.dig.engaged = to == my || to == my_base_of(&my);
         if let Some(e) = &self.dig_engine {
             let mut g = e.st.lock().unwrap();
             g.tx_odd = !l.odd;
@@ -375,6 +395,7 @@ impl App {
             }
             self.dig_refresh_msgs();
         }
+        dig::CLOCK_SYNC.store(s.dig_clock_sync, std::sync::atomic::Ordering::Relaxed);
         self.dig_process();
         if self.dig.rx_hz <= 0.0 {
             self.dig.rx_hz = s.dig_tx_hz;
@@ -518,7 +539,11 @@ impl App {
                             let l = &lines[row.index()];
                             let (to, from, rest) = dig::parts(&l.d.text);
                             let to_me = to == my || to == my_base;
-                            let col = if to_me {
+                            // QSO terminé (noté au carnet) : ses lignes passent en gris
+                            let fini = |c: &str| worked.contains(c) && (self.dig.dx != c || self.dig.logged);
+                            let col = if (to_me && fini(&from)) || (from == my && fini(&to)) || (!to_me && to != "CQ" && fini(&from) && from == self.dig.dx) {
+                                theme::MUTED()
+                            } else if to_me {
                                 theme::RED()
                             } else if !self.dig.dx.is_empty() && from == self.dig.dx {
                                 theme::AMBER()
@@ -643,6 +668,25 @@ impl App {
                 let status = if g.decoding { "décodage…".to_string() } else { g.last_decode.clone() };
                 ui.label(RichText::new(crate::i18n::tr(status)).small().color(theme::MUTED()));
                 ui.checkbox(&mut self.dig.filter_me, crate::i18n::tr("Seulement mes échanges"));
+                let mut sync = s.dig_clock_sync;
+                let ofs = dig::clock_offset();
+                let lab = if sync && ofs.abs() >= 0.05 {
+                    format!("Recaler l'horloge ({:+.1} s)", ofs).replace('.', crate::i18n::comma())
+                } else {
+                    "Recaler l'horloge".to_string()
+                };
+                if ui.checkbox(&mut sync, crate::i18n::tr(lab)).on_hover_text(crate::i18n::tr("Corrige l'heure du PC d'après le décalage (DT) des stations reçues, pour la réception et l'émission. Utile quand l'horloge de Windows dérive de plus d'une demi-seconde.")).changed() {
+                    let mut ns = settings_changed.clone().unwrap_or(s.clone());
+                    ns.dig_clock_sync = sync;
+                    settings_changed = Some(ns);
+                    dig::CLOCK_SYNC.store(sync, std::sync::atomic::Ordering::Relaxed);
+                    if !sync {
+                        dig::set_clock_offset(0.0);
+                    }
+                }
+                if ofs.abs() >= 1.0 {
+                    ui.colored_label(theme::AMBER(), crate::i18n::tr("Horloge du PC décalée : synchronisez l'heure de Windows"));
+                }
                 if !g.msg.is_empty() {
                     ui.colored_label(theme::AMBER(), crate::i18n::tr(g.msg.clone()));
                 }
@@ -709,6 +753,7 @@ impl App {
             self.dig_answer(&l);
         }
         if cq {
+            self.dig.engaged = false;
             self.dig.dx.clear();
             self.dig.dx_grid.clear();
             self.dig.logged = false;

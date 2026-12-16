@@ -25,8 +25,32 @@ pub fn period(ft4: bool) -> f64 {
     }
 }
 
+/// Correction de l'horloge du PC (ms), déduite du DT des stations reçues (comme JTSync)
+static CLOCK_OFS_MS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Recalage de l'horloge sur les signaux reçus (réglage)
+pub static CLOCK_SYNC: AtomicBool = AtomicBool::new(true);
+
+pub fn clock_offset() -> f64 {
+    CLOCK_OFS_MS.load(Ordering::Relaxed) as f64 / 1000.0
+}
+
+pub fn set_clock_offset(s: f64) {
+    CLOCK_OFS_MS.store((s.clamp(-5.0, 5.0) * 1000.0).round() as i64, Ordering::Relaxed);
+}
+
+/// Heure « FT8 » : heure du PC corrigée
 pub fn now_secs() -> f64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0) + clock_offset()
+}
+
+/// Médiane des DT d'un créneau (signaux assez forts) ; None s'il y en a trop peu
+pub fn median_dt(d: &[ft8::Decode]) -> Option<f32> {
+    let mut v: Vec<f32> = d.iter().filter(|x| x.snr >= -18).map(|x| x.dt).collect();
+    if v.len() < 3 {
+        return None;
+    }
+    v.sort_by(|a, b| a.total_cmp(b));
+    Some(v[v.len() / 2])
 }
 
 /// Début du créneau en cours (secondes Unix) et numéro de créneau dans la minute
@@ -98,10 +122,10 @@ impl Engine {
                 if let Some(file) = std::env::var("ONDELOG_DIGFILE").ok().and_then(|p| std::fs::read(p).ok()) {
                     let pcm: Vec<f32> = file.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
                     let sr = 48000u32;
-                    let mut pos = (now_secs() * sr as f64) as u64;
+                    let mut pos = ((now_secs() - clock_offset()) * sr as f64) as u64;
                     while run.load(Ordering::SeqCst) {
                         std::thread::sleep(Duration::from_millis(100));
-                        let end = (now_secs() * sr as f64) as u64;
+                        let end = ((now_secs() - clock_offset()) * sr as f64) as u64;
                         let p = period(st.lock().unwrap().ft4);
                         let slot = (p * sr as f64) as u64;
                         let mut g = st.lock().unwrap();
@@ -114,7 +138,7 @@ impl Engine {
                         while g.rx.len() > sr as usize * 20 {
                             g.rx.pop_front();
                         }
-                        g.rx_end = end as f64 / sr as f64;
+                        g.rx_end = end as f64 / sr as f64 + clock_offset();
                     }
                     return;
                 }
@@ -193,6 +217,18 @@ impl Engine {
                             buf.resize((p * ft8::SR as f64) as usize, 0.0);
                             let mut d = ft8::decode(&buf, ft4, 100.0, 3200.0);
                             d.sort_by(|a, b| a.freq.total_cmp(&b.freq));
+                            // horloge du PC décalée (Windows la recale rarement) : tous les DT sont décalés d'autant.
+                            // DT positif = notre horloge est en avance -> on la retarde (réception ET émission)
+                            if CLOCK_SYNC.load(Ordering::Relaxed) && (std::env::var("ONDELOG_DIGFILE").is_err() || std::env::var("ONDELOG_DIGSYNC").is_ok()) {
+                                if let Some(m) = median_dt(&d) {
+                                    if std::env::var("ONDELOG_DIGSYNC").is_ok() {
+                                        eprintln!("recalage : DT médian {m:+.2} s, correction {:+.2} s", clock_offset());
+                                    }
+                                    if m.abs() > 0.15 {
+                                        set_clock_offset(clock_offset() - 0.8 * m as f64);
+                                    }
+                                }
+                            }
                             let mut g = st2.lock().unwrap();
                             g.decoding = false;
                             g.last_decode = format!("{}:{}:{} : {} décodage{}", &utc[0..2], &utc[2..4], &utc[4..6], d.len(), if d.len() > 1 { "s" } else { "" });
@@ -295,7 +331,8 @@ fn transmit(sh: &Arc<Shared>, st: &Arc<Mutex<State>>, stop: &AtomicBool, msg: &s
         g.log.push(Log::Tx(msg.to_string()));
     }
     // le PTT part au début du créneau ; le son à 0,45 s (la carte son ajoute ~50 ms) pour un DT proche de 0 chez les autres
-    if let Err(e) = crate::txaudio::play(sh, wave, dev, level, stop, Some(slot_start + 0.45)) {
+    // start_at est en heure du PC : on retire la correction d'horloge
+    if let Err(e) = crate::txaudio::play(sh, wave, dev, level, stop, Some(slot_start + 0.45 - clock_offset())) {
         st.lock().unwrap().msg = e;
     }
     st.lock().unwrap().transmitting = false;
@@ -320,12 +357,14 @@ pub fn standard_msgs(dx: &str, my: &str, grid: &str, rpt: i32, rrpt: bool) -> [S
 
 /// Lecture d'un message : (destinataire, émetteur, reste)
 pub fn parts(text: &str) -> (String, String, String) {
-    let w: Vec<&str> = text.split_whitespace().collect();
+    // indicatifs hors norme transmis en abrégé : « <PI26FROST> » -> « PI26FROST »
+    let clean = text.replace(['<', '>'], "");
+    let w: Vec<&str> = clean.split_whitespace().collect();
     match w.as_slice() {
         ["CQ", a, b, rest @ ..] if a.len() <= 4 && !a.chars().any(|c| c.is_ascii_digit()) => ("CQ".into(), b.to_string(), rest.join(" ")),
         ["CQ", b, rest @ ..] => ("CQ".into(), b.to_string(), rest.join(" ")),
         [a, b, rest @ ..] => (a.to_string(), b.to_string(), rest.join(" ")),
-        _ => (String::new(), String::new(), text.to_string()),
+        _ => (String::new(), String::new(), clean.clone()),
     }
 }
 

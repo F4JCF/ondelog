@@ -45,13 +45,9 @@ pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &A
         sh.rig_cmd(crate::cat::RigCmd::Ptt(true));
     }
     sh.ctx.request_repaint();
-    if let Some(t) = start_at {
-        while now_secs() < t && !stop.load(Ordering::SeqCst) {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    } else {
-        std::thread::sleep(Duration::from_millis(120)); // le temps que le poste passe en émission
-    }
+    // le son part à t_go : le flux audio est ouvert dès maintenant et joue du silence jusque-là
+    // (l'ouverture d'une sortie prend parfois plusieurs centaines de ms sous Windows)
+    let t_go = start_at.unwrap_or(now_secs() + 0.12); // 0,12 s : le temps que le poste passe en émission
     let pos = Arc::new(Mutex::new(0usize));
     let len = wave.len();
     let wave = Arc::new(wave);
@@ -62,6 +58,10 @@ pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &A
         cpal::SampleFormat::F32 => device.build_output_stream(
             &conf.clone().into(),
             move |d: &mut [f32], _: &_| {
+                if now_secs() < t_go {
+                    d.iter_mut().for_each(|s| *s = 0.0);
+                    return;
+                }
                 let mut p = p2.lock().unwrap();
                 for fr in d.chunks_mut(ch) {
                     let v = w2.get(*p).copied().unwrap_or(0.0) * lvl;
@@ -75,6 +75,10 @@ pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &A
         cpal::SampleFormat::I16 => device.build_output_stream(
             &conf.clone().into(),
             move |d: &mut [i16], _: &_| {
+                if now_secs() < t_go {
+                    d.iter_mut().for_each(|s| *s = 0);
+                    return;
+                }
                 let mut p = p2.lock().unwrap();
                 for fr in d.chunks_mut(ch) {
                     let v = (w2.get(*p).copied().unwrap_or(0.0) * lvl * 32767.0) as i16;
@@ -95,6 +99,9 @@ pub fn play_ex(sh: &Arc<Shared>, wave: Vec<f32>, dev: &str, level: f32, stop: &A
     let res = match stream {
         Ok(s) => {
             let _ = s.play();
+            while now_secs() < t_go && !stop.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
             let t0 = now_secs();
             let dur = len as f64 / rate as f64;
             let deadline = t0 + dur + 1.5;

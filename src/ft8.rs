@@ -234,3 +234,14 @@ mod mesures {
         }
     }
 }
+#[cfg(test)]
+mod essai_nonstd {
+    /// Indicatif hors norme : les messages abrégés de la séquence se codent
+    #[test]
+    fn nonstd() {
+        for m in ["PI26FROST F4JCF JN33", "PI26FROST F4JCF -05", "PI26FROST F4JCF R-05", "PI26FROST F4JCF RR73", "CQ PI26FROST"] {
+            assert!(super::encode(m, false).is_some(), "{m}");
+        }
+        assert_eq!(crate::dig::parts("F4JCF <PI26FROST> R-05").1, "PI26FROST");
+    }
+}

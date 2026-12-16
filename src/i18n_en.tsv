@@ -1422,3 +1422,7 @@ SSTV	SSTV
 📶 Modes numériques — SSTV	📶 Digital modes — SSTV
 Clic : fréquence écoutée (RX). Maj+clic ou clic droit : fréquence d'émission (TX).	Click: listening frequency (RX). Shift+click or right-click: transmit frequency (TX).
 La chute d'eau apparaît dès que l'audio du poste arrive (Paramètres › Waterfall).	The waterfall appears as soon as the radio's audio arrives (Settings › Waterfall).
+Recaler l'horloge	Sync clock
+Recaler l'horloge ({} s)	Sync clock ({} s)
+Corrige l'heure du PC d'après le décalage (DT) des stations reçues, pour la réception et l'émission. Utile quand l'horloge de Windows dérive de plus d'une demi-seconde.	Corrects the PC time from the offset (DT) of received stations, for receive and transmit. Useful when the Windows clock drifts by more than half a second.
+Horloge du PC décalée : synchronisez l'heure de Windows	PC clock is off: synchronise the Windows time
