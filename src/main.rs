@@ -1244,10 +1244,6 @@ impl App {
                         self.cw_win = true;
                         self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
                     }
-                    if ui.button(crate::i18n::tr("🔧 Réglages du poste (façade, menus, mémoires)…")).clicked() {
-                        ui.close_menu();
-                        self.rig.open = true;
-                    }
                     if ui.button(crate::i18n::tr("🎤 Audio d'émission (micro, processeur, VOX)…")).clicked() {
                         ui.close_menu();
                         self.txa.open = true;
@@ -1265,10 +1261,6 @@ impl App {
                     if ui.button(crate::i18n::tr("🚀 Satellites (passages, Doppler)…")).clicked() {
                         ui.close_menu();
                         self.sat_ui.open = true;
-                    }
-                    if ui.button(crate::i18n::tr("💾 Mémoires du poste et scan…")).clicked() {
-                        ui.close_menu();
-                        self.mem.open = true;
                     }
                     if ui.button(crate::i18n::tr("⌨ RTTY et PSK31…")).clicked() {
                         ui.close_menu();
@@ -1309,9 +1301,21 @@ impl App {
                     }
                     ui.label(RichText::new(crate::i18n::tr("Zoom : Ctrl + / Ctrl − / Ctrl 0")).small().color(theme::MUTED()));
                 });
-                if ui.button(crate::i18n::tr("Paramètres")).clicked() {
-                    self.settings_win = Some(self.shared.settings());
-                }
+                ui.menu_button(crate::i18n::tr("Paramètres"), |ui| {
+                    if ui.button(crate::i18n::tr("⚙ Paramètres du logiciel…")).clicked() {
+                        ui.close_menu();
+                        self.settings_win = Some(self.shared.settings());
+                    }
+                    ui.separator();
+                    if ui.button(crate::i18n::tr("🔧 Réglages du poste (façade, menus, mémoires)…")).clicked() {
+                        ui.close_menu();
+                        self.rig.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("💾 Mémoires du poste et scan…")).clicked() {
+                        ui.close_menu();
+                        self.mem.open = true;
+                    }
+                });
                 let avail = self.upd.lock().unwrap().available();
                 let title = if avail { RichText::new(crate::i18n::tr("Mise à jour ●")).strong().color(theme::AMBER()) } else { RichText::new(crate::i18n::tr("Mise à jour")) };
                 ui.menu_button(title, |ui| {

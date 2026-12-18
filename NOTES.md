@@ -1,3 +1,8 @@
+## OndeLog 0.41.1
+
+- Le menu **Paramètres** regroupe maintenant **Paramètres du logiciel…**, **Réglages du poste…** et **Mémoires du poste et scan…** (ces deux derniers quittent le menu Trafic).
+- Mode d'emploi mis à jour.
+
 ## OndeLog 0.41.0
 
 **Régler le poste depuis OndeLog** (Trafic › Réglages du poste)

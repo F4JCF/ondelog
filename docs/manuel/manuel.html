@@ -106,6 +106,7 @@
 <p>OndeLog vérifie au démarrage, puis toutes les 6 heures, s'il existe une nouvelle version. Quand c'est le cas, le menu <b>Mise à jour</b> passe en orange. <i>Installer la nouvelle version</i> télécharge le fichier, vérifie son empreinte, remplace le logiciel et le relance. Vos QSO et vos réglages sont conservés.</p>
 
 <h2 id="premiers-pas">3. Premiers pas</h2>
+<p>Le menu <b>Paramètres</b> contient <i>Paramètres du logiciel…</i> (la fenêtre à onglets Poste, Recherche, Synchro, Nextcloud…, notée ci-dessous <i>Paramètres › onglet</i>), <i>Réglages du poste…</i> et <i>Mémoires du poste et scan…</i>.</p>
 <ol>
   <li><b>Profil de station</b> : au premier lancement, la fiche du profil « Station fixe » s'ouvre. Renseignez votre indicatif, votre locator, votre ville et votre puissance, puis <i>Enregistrer</i>. OndeLog vous demande ensuite la <b>région IARU</b> de la station (voir chapitre 8).</li>
   <li><b>Poste</b> : <i>Paramètres › Poste (CAT)</i>, choisissez votre modèle, puis cliquez sur <b>Détecter le poste</b> : OndeLog trouve tout seul le bon port et la bonne vitesse (chapitre 27).</li>
@@ -178,8 +179,8 @@
 <p>Avec l'option <i>Allumer le poste au lancement d'OndeLog</i> (Paramètres › Poste), le poste s'allume quand vous ouvrez OndeLog. Avec <i>Éteindre le poste à la fermeture</i>, il s'éteint quand vous le quittez. L'option <i>Lors d'une mise à jour : éteindre le poste, puis le rallumer au redémarrage</i> (cochée d'office) éteint le poste quand une mise à jour relance OndeLog, et la nouvelle version le rallume aussitôt (CAT direct seulement, pas rigctld).</p>
 
 <h3 id="reglages-poste">Réglages du poste : façade, menus, mémoires</h3>
-<figure><img src="img/reglages_poste.jpg" alt=""><figcaption>Trafic › Réglages du poste, onglet Façade (FT-991A)</figcaption></figure>
-<p><i>Trafic › Réglages du poste (façade, menus, mémoires)…</i> règle le poste depuis le PC, comme avec ses boutons et son écran tactile. OndeLog lit d'abord les valeurs du poste, puis les relit toutes les 30 secondes (pas pendant une émission, ni quand la fenêtre FT8, RTTY, SSTV, VARA, CW ou un scan est ouvert). Un curseur part au poste quand vous relâchez la souris, une case ou une liste tout de suite. <b>Relire le poste</b> recharge tout après un réglage fait sur le poste.</p>
+<figure><img src="img/reglages_poste.jpg" alt=""><figcaption>Paramètres › Réglages du poste, onglet Façade (FT-991A)</figcaption></figure>
+<p><i>Paramètres › Réglages du poste (façade, menus, mémoires)…</i> règle le poste depuis le PC, comme avec ses boutons et son écran tactile. OndeLog lit d'abord les valeurs du poste, puis les relit toutes les 30 secondes (pas pendant une émission, ni quand la fenêtre FT8, RTTY, SSTV, VARA, CW ou un scan est ouvert). Un curseur part au poste quand vous relâchez la souris, une case ou une liste tout de suite. <b>Relire le poste</b> recharge tout après un réglage fait sur le poste.</p>
 <ul>
   <li><b>Façade</b> : volume (gain BF), gain HF, squelch, préampli (IPO, AMP 1, AMP 2), atténuateur, AGC ; noise blanker et son niveau, réducteur de bruit DNR et son niveau, notch automatique DNF, notch manuel et sa fréquence ; contour, filtre audio APF, largeur du filtre, décalage FI, filtre étroit ; vitesse du manipulateur, tonalité CW, manipulateur électronique, break-in ; coupleur d'antenne et lancement de l'accord, verrouillage, clarifiers RIT et XIT, VFO A → B, échange des VFO. Seules les commandes que le poste accepte apparaissent.</li>
   <li><b>Audio</b> : les réglages de réception (volume, gain HF, squelch, DNR, NB, DNF, contour, filtre) et d'émission (puissance, micro, processeur, égaliseur, moniteur, VOX) réunis sur une page.</li>
@@ -436,13 +437,13 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <p class="note">Postes pris en charge pour le split et le VFO B : Icom récents (IC-7300, IC-705, IC-9700…), Yaesu récents (FT-991A, FT-710…), Kenwood et Elecraft, et tous les postes par rigctld. Le mode du VFO B se règle sur les Icom et par rigctld ; sur les autres postes, réglez-le à la main si besoin. La tonalité se règle sur les Icom, les Yaesu récents et par rigctld.</p>
 
 <h2 id="memoires" class="pb">16. Mémoires du poste et scan</h2>
-<figure><img src="img/memoires.jpg" alt=""><figcaption>Trafic › Mémoires du poste et scan</figcaption></figure>
+<figure><img src="img/memoires.jpg" alt=""><figcaption>Paramètres › Mémoires du poste et scan</figcaption></figure>
 <p>La fenêtre garde sur le PC une liste de canaux : numéro, nom, fréquence, mode, relais (décalage) et tonalité (Tone, TSQ ou DCS, avec la fréquence CTCSS). Tout se modifie directement dans le tableau. Un canal modifié s'affiche en orange tant qu'il n'est pas écrit dans le poste.</p>
 <ul>
   <li><b>Clic sur une ligne</b> (ou sur ▶ et le numéro) : le poste passe en <b>mode mémoire</b> sur ce canal, et affiche son nom (Yaesu et Icom). Un canal ajouté ou modifié mais pas encore écrit dans le poste (en orange), ou un poste d'une autre marque, se règle sur la fréquence et le mode du canal, en VFO.</li>
   <li><b>Lire les mémoires du poste</b> : lit les canaux programmés dans le poste. Les Yaesu récents (FT-991A, FT-891, FTdx…) et les Icom (IC-7300, IC-705, IC-9700…) sont pris en charge en CAT natif. Pour l'IC-705 et l'IC-905, choisissez le groupe de mémoires ; pour l'IC-9700, la bande. À chaque lecture, le contenu du poste est sauvegardé en CSV dans le dossier <code>sauvegardes</code> des données d'OndeLog.</li>
   <li><b>Écrire dans le poste</b> : écrit les canaux modifiés (en orange), puis les relit pour vérifier. Le message indique combien de canaux sont vérifiés. Avec un Icom, lisez d'abord les mémoires : un canal programmé sert de modèle aux réglages qu'OndeLog ne connaît pas.</li>
-  <li>La fenêtre <i>Trafic › Réglages du poste</i>, onglet Mémoires, ouvre aussi cet éditeur et ajoute les boutons <b>VFO → mémoire en cours</b> et <b>Mémoire → VFO</b> (chapitre 5).</li>
+  <li>La fenêtre <i>Paramètres › Réglages du poste</i>, onglet Mémoires, ouvre aussi cet éditeur et ajoute les boutons <b>VFO → mémoire en cours</b> et <b>Mémoire → VFO</b> (chapitre 5).</li>
   <li><b>Ajouter un canal</b> reprend la fréquence et le mode du poste. <b>Retirer le canal de la liste</b> ne touche pas au poste.</li>
   <li><b>Importer / Exporter CSV</b> : colonnes Canal, Nom, Fréquence (MHz), Mode, Relais, Décalage (kHz), Tonalité, CTCSS (Hz), séparées par des points-virgules. À l'import, les colonnes sont reconnues par leur titre (les exports CHIRP sont acceptés pour l'essentiel).</li>
 </ul>
