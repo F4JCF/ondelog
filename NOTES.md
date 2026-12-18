@@ -1,3 +1,12 @@
+## OndeLog 0.42.0
+
+**Import ADIF : contrôle des doublons avec confirmation**
+
+- À chaque import d'un fichier ADIF (Fichier › Importer un fichier ADIF, ou fichier .adi glissé sur la fenêtre), OndeLog repère les **doublons possibles** : même indicatif, même bande et même mode qu'un QSO du carnet à 10 minutes près, même identifiant OndeLog, ou QSO présent deux fois dans le fichier.
+- S'il y en a, une fenêtre les montre à côté du QSO déjà présent : pour chacun, **Doublon** (non importé) ou **À ajouter** (importé). Boutons « Tous des doublons », « Tous à ajouter », « Importer » et « Annuler l'import ».
+- Sans doublon possible, l'import se fait directement comme avant.
+- Mode d'emploi mis à jour (chapitre 30).
+
 ## OndeLog 0.41.1
 
 - Le menu **Paramètres** regroupe maintenant **Paramètres du logiciel…**, **Réglages du poste…** et **Mémoires du poste et scan…** (ces deux derniers quittent le menu Trafic).

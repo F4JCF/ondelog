@@ -583,7 +583,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>La fenêtre <b>Trafic › VARA</b> d'OndeLog et VarAC ne peuvent pas être reliées à VARA en même temps : fermez la fenêtre VARA d'OndeLog quand vous utilisez VarAC.</li>
   <li>Le poste en <b>USB données</b> (DATA-U), comme pour le FT8. Les QSO de VarAC reçoivent le profil de station et l'opération en cours d'OndeLog, comme ceux de WSJT-X.</li>
 </ul>
-<p>Les anciens QSO de VarAC se récupèrent par <i>Fichier › Importer un fichier ADIF</i> : le fichier <code>VarAC_qso_log.adi</code> est dans le dossier d'installation de VarAC. Les doublons sont écartés.</p>
+<p>Les anciens QSO de VarAC se récupèrent par <i>Fichier › Importer un fichier ADIF</i> : le fichier <code>VarAC_qso_log.adi</code> est dans le dossier d'installation de VarAC. Les doublons possibles vous sont présentés avant l'import (chapitre 30).</p>
 
 <h2 id="qsl">22. Gestion des QSL</h2>
 <p>Le menu <b>QSL</b> agit sur la sélection, ou sur la vue filtrée si rien n'est sélectionné :</p>
@@ -718,12 +718,13 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <p><i>Paramètres › Waterfall</i> : cochez <i>Afficher le waterfall</i> et choisissez l'entrée audio du poste, par exemple « USB Audio CODEC ». La largeur affichée se règle de 1 à 6 kHz. En USB, les graduations indiquent la fréquence réelle.</p>
 
 <h2 id="adif">30. Import, export et ligne de commande</h2>
+<figure><img src="img/import_doublons.jpg" alt=""><figcaption>Import d'un fichier ADIF : confirmation des doublons possibles</figcaption></figure>
 <ul>
-  <li><i>Fichier › Importer un fichier ADIF</i> : les doublons (même indicatif, même bande, même mode, même minute) sont ignorés.</li>
+  <li><i>Fichier › Importer un fichier ADIF</i>, ou un fichier <code>.adi</code> glissé sur la fenêtre d'OndeLog : chaque QSO est comparé au carnet. Un QSO qui a le même indicatif, la même bande et le même mode qu'un QSO déjà présent à 10 minutes près, ou le même identifiant OndeLog, ou qui figure deux fois dans le fichier, est un <b>doublon possible</b>. S'il y en a, la fenêtre <i>Import ADIF : doublons possibles</i> les montre côte à côte avec le QSO déjà présent. Pour chacun, choisissez <b>Doublon</b> (il n'est pas importé, c'est le choix proposé) ou <b>À ajouter</b> (ce n'est pas un doublon). <b>Tous des doublons</b> et <b>Tous à ajouter</b> règlent toute la liste. <b>Importer</b> ajoute les QSO nouveaux et ceux marqués « À ajouter » ; <b>Annuler l'import</b> n'ajoute rien. Sans doublon possible, l'import se fait directement.</li>
   <li><i>Fichier › Exporter tout le carnet</i> ou <i>la sélection / la vue</i>, au format ADIF 3.</li>
   <li>En ligne de commande :
     <ul>
-      <li><code>ondelog --import carnet.adi</code> reprend un carnet existant ;</li>
+      <li><code>ondelog --import carnet.adi</code> reprend un carnet existant (les doublons possibles sont écartés sans question) ;</li>
       <li><code>ondelog --import-refs DFCF chateaux.csv</code> charge une liste de références ;</li>
       <li><code>ondelog --version</code> affiche la version.</li>
     </ul>

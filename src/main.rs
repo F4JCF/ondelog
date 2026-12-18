@@ -43,6 +43,7 @@ mod remote;
 mod remote_ui;
 mod txaudio_ui;
 mod rotor_ui;
+mod import_ui;
 mod rigctl;
 mod rig_ui;
 mod settings;
@@ -317,6 +318,7 @@ struct App {
     shared: Arc<Shared>,
     db: Db,
     qsos: Vec<Qso>,
+    import_plan: Option<import_ui::ImportPlan>,
     seen_version: u64,
     view: Vec<usize>,
     view_key: Option<(String, u8, String, usize)>,
@@ -480,6 +482,7 @@ impl App {
             shared,
             db,
             qsos: vec![],
+            import_plan: None,
             seen_version: u64::MAX,
             view: vec![],
             view_key: None,
@@ -1053,15 +1056,21 @@ impl App {
             Ok(b) => String::from_utf8_lossy(&b).to_string(),
             Err(e) => return self.toast(format!("Lecture impossible : {e}")),
         };
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        self.import_start(&text, &name);
+    }
+
+    /// Analyse un fichier ADIF : import direct s'il n'y a aucun doublon possible, sinon fenêtre de confirmation
+    fn import_start(&mut self, text: &str, name: &str) {
         let dev = self.device_id();
-        match import_text(&mut self.db, &self.qsos, &dev, &text) {
-            Ok((n, dupes)) => {
-                self.toast(format!(
-                    "Import : {n} QSO ajoutés, {dupes} doublons ignorés"
-                ));
-                self.local_changed();
-            }
-            Err(e) => self.toast(format!("Erreur d'import : {e}")),
+        let plan = import_ui::analyse(&self.qsos, &dev, text, name);
+        if plan.fresh.is_empty() && plan.dups.is_empty() {
+            return self.toast(format!("{name} : aucun QSO lisible"));
+        }
+        if plan.dups.is_empty() {
+            self.import_apply(&plan);
+        } else {
+            self.import_plan = Some(plan);
         }
     }
 
@@ -3395,52 +3404,6 @@ impl App {
     }
 }
 
-/// Importe un texte ADIF ; retourne (ajoutés, doublons ignorés)
-fn import_text(
-    db: &mut Db,
-    existing: &[Qso],
-    dev: &str,
-    text: &str,
-) -> rusqlite::Result<(usize, usize)> {
-    let existing: std::collections::HashSet<(String, String, String, String)> = existing
-        .iter()
-        .map(|q| {
-            (
-                q.call.clone(),
-                st16(&q.start).to_string(),
-                q.band.clone(),
-                q.mode.clone(),
-            )
-        })
-        .collect();
-    let now = db::now_ms();
-    let mut new = vec![];
-    let mut dupes = 0;
-    for rec in adif::parse(text) {
-        let Some(mut q) = adif::record_to_qso(rec) else {
-            continue;
-        };
-        let k = (
-            q.call.clone(),
-            st16(&q.start).to_string(),
-            q.band.clone(),
-            q.mode.clone(),
-        );
-        if q.uuid.is_empty() {
-            if existing.contains(&k) {
-                dupes += 1;
-                continue;
-            }
-            q.uuid = uuid::Uuid::new_v4().to_string();
-        }
-        q.updated_at = now;
-        q.updated_by = dev.to_string();
-        new.push(q);
-    }
-    let n = db.merge_many(&new)?;
-    Ok((n, dupes + new.len() - n))
-}
-
 fn qsl_combo(
     ui: &mut egui::Ui,
     q: &mut Qso,
@@ -3832,6 +3795,28 @@ impl eframe::App for App {
         self.remote_window(ctx);
         self.rig_poll(ctx);
         self.rig_window(ctx);
+        self.import_window(ctx);
+        // essai : ONDELOG_IMPORT=fichier.adi lance l'import au démarrage
+        static IMPORT_ENV: std::sync::Once = std::sync::Once::new();
+        IMPORT_ENV.call_once(|| {
+            if let Some(p) = std::env::var_os("ONDELOG_IMPORT") {
+                if let Ok(b) = std::fs::read(&p) {
+                    self.import_start(&String::from_utf8_lossy(&b), &std::path::Path::new(&p).display().to_string());
+                }
+            }
+        });
+        // fichier ADIF déposé sur la fenêtre : même import, avec contrôle des doublons
+        let dropped: Vec<egui::DroppedFile> = ctx.input(|i| i.raw.dropped_files.clone());
+        for f in dropped {
+            let Some(p) = f.path else { continue };
+            let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if (ext == "adi" || ext == "adif") && self.import_plan.is_none() {
+                if let Ok(b) = std::fs::read(&p) {
+                    let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                    self.import_start(&String::from_utf8_lossy(&b), &name);
+                }
+            }
+        }
         self.txaudio_window(ctx);
         // horloge : un rafraîchissement par seconde suffit (pas de consommation CPU inutile)
         ctx.request_repaint_after(std::time::Duration::from_millis(1000));
@@ -3939,7 +3924,9 @@ fn main() -> eframe::Result {
             String::from_utf8_lossy(&std::fs::read(path).expect("fichier illisible")).to_string();
         let mut db = Db::open(&db::db_path()).expect("base");
         let existing = db.all_active();
-        let (n, d) = import_text(&mut db, &existing, &settings.device_id, &text).expect("import");
+        let plan = import_ui::analyse(&existing, &settings.device_id, &text, path);
+        let n = db.merge_many(&plan.to_write()).expect("import");
+        let d = plan.dups.len();
         println!("{n} QSO importés, {d} doublons ignorés");
         return Ok(());
     }

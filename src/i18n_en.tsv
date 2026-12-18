@@ -1533,3 +1533,22 @@ Filtres et DSP	Filters and DSP
 Analyseur de spectre	Spectrum scope
 Divers	Misc
 ⚙ Paramètres du logiciel…	⚙ Software settings…
+Import ADIF : doublons possibles	ADIF import: possible duplicates
+Fichier : {}	File: {}
+{} QSO nouveaux, {} doublons possibles	{} new QSOs, {} possible duplicates
+Pour chaque doublon possible, choisissez : « Doublon » (il n'est pas importé) ou « À ajouter » (ce n'est pas un doublon, il est importé).	For each possible duplicate, choose “Duplicate” (not imported) or “Add” (not a duplicate, imported).
+Tous des doublons	All duplicates
+Tous à ajouter	Add all
+Décision	Decision
+Dans le fichier	In the file
+Déjà présent	Already in the log
+Pourquoi	Why
+Doublon	Duplicate
+À ajouter	Add
+Importer ({} QSO)	Import ({} QSOs)
+Annuler l'import	Cancel the import
+même QSO déjà dans le carnet (même identifiant)	same QSO already in the log (same ID)
+même indicatif, bande et mode à 10 min près	same call, band and mode within 10 min
+deux fois dans le fichier	twice in the file
+Import annulé : rien n'a été ajouté	Import cancelled: nothing was added
+{} : aucun QSO lisible	{}: no readable QSO
