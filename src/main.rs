@@ -37,6 +37,8 @@ mod qslnet;
 mod propag;
 mod gear;
 mod gear_ui;
+mod qsorec;
+mod qsorec_ui;
 mod propag_ui;
 mod refs;
 mod rotor;
@@ -417,6 +419,8 @@ struct App {
     propag: propag_ui::PropagUi,
     gear_list: Vec<gear::Gear>,
     gear_ui: gear_ui::GearUi,
+    qrec: qsorec::QsoRec,
+    qrec_win: bool,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -580,6 +584,8 @@ impl App {
             propag: Default::default(),
             gear_list: vec![],
             gear_ui: Default::default(),
+            qrec: Default::default(),
+            qrec_win: false,
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -907,6 +913,7 @@ impl App {
                 }
             }
             gear::apply(&self.shared.settings().gear, &self.gear_list, &mut q);
+            self.qrec_attach(&mut q, false);
         }
         // référence point à point
         for k in refs::THEIR_KEYS {
@@ -1001,6 +1008,7 @@ impl App {
             o.apply(&mut q);
         }
         gear::apply(&self.shared.settings().gear, &self.gear_list, &mut q);
+        self.qrec_attach(&mut q, true);
         if q.station_callsign.is_empty() {
             q.station_callsign = call;
         }
@@ -1283,6 +1291,10 @@ impl App {
                     if ui.button(crate::i18n::tr("🎤 Audio d'émission (micro, processeur, VOX)…")).clicked() {
                         ui.close_menu();
                         self.txa.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("🔴 Enregistrement audio des QSO…")).clicked() {
+                        ui.close_menu();
+                        self.qrec_win = true;
                     }
                     if ui.button(crate::i18n::tr("🔊 Messages vocaux…")).clicked() {
                         ui.close_menu();
@@ -1708,7 +1720,16 @@ impl App {
         egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).show(ctx, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add_space(4.0);
-                theme::section(ui, if self.form.editing { "Modifier le QSO" } else { "Nouveau QSO" });
+                ui.horizontal(|ui| {
+                    theme::section(ui, if self.form.editing { "Modifier le QSO" } else { "Nouveau QSO" });
+                    if let Some(d) = self.qrec.current() {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(RichText::new(format!("🔴 REC {}:{:02}", d.as_secs() / 60, d.as_secs() % 60)).small().strong().color(theme::RED()))
+                                .on_hover_text(crate::i18n::tr("Enregistrement audio du QSO en cours (Trafic › Enregistrement audio des QSO)"));
+                        });
+                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+                    }
+                });
                 ui.add_space(4.0);
                 let f = &mut self.form;
                 let mut save = false;
@@ -1981,6 +2002,9 @@ impl App {
                     let station = format!("Station : {}  {}  {}", f.q.station_callsign, f.q.my_gridsquare, ex(&f.q, "APP_ONDELOG_PROFILE"));
                     ui.label(RichText::new(crate::i18n::tr(station)).weak());
                 }
+                if self.form.editing {
+                    self.qrec_form_buttons(ui);
+                }
                 if save {
                     self.save_form();
                 }
@@ -2075,6 +2099,8 @@ impl App {
 
             let mut clicked: Option<(usize, bool)> = None;
             let mut dbl: Option<usize> = None;
+            let mut play: Option<Qso> = None;
+            let playing_uuid = self.qrec.playing.lock().unwrap().clone();
             let row_h = ui.text_style_height(&egui::TextStyle::Body) + 4.0;
             let view = &self.view;
             let qsos = &self.qsos;
@@ -2134,6 +2160,15 @@ impl App {
                         });
                         row.col(|ui| {
                             ui.label(RichText::new(crate::i18n::tr(&q.call)).strong());
+                            if q.extra.contains_key(qsorec::FIELD) {
+                                let on = playing_uuid.as_deref() == Some(q.uuid.as_str());
+                                if ui.add(egui::Label::new(RichText::new(if on { "⏹" } else { "🔊" }).small().color(theme::CYAN())).sense(egui::Sense::click()))
+                                    .on_hover_text(crate::i18n::tr(if on { "Arrêter l'écoute" } else { "Écouter l'enregistrement du QSO" }))
+                                    .clicked()
+                                {
+                                    play = Some(q.clone());
+                                }
+                            }
                         });
                         row.col(|ui| {
                             if let Some(e) = dxcc::lookup(&q.call) {
@@ -2198,6 +2233,9 @@ impl App {
                     });
                 });
 
+            if let Some(q) = play.take() {
+                self.qrec_play(&q);
+            }
             let mods = ctx.input(|i| i.modifiers);
             if let Some(vi) = dbl {
                 let q = self.qsos[self.view[vi]].clone();
@@ -2942,6 +2980,8 @@ impl App {
         self.gear_window(ctx);
         self.qslnet_poll();
         self.qslnet_auto(ctx);
+        self.qrec_tick();
+        self.qrec_window(ctx);
         self.fill_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {

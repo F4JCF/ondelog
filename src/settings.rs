@@ -214,6 +214,13 @@ pub struct Settings {
     pub auto_since: std::collections::BTreeMap<String, String>,
     /// matériel en service sur ce PC (carnet du matériel)
     pub gear: crate::gear::InUse,
+    /// enregistrement audio de chaque QSO : marche, secondes gardées avant l'indicatif, QSO numériques, durée
+    /// gardée pour eux, effacement après N jours (0 = jamais)
+    pub rec_on: bool,
+    pub rec_preroll: u32,
+    pub rec_digital: bool,
+    pub rec_digital_secs: u32,
+    pub rec_keep_days: u32,
     pub rig_host: String,
     pub rig_port: u16,
 }
@@ -380,6 +387,11 @@ impl Default for Settings {
             auto_clublog: false,
             auto_since: Default::default(),
             gear: Default::default(),
+            rec_on: false,
+            rec_preroll: 20,
+            rec_digital: false,
+            rec_digital_secs: 60,
+            rec_keep_days: 0,
             rig_host: "127.0.0.1".into(),
             rig_port: 4532,
         }

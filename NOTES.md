@@ -1,3 +1,13 @@
+## OndeLog 0.47.0
+
+**Enregistrement audio automatique de chaque QSO** (Trafic › Enregistrement audio des QSO)
+
+- L'audio reçu du poste (la même entrée que le waterfall) est enregistré dès qu'un indicatif est tapé, avec les secondes qui précèdent (réglable), jusqu'à ce que le QSO soit noté ; repère rouge REC et durée en haut du formulaire.
+- Le fichier WAV est rattaché à la ligne du QSO : haut-parleur 🔊 dans la liste pour l'écouter, boutons Écouter / Ouvrir / Effacer en modifiant le QSO. Rien n'est gardé si la saisie est effacée sans noter.
+- En option, les QSO venus de FT8, WSJT-X ou VarAC gardent les dernières secondes d'audio.
+- Effacement automatique après N jours (0 = jamais), place occupée affichée, dossier rangé par mois.
+- Mode d'emploi mis à jour (chapitre 6).
+
 ## OndeLog 0.46.0
 
 **Carnet du matériel** (Station › Carnet du matériel)

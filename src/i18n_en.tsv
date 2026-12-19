@@ -1680,3 +1680,31 @@ Le report FT8 moyen (signal reçu par vos correspondants, en dB) est la meilleur
 Selon la bande (auto)	By band (auto)
 Antenne notée dans le QSO : choisie selon la bande parmi les antennes en service, ou imposée ici	Antenna recorded in the QSO: chosen by band among the antennas in use, or forced here
 {} (auto)	{} (auto)
+🔴 Enregistrement audio des QSO…	🔴 QSO audio recording…
+🔴 Enregistrement audio des QSO	🔴 QSO audio recording
+Enregistrer chaque QSO	Record every QSO
+L'audio reçu du poste (le même que celui du waterfall) est enregistré dès que vous tapez un indicatif, avec les secondes qui précèdent, jusqu'à ce que le QSO soit noté. Le fichier est rattaché à la ligne du QSO : clic sur 🔊 dans la liste pour l'écouter. Si vous effacez la saisie sans noter, rien n'est gardé.	The audio received from the radio (the same as the waterfall's) is recorded as soon as you type a callsign, with the seconds before it, until the QSO is logged. The file is linked to the QSO line: click 🔊 in the list to listen. If you clear the entry without logging, nothing is kept.
+Garder avant l'indicatif	Keep before the callsign
+l'appel du correspondant, avant que vous tapiez son indicatif	the other station's call, before you type its callsign
+QSO numériques	Digital QSOs
+aussi les QSO notés par FT8, WSJT-X, VarAC…	also QSOs logged by FT8, WSJT-X, VarAC…
+Effacer après	Delete after
+ jours	 days
+0 = jamais ; le nettoyage se fait au démarrage	0 = never; cleanup happens at startup
+Aucun audio reçu : affichez le waterfall et choisissez l'entrée audio du poste (Paramètres › Waterfall).	No audio received: show the waterfall and choose the radio's audio input (Settings › Waterfall).
+🔴 QSO en cours d'enregistrement : {} min {} s	🔴 QSO being recorded: {} min {} s
+Audio reçu : prêt à enregistrer le prochain QSO.	Audio received: ready to record the next QSO.
+{} enregistrements, {} Mo (environ 1,4 Mo par minute)	{} recordings, {} MB (about 1.4 MB per minute)
+📂 Dossier	📂 Folder
+Votre propre voix n'est enregistrée que si le poste la renvoie sur sa sortie audio (moniteur). Les enregistrements restent sur ce PC ; ils ne sont pas synchronisés.	Your own voice is only recorded if the radio sends it to its audio output (monitor). Recordings stay on this PC; they are not synchronised.
+Enregistrement	Recording
+fait sur un autre PC	made on another PC
+⏹ Arrêter	⏹ Stop
+📂 Ouvrir	📂 Open
+Ouvre le fichier WAV avec le lecteur du système	Opens the WAV file with the system player
+Effacer cet enregistrement (le QSO reste)	Delete this recording (the QSO stays)
+Enregistrement effacé : enregistrez le QSO pour le retirer de sa ligne	Recording deleted: save the QSO to remove it from its line
+Enregistrement introuvable sur ce PC ({}) : il a peut-être été fait sur un autre PC	Recording not found on this PC ({}): it may have been made on another PC
+Enregistrement audio du QSO en cours (Trafic › Enregistrement audio des QSO)	QSO audio being recorded (Traffic › QSO audio recording)
+Arrêter l'écoute	Stop listening
+Écouter l'enregistrement du QSO	Listen to the QSO recording

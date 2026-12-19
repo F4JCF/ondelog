@@ -237,6 +237,18 @@
 </ul>
 <p><kbd>Entrée</kbd> enregistre le QSO, <kbd>Échap</kbd> vide la saisie. La fréquence, la bande, le mode et la puissance sont gardés pour le QSO suivant.</p>
 
+<h3 id="enregistrement">Enregistrement audio de chaque QSO</h3>
+<figure class="small"><img src="img/enregistrement.jpg" alt=""><figcaption>Trafic › Enregistrement audio des QSO</figcaption></figure>
+<p><i>Trafic › Enregistrement audio des QSO</i>, case <b>Enregistrer chaque QSO</b> : OndeLog enregistre l'audio reçu du poste, c'est-à-dire la même entrée que le waterfall (le waterfall doit donc recevoir l'audio du poste).</p>
+<ul>
+  <li>L'enregistrement commence <b>dès que vous tapez un indicatif</b>. Il reprend aussi les secondes qui précèdent (<i>Garder avant l'indicatif</i>, 20 s par défaut), pour garder l'appel du correspondant. Un repère rouge <b>REC</b> avec la durée s'affiche en haut du formulaire de saisie.</li>
+  <li>Quand le QSO est noté, l'enregistrement est écrit dans un fichier WAV et <b>rattaché à la ligne du QSO</b>. Si vous effacez la saisie (<kbd>Échap</kbd>) sans noter, rien n'est gardé. Un QSO dure au plus 20 minutes d'enregistrement.</li>
+  <li>Dans la liste, un petit haut-parleur 🔊 suit l'indicatif des QSO enregistrés : un clic l'écoute sur les haut-parleurs du PC, un second clic arrête. En modifiant le QSO, les boutons <i>Écouter</i>, <i>Ouvrir</i> (avec le lecteur du système) et 🗑 (effacer l'enregistrement) sont sous le formulaire.</li>
+  <li><b>QSO numériques</b> : en option, les QSO notés par la fenêtre FT8, WSJT-X, VarAC ou un autre logiciel gardent les dernières secondes d'audio (30 à 600 s).</li>
+  <li><b>Effacer après</b> N jours libère la place au démarrage (0 = garder toujours). Comptez environ 1,4 Mo par minute. Le bouton <i>Dossier</i> ouvre le dossier <code>enregistrements</code> du dossier des données, rangé par mois. Les noms de fichiers donnent la date, l'heure, l'indicatif, la bande et le mode.</li>
+</ul>
+<div class="tip">Seul l'audio reçu est enregistré : votre voix n'y est que si le poste la renvoie sur sa sortie audio (fonction moniteur). Les enregistrements restent sur le PC qui les a faits ; ils ne sont pas synchronisés. Sur un autre PC, le QSO indique « fait sur un autre PC ».</div>
+
 <h2 id="carnet">7. La liste des QSO</h2>
 <ul>
   <li>Le champ <b>Rechercher</b> filtre sur l'indicatif, le nom, le locator, une référence (<code>FR-2477</code>), la date (<code>2026-12</code>), la bande (<code>20m</code>) ou le mode.</li>
