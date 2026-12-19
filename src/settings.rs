@@ -221,6 +221,11 @@ pub struct Settings {
     pub rec_digital: bool,
     pub rec_digital_secs: u32,
     pub rec_keep_days: u32,
+    /// balise WSPR : bande, puissance annoncée (dBm), fréquence audio (Hz), part des créneaux en émission (%)
+    pub wspr_band: String,
+    pub wspr_dbm: i32,
+    pub wspr_offset: u32,
+    pub wspr_pct: u32,
     pub rig_host: String,
     pub rig_port: u16,
 }
@@ -392,6 +397,10 @@ impl Default for Settings {
             rec_digital: false,
             rec_digital_secs: 60,
             rec_keep_days: 0,
+            wspr_band: "20m".into(),
+            wspr_dbm: 37,
+            wspr_offset: 1500,
+            wspr_pct: 20,
             rig_host: "127.0.0.1".into(),
             rig_port: 4532,
         }

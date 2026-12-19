@@ -1,3 +1,13 @@
+## OndeLog 0.48.0
+
+**WSPR** (Trafic › WSPR)
+
+- **Balise** : émission WSPR de votre indicatif, locator et puissance, sur la bande choisie (le poste passe sur la fréquence WSPR en USB données), dans 20 % des créneaux de 2 minutes (réglable), par la sortie audio des modes numériques. Fonctionne fenêtre fermée, état dans la barre d'état, journal des émissions. Codage vérifié contre les vecteurs de référence de WSJT-X.
+- **Carte des reports** : qui a entendu votre balise ces dernières heures (reports WSPRnet lus sur wspr.live), points colorés selon le report, trajets par bande, résumé (stations, pays, plus loin), liste, filtre par bande, mise à jour toutes les 5 minutes.
+- La réception WSPR (décodage) suivra dans une prochaine version.
+- Correction : le passage en mode données depuis le mode C4FM choisissait DATA-FM au lieu de DATA-USB.
+- Mode d'emploi mis à jour (chapitre 17).
+
 ## OndeLog 0.47.0
 
 **Enregistrement audio automatique de chaque QSO** (Trafic › Enregistrement audio des QSO)

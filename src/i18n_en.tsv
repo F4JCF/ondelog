@@ -1708,3 +1708,37 @@ Enregistrement introuvable sur ce PC ({}) : il a peut-être été fait sur un au
 Enregistrement audio du QSO en cours (Trafic › Enregistrement audio des QSO)	QSO audio being recorded (Traffic › QSO audio recording)
 Arrêter l'écoute	Stop listening
 Écouter l'enregistrement du QSO	Listen to the QSO recording
+📶 WSPR (balise et carte des reports)…	📶 WSPR (beacon and report map)…
+📶 WSPR	📶 WSPR
+Balise (émission)	Beacon (transmit)
+Carte des reports	Report map
+Message	Message
+(indicatif et locator du profil actif)	(callsign and locator of the active profile)
+Fréquence audio	Audio frequency
+signal émis sur {} MHz (fenêtre WSPR : 1 400 à 1 600 Hz)	signal transmitted on {} MHz (WSPR window: 1400 to 1600 Hz)
+Puissance annoncée	Reported power
+= {} W	= {} W
+Puissance du formulaire de saisie	Power from the entry form
+à régler comme la puissance réelle du poste (5 W = 37 dBm conseillé)	set it to the radio's real power (5 W = 37 dBm recommended)
+des créneaux de 2 minutes (20 % conseillé : les autres servent à écouter)	of the 2-minute slots (20 % recommended: the others are for listening)
+⏹ Arrêter la balise	⏹ Stop the beacon
+▶ Démarrer la balise	▶ Start the beacon
+● ÉMISSION {} / {} s — {}	● TRANSMITTING {} / {} s — {}
+émission dans {} s	transmitting in {} s
+écoute ; prochain créneau dans {} s	listening; next slot in {} s
+prochain créneau dans {} s	next slot in {} s
+La balise émet par la sortie audio et le niveau des modes numériques (fenêtre FT8 › Réglages) et passe le poste en mode données. Elle continue fenêtre fermée ; elle s'arrête d'elle-même si une émission FT8 est en cours. Réglez l'ALC à peine visible : un signal WSPR doit être propre. L'horloge du PC doit être juste à 1 s près.	The beacon transmits through the digital modes audio output and level (FT8 window › Settings) and puts the radio in data mode. It keeps running with the window closed; it skips a slot while an FT8 transmission is in progress. Keep the ALC barely visible: a WSPR signal must be clean. The PC clock must be right within 1 s.
+Qui a entendu {}	Who heard {}
+Stations entendues par {}	Stations heard by {}
+{} h	{} h
+{} reports · {} stations · {} pays · plus loin : {} à {} km ({} dB)	{} reports · {} stations · {} countries · farthest: {} at {} km ({} dB)
+Aucun report sur cette période. Les reports arrivent sur WSPRnet quelques minutes après chaque émission.	No reports over this period. Reports reach WSPRnet a few minutes after each transmission.
+Station	Station
+Reports publiés sur WSPRnet, lus dans la base publique wspr.live, actualisés toutes les 5 minutes fenêtre ouverte. Pour apparaître dans « Stations entendues », il faut aussi envoyer vos réceptions à WSPRnet.	Reports published on WSPRnet, read from the public wspr.live database, refreshed every 5 minutes while the window is open. To appear in "Stations heard", you must also send your receptions to WSPRnet.
+WSPR : émission	WSPR: transmitting
+WSPR : balise en marche	WSPR: beacon running
+Ouvrir la fenêtre WSPR	Open the WSPR window
+≥ −10 dB	≥ −10 dB
+−11 à −18	−11 to −18
+−19 à −24	−19 to −24
+< −24 dB	< −24 dB

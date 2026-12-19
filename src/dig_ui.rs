@@ -117,7 +117,8 @@ impl App {
         let mode = self.shared.status.lock().unwrap().rig.as_ref().map(|r| r.mode.to_uppercase());
         if let Some(m) = mode {
             if !(m.starts_with("PKT") || m.contains("DATA") || m.ends_with("-D")) {
-                let want = if m.contains("FM") { "PKTFM" } else { "PKTUSB" };
+                // C4FM (numérique Yaesu) n'est pas de la FM analogique : données en USB
+                let want = if m.contains("FM") && !m.contains("C4FM") { "PKTFM" } else { "PKTUSB" };
                 self.shared.rig_cmd(crate::cat::RigCmd::Mode(want.into()));
             }
         }
