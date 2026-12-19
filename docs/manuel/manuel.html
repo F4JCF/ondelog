@@ -66,7 +66,7 @@
   <li><a href="#ft8">Modes numériques FT8 et FT4</a></li>
   <li><a href="#rtty">RTTY, PSK31 et VARA</a></li>
   <li><a href="#sstv">SSTV (images)</a></li>
-  <li><a href="#carte">Carte des QSO et ligne grise</a></li>
+  <li><a href="#carte">Carte des QSO, ligne grise et prévision de propagation</a></li>
   <li><a href="#wsjtx">Lien avec WSJT-X et VarAC</a></li>
   <li><a href="#qsl">Gestion des QSL</a></li>
   <li><a href="#cartes">Cartes QSL personnalisées</a></li>
@@ -539,7 +539,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li><b>Émettre l'image</b> : le PTT passe par le CAT et la barre rouge montre le temps restant. <b>Stop</b> interrompt l'émission.</li>
 </ul>
 
-<h2 id="carte" class="pb">20. Carte des QSO et ligne grise</h2>
+<h2 id="carte" class="pb">20. Carte des QSO, ligne grise et prévision de propagation</h2>
 <figure><img src="img/carte.jpg" alt=""><figcaption>Affichage › Carte des QSO et ligne grise</figcaption></figure>
 <p>Une carte du monde avec la <b>nuit</b> en temps réel : la zone sombre est la nuit, le dégradé autour est le crépuscule. La <b>ligne grise</b>, bande de crépuscule entre le jour et la nuit, favorise souvent les liaisons lointaines sur les bandes basses. Le soleil marque l'endroit où il est au zénith. L'ombre est recalculée chaque minute.</p>
 <ul>
@@ -561,6 +561,21 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li><b>À droite</b> : les 12 derniers QSO (drapeau, indicatif, bande, mode, heure, nom) et les dernières alertes DX.</li>
   <li>Molette, glisser et double-clic comme sur la carte ordinaire. Fermer la fenêtre ne touche pas au reste d'OndeLog.</li>
 </ul>
+
+<h3 id="propagation">Prévision de propagation vers un pays</h3>
+<figure><img src="img/propagation.jpg" alt=""><figcaption>Affichage › Prévision de propagation vers un pays</figcaption></figure>
+<p><i>Affichage › Prévision de propagation vers un pays</i> répond à la question « sur quelle bande et à quelle heure ai-je une chance de contacter ce pays ? ».</p>
+<ul>
+  <li><b>Vers</b> : tapez un pays en anglais ou en français (« Japon », « Japan », « USA »), un préfixe (JA, VK, W6), un indicatif ou un locator. Pendant la frappe, des boutons proposent les pays possibles. Si un indicatif est en cours de saisie dans le formulaire, la fenêtre s'ouvre déjà sur lui.</li>
+  <li><b>Jour</b> : aujourd'hui, demain, ou jusqu'à six mois plus tard pour préparer une expédition ou un concours.</li>
+  <li><b>Mode</b> : en CW, et plus encore en FT8, les signaux passent dans des conditions plus faibles, donc les bandes basses restent utilisables plus longtemps.</li>
+  <li><b>Flux solaire</b> : celui du jour (hamqsl.com) est repris tout seul. Changez-le pour voir ce que donnerait un soleil plus ou moins actif ; <i>du jour</i> remet la valeur du jour. L'indice K du jour est aussi pris en compte : un orage magnétique ferme d'abord les bandes hautes, surtout sur les trajets proches du pôle.</li>
+  <li>En haut, la distance, l'<b>azimut</b> pour orienter l'antenne (et celui du chemin long) et le nombre de bonds sur la couche F2.</li>
+  <li>La <b>grille</b> montre les bandes de 160 à 6 m (lignes) heure par heure (colonnes, en UTC avec l'heure locale en dessous) : <span style="color:#28a046">vert</span> bonne, <span style="color:#c8a028">jaune</span> possible, brun difficile, sombre fermée. L'heure actuelle est encadrée. Le survol d'une case donne le pourcentage de chances, la MUF (fréquence maximale utilisable) et la LUF (fréquence minimale utilisable) du trajet.</li>
+  <li>Un <b>chiffre</b> dans une case compte les QSO de votre carnet déjà faits avec ce pays sur cette bande à cette heure : votre propre expérience à côté de la prévision.</li>
+  <li><b>Meilleurs créneaux</b> : pour chaque bande, les heures UTC où les chances dépassent 50 %.</li>
+</ul>
+<div class="tip">Le calcul est une estimation simplifiée faite par OndeLog, sans Internet en dehors du flux solaire : position du soleil le long du trajet, ionisation de la couche F2 aux points de réflexion et absorption de jour par la couche D. Ce n'est pas VOACAP. Elle indique la bonne bande et la bonne heure, pas la force des signaux. Les ouvertures du 6 m en sporadique E, fréquentes de mai à août, ne se prévoient pas.</div>
 
 <h2 id="wsjtx">21. Lien avec WSJT-X et VarAC</h2>
 <figure><img src="img/wsjtx.jpg" alt=""><figcaption>Paramètres › WSJT-X, VarAC</figcaption></figure>

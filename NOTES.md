@@ -1,3 +1,13 @@
+## OndeLog 0.45.0
+
+**Prévision de propagation vers un pays** (Affichage › Prévision de propagation vers un pays)
+
+- Tapez un pays (en français ou en anglais : « Japon », « USA »), un préfixe, un indicatif ou un locator : une grille montre, heure par heure et bande par bande (160 à 6 m), les chances d'ouverture vers ce pays.
+- Choix du jour (jusqu'à six mois), du mode (phonie, CW, FT8) et du flux solaire (celui du jour par défaut, modifiable) ; l'indice K du jour est pris en compte.
+- Distance, azimut (et chemin long), nombre de bonds, MUF et LUF au survol, meilleurs créneaux par bande.
+- Les QSO déjà faits avec ce pays apparaissent dans la grille, à leur heure et sur leur bande.
+- Calcul fait dans OndeLog (estimation simplifiée, pas VOACAP). Mode d'emploi mis à jour (chapitre 20).
+
 ## OndeLog 0.44.0
 
 **Envoi automatique de chaque QSO noté** (Paramètres › QSL en ligne, en bas)

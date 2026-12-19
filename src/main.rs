@@ -34,6 +34,8 @@ mod txaudio;
 mod ops_ui;
 mod qsl;
 mod qslnet;
+mod propag;
+mod propag_ui;
 mod refs;
 mod rotor;
 mod i18n;
@@ -410,6 +412,7 @@ struct App {
     bilan: bilan::BilanUi,
     qslnet: qslnet::Job,
     qauto: qslnet::Auto,
+    propag: propag_ui::PropagUi,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -570,6 +573,7 @@ impl App {
             bilan: Default::default(),
             qslnet: Default::default(),
             qauto: Default::default(),
+            propag: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -1306,6 +1310,10 @@ impl App {
                     if ui.button(crate::i18n::tr("🖥 Carte grand écran (QSO et spots en direct)…")).clicked() {
                         ui.close_menu();
                         self.bigmap.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("📡 Prévision de propagation vers un pays…")).clicked() {
+                        ui.close_menu();
+                        self.propag_open();
                     }
                     ui.separator();
                     self.view_menu(ui);
@@ -2909,6 +2917,7 @@ impl App {
         self.stats_window(ctx);
         self.awards_window(ctx);
         self.bilan_window(ctx);
+        self.propag_window(ctx);
         self.qslnet_poll();
         self.qslnet_auto(ctx);
         self.fill_poll();

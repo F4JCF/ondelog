@@ -1611,3 +1611,31 @@ clé valable : carnet {}, {} QSO chez QRZ	valid key: logbook {}, {} QSOs at QRZ
 clé QRZ Logbook refusée (vérifiez-la ; envoi réservé aux abonnés XML ou plus)	QRZ Logbook key refused (check it; uploads need an XML subscription or higher)
 Envoyer à {} ({} QSO non envoyés)	Send to {} ({} QSOs not sent)
 QRZ Logbook	QRZ Logbook
+📡 Prévision de propagation vers un pays…	📡 Propagation forecast to a country…
+📡 Prévision de propagation	📡 Propagation forecast
+Vers	To
+pays, indicatif ou locator	country, callsign or locator
+Demain	Tomorrow
+Phonie (SSB)	Phone (SSB)
+FT8 / numérique	FT8 / digital
+Flux solaire	Solar flux
+Flux solaire 10,7 cm du jour (hamqsl.com). Changez-le pour voir ce que donnerait un soleil plus ou moins actif.	Today's 10.7 cm solar flux (hamqsl.com). Change it to see what a more or less active sun would give.
+du jour	today's
+Pays :	Countries:
+Indiquez le locator de votre station dans le profil (menu Station) pour calculer les trajets.	Enter your station locator in the profile (Station menu) to compute paths.
+Tapez un pays (« Japon », « Japan »), un préfixe (JA, VK, W6), un indicatif ou un locator.	Type a country ("Japan"), a prefix (JA, VK, W6), a callsign or a locator.
+{} km · azimut {}° (long chemin {}°) · {} bond(s) · flux {}, K {}	{} km · bearing {}° (long path {}°) · {} hop(s) · flux {}, K {}
+UTC	UTC
+locale	local
+bonne	good
+possible	possible
+difficile	difficult
+fermée	closed
+· chiffre = QSO déjà faits avec ce pays à cette heure	· number = QSOs already made with this country at this hour
+Meilleurs créneaux (heure UTC)	Best windows (UTC)
+toute la journée	all day
+6 m : pas d'ouverture F2 prévue ; les ouvertures en sporadique E (surtout de mai à août) ne se prévoient pas.	6 m: no F2 opening expected; sporadic E openings (mostly May to August) cannot be forecast.
+Estimation simplifiée calculée par OndeLog d'après le flux solaire, l'indice K et la position du soleil le long du trajet (chemin court, antennes ordinaires). Ce n'est pas VOACAP : servez-vous-en pour choisir la bande et l'heure, pas comme une garantie.	Simplified estimate computed by OndeLog from the solar flux, the K index and the sun's position along the path (short path, ordinary antennas). This is not VOACAP: use it to choose band and time, not as a guarantee.
+{} à {} h UTC : {} % de chances d'ouverture	{} at {}:00 UTC: {} % chance of opening
+MUF du trajet {} MHz · LUF {} MHz	Path MUF {} MHz · LUF {} MHz
+{} QSO de votre carnet avec ce pays sur cette bande à cette heure	{} QSOs in your log with this country on this band at this hour

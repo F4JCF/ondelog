@@ -153,6 +153,42 @@ pub fn entities() -> impl Iterator<Item = &'static Entity> {
     table().entities.iter()
 }
 
+/// Code ISO du pays (minuscules) d'une entité DXCC, d'après la table des drapeaux
+pub fn iso(n: u32) -> Option<&'static str> {
+    static ISO: OnceLock<HashMap<u32, &'static str>> = OnceLock::new();
+    ISO.get_or_init(|| {
+        include_str!("../assets/dxcc.tsv")
+            .lines()
+            .filter_map(|l| {
+                let f: Vec<&'static str> = l.split('\t').collect();
+                Some((f.first()?.parse().ok()?, *f.get(2)?))
+            })
+            .filter(|x: &(u32, &str)| !x.1.is_empty())
+            .collect()
+    })
+    .get(&n)
+    .copied()
+}
+
+/// Entité principale d'un code ISO (celle qui a le plus de préfixes : 291 États-Unis plutôt que l'Alaska)
+pub fn main_of_iso(iso: &str) -> Option<u32> {
+    static MAIN: OnceLock<HashMap<&'static str, (u32, usize)>> = OnceLock::new();
+    MAIN.get_or_init(|| {
+        let mut m: HashMap<&'static str, (u32, usize)> = HashMap::new();
+        for l in include_str!("../assets/dxcc.tsv").lines() {
+            let f: Vec<&'static str> = l.split('\t').collect();
+            let (Some(n), Some(iso), Some(p)) = (f.first().and_then(|x| x.parse::<u32>().ok()), f.get(2), f.get(6)) else { continue };
+            let c = p.split(',').count();
+            if !iso.is_empty() && m.get(iso).map(|x| c > x.1).unwrap_or(true) {
+                m.insert(iso, (n, c));
+            }
+        }
+        m
+    })
+    .get(iso)
+    .map(|x| x.0)
+}
+
 /// Entité par son numéro DXCC
 pub fn by_number(n: u32) -> Option<&'static Entity> {
     table().entities.iter().find(|e| e.dxcc == n)
