@@ -1742,3 +1742,133 @@ Ouvrir la fenêtre WSPR	Open the WSPR window
 −11 à −18	−11 to −18
 −19 à −24	−19 to −24
 < −24 dB	< −24 dB
+(10 minutes au moins par la radio ; 30 minutes conseillées pour une station fixe)	(at least 10 minutes on the radio; 30 minutes advised for a fixed station)
+(waterfall arrêté : rien n'est écouté)	(waterfall stopped: nothing is being heard)
+Aucun message pour l'instant.	No message yet.
+Chemin	Path
+Délai d'émission	TX delay
+Envoyer ma position toutes les	Send my position every
+Filtre	Filter
+Fond de carte indisponible (pas d'accès à OpenStreetMap)	Map background unavailable (no access to OpenStreetMap)
+Indicatif : (profil sans indicatif)	Callsign: (profile without callsign)
+Indicatif : {}	Callsign: {}
+Internet : arrêté	Internet: stopped
+Internet : {}	Internet: {}
+La radio utilise l'entrée audio du waterfall pour écouter et la sortie audio et le niveau des modes numériques (fenêtre FT8 › Réglages) pour émettre, avec le PTT par CAT. Le waterfall doit être en marche. Niveau : la déviation doit rester autour de 3 kHz, ne poussez pas le niveau.	The radio link listens on the waterfall audio input and transmits on the digital-mode audio output and level (FT8 window › Settings), with PTT by CAT. The waterfall must be running. Level: deviation should stay around 3 kHz, do not push the level.
+Latitude	Latitude
+Le GPS (Station › GPS), s'il donne une position, passe avant tout le reste.	The GPS (Station › GPS), when it has a fix, takes precedence over everything else.
+Longitude	Longitude
+Messages	Messages
+Messages ({})	Messages ({})
+Mettre l'indicatif dans le formulaire de saisie du QSO	Put the callsign in the QSO entry form
+Radio : arrêtée	Radio: stopped
+Radio : écoute sur {} MHz, {} paquets reçus	Radio: listening on {} MHz, {} packets received
+Radio : émission…	Radio: transmitting…
+Revenir au locator	Back to the locator
+SSID	SSID
+Se connecter au réseau APRS-IS	Connect to the APRS-IS network
+Serveur	Server
+Stations	Stations
+Stations autour de moi	Stations around me
+Symbole	Symbol
+Voir sur la carte	Show on the map
+Votre message (67 caractères au plus, sans accents)	Your message (67 characters at most, no accents)
+WIDE1-1,WIDE2-1 en fixe ou en mobile ; vide = direct seulement	WIDE1-1,WIDE2-1 for fixed or mobile; empty = direct only
+cap {}° · {} km/h	course {}° · {} km/h
+il y a {} · {} · {}	{} ago · {} · {}
+il y a {}	{} ago
+inconnue : branchez un GPS, saisissez-la ou mettez un locator dans le profil	unknown: plug in a GPS, type it in or put a locator in the profile
+objet de {}	object from {}
+régler le poste (FM données) à la mise en marche	tune the radio (FM data) when switched on
+temps laissé au poste pour passer en émission avant les données	time left for the radio to switch to transmit before the data
+{} (calculé à partir de l'indicatif)	{} (computed from the callsign)
+{} UTC · {}{}	{} UTC · {}{}
+{} stations	{} stations
+{} stations · molette : zoom · glisser : déplacer	{} stations · wheel: zoom · drag: move
+{} · {}{}	{} · {}{}
+{}° {} · {}° {} ({})	{}° {} · {}° {} ({})
+À	To
+Écouter et émettre par le poste	Listen and transmit through the radio
+→ {} (indicatif du profil actif)	→ {} (callsign of the active profile)
+⌖ Centrer sur moi	⌖ Center on me
+✉ Message	✉ Message
+📋 Dans la saisie	📋 To the entry form
+📍 Envoyer ma position	📍 Send my position
+📡 APRS	📡 APRS
+📡 APRS (position et messages)…	📡 APRS (position and messages)…
+Ouvrir la fenêtre APRS	Open the APRS window
+Ma station	My station
+Par Internet (APRS-IS)	Over the Internet (APRS-IS)
+Par la radio (AFSK 1200 bauds)	Over the radio (AFSK 1200 baud)
+Balise de position	Position beacon
+Genre	Kind
+Par	Via
+Il y a	Age
+Az	Az
+km	km
+radio	radio
+Internet	Internet
+aucun (station principale)	none (main station)
+-5 (téléphone, tablette)	-5 (phone, tablet)
+-6 (activité spéciale, satellite)	-6 (special activity, satellite)
+-7 (portatif)	-7 (handheld)
+-8 (bateau, camping-car)	-8 (boat, motorhome)
+-9 (mobile)	-9 (mobile)
+-10 (Internet)	-10 (Internet)
+autre	other
+ · ✓ reçu	 · ✓ received
+ · ✗ refusé	 · ✗ rejected
+ · pas d'accusé de réception	 · no acknowledgement
+ · envoi {}/5…	 · sending {}/5…
+GPS	GPS
+position saisie	typed position
+centre du locator du profil	centre of the profile locator
+connexion à {}…	connecting to {}…
+{} ; nouvel essai dans {} s	{}; retrying in {} s
+connecté à {} (vérifié : émission possible)	connected to {} (verified: transmit allowed)
+connecté en écoute seule : mot de passe refusé (indicatif non vérifié)	connected receive-only: passcode refused (callsign not verified)
+connexion fermée par le serveur	connection closed by the server
+plus rien reçu depuis 90 s	nothing received for 90 s
+déconnecté	disconnected
+APRS · Internet ✓	APRS · Internet ✓
+maison	house
+voiture	car
+piéton	pedestrian
+vélo	bicycle
+moto	motorcycle
+camion	truck
+poids lourd	lorry
+fourgon	van
+4x4	4x4
+camping-car	motorhome
+bus	bus
+bateau	boat
+ballon	balloon
+avion	aircraft
+hélicoptère	helicopter
+relais numérique (digi)	digipeater
+passerelle (igate)	igate
+station météo	weather station
+antenne / relais	antenna / repeater
+maison avec yagi	house with yagi
+camping, portable	campground, portable
+ambulance	ambulance
+pompiers	fire brigade
+police	police
+nœud	node
+téléphone	phone
+satellite	satellite
+véhicule	vehicle
+point	dot
+ARES / RACES	ARES / RACES
+symbole {}	symbol {}
+APRS : position inconnue (GPS, position saisie ou locator du profil)	APRS: position unknown (GPS, typed position or profile locator)
+APRS : position non envoyée (ni Internet vérifié ni radio)	APRS: position not sent (neither verified Internet nor radio)
+APRS : ni Internet (vérifié) ni radio : message non envoyé	APRS: neither (verified) Internet nor radio: message not sent
+APRS : {}	APRS: {}
+APRS radio : {}	APRS radio: {}
+✉ APRS de {} : {}	✉ APRS from {}: {}
+indicatif du profil actif vide	the active profile has no callsign
+radio APRS non activée	APRS radio not enabled
+pas connecté à APRS-IS	not connected to APRS-IS
+APRS-IS : indicatif non vérifié, émission impossible	APRS-IS: callsign not verified, cannot transmit

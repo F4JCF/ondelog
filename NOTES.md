@@ -1,3 +1,16 @@
+## OndeLog 0.49.0
+
+**APRS** (Trafic › APRS)
+
+- **Par Internet (APRS-IS)** : connexion avec votre indicatif (mot de passe calculé tout seul), stations à moins de N km de vous, reconnexion automatique.
+- **Par la radio** : modem AFSK 1 200 bauds intégré (pas de TNC à acheter) ; écoute par l'entrée audio du waterfall, émission par la sortie des modes numériques avec PTT par CAT, poste réglé sur 144,800 MHz en FM données, chemin WIDE1-1,WIDE2-1 réglable, délai d'émission réglable. Décode aussi les positions Mic-E, les objets et les stations météo.
+- **Position** : GPS, position saisie ou centre du locator ; balise automatique (30 minutes par défaut) ou envoi à la demande ; SSID, symbole et commentaire au choix.
+- **Carte** OpenStreetMap (zoom, déplacement, traces des mobiles) et **liste des stations** avec distance et azimut ; l'indicatif d'une station peut aller dans la saisie du QSO.
+- **Messages** : conversations, accusés de réception, répétition jusqu'à l'accusé, notification et compteur dans la barre d'état.
+- Journal des trames reçues et envoyées.
+- Couche AX.25 et APRS : bibliothèque yodel (licence MIT ou Apache-2.0).
+- Mode d'emploi mis à jour (chapitre 18).
+
 ## OndeLog 0.48.0
 
 **WSPR** (Trafic › WSPR)

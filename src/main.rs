@@ -40,6 +40,9 @@ mod gear_ui;
 mod qsorec;
 mod wspr;
 mod wspr_ui;
+mod aprs;
+mod aprs_ui;
+mod osm;
 mod qsorec_ui;
 mod propag_ui;
 mod refs;
@@ -424,6 +427,7 @@ struct App {
     qrec: qsorec::QsoRec,
     qrec_win: bool,
     wspr_ui: wspr_ui::WsprUi,
+    aprs_ui: aprs_ui::AprsUi,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -590,6 +594,7 @@ impl App {
             qrec: Default::default(),
             qrec_win: false,
             wspr_ui: Default::default(),
+            aprs_ui: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -1334,6 +1339,10 @@ impl App {
                         ui.close_menu();
                         self.wspr_ui.open = true;
                     }
+                    if ui.button(crate::i18n::tr("📡 APRS (position et messages)…")).clicked() {
+                        ui.close_menu();
+                        self.aprs_ui.open = true;
+                    }
                 });
                 ui.menu_button(crate::i18n::tr("Affichage"), |ui| {
                     if ui.button(crate::i18n::tr("🗺 Carte des QSO et ligne grise…")).clicked() {
@@ -1530,6 +1539,13 @@ impl App {
                     let t = RichText::new(crate::i18n::tr(if tx { "WSPR : émission" } else { "WSPR : balise en marche" }));
                     if ui.add(egui::Label::new(if tx { t.color(theme::RED()).strong() } else { t.color(theme::CYAN()) }).sense(egui::Sense::click())).on_hover_text(crate::i18n::tr("Ouvrir la fenêtre WSPR")).clicked() {
                         self.wspr_ui.open = true;
+                    }
+                }
+                if let Some((t, new)) = self.aprs_status() {
+                    ui.separator();
+                    let t = RichText::new(crate::i18n::tr(t));
+                    if ui.add(egui::Label::new(if new { t.color(theme::ORANGE()).strong() } else { t.color(theme::CYAN()) }).sense(egui::Sense::click())).on_hover_text(crate::i18n::tr("Ouvrir la fenêtre APRS")).clicked() {
+                        self.aprs_ui.open = true;
                     }
                 }
                 let busy = self.qslnet.running.lock().unwrap().clone();
@@ -3000,6 +3016,8 @@ impl App {
         self.qrec_window(ctx);
         self.wspr_tick();
         self.wspr_window(ctx);
+        self.aprs_tick();
+        self.aprs_window(ctx);
         self.fill_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {

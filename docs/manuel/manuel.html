@@ -64,7 +64,7 @@
   <li><a href="#rotor">Rotor d'antenne et satellites</a></li>
   <li><a href="#memoires">Mémoires du poste et scan</a></li>
   <li><a href="#ft8">Modes numériques FT8, FT4 et WSPR</a></li>
-  <li><a href="#rtty">RTTY, PSK31 et VARA</a></li>
+  <li><a href="#rtty">RTTY, PSK31, VARA et APRS</a></li>
   <li><a href="#sstv">SSTV (images)</a></li>
   <li><a href="#carte">Carte des QSO, ligne grise et prévision de propagation</a></li>
   <li><a href="#wsjtx">Lien avec WSJT-X et VarAC</a></li>
@@ -542,7 +542,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>La carte se met à jour toutes les 5 minutes tant que l'onglet est ouvert ; <i>Actualiser</i> la relit tout de suite. Molette, glisser et double-clic comme sur la carte des QSO. Les reports arrivent sur WSPRnet quelques minutes après chaque émission.</li>
 </ul>
 
-<h2 id="rtty" class="pb">18. RTTY, PSK31 et VARA</h2>
+<h2 id="rtty" class="pb">18. RTTY, PSK31, VARA et APRS</h2>
 <figure><img src="img/rtty.jpg" alt=""><figcaption>Trafic › RTTY et PSK31</figcaption></figure>
 <p>Le trafic « clavier à clavier » en <b>PSK31</b> et en <b>RTTY</b> 45 bauds (décalage 170 Hz), comme avec Fldigi. La réception et l'émission se règlent comme pour le FT8 (chapitre 17) : chute d'eau activée sur la carte son du poste, même carte dans <b>Sortie audio</b>, poste en USB données.</p>
 <h3>Recevoir</h3>
@@ -576,6 +576,32 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>À la fin de chaque liaison, le QSO est <b>noté au carnet</b> (case à décocher dans les réglages) : mode <b>VARA HF</b> (en ADIF : mode DYNAMIC, sous-mode VARA HF), fréquence et bande du poste, report reçu = S/B en dB, nom, QTH et locator trouvés par la recherche. <b>Noter au carnet</b> le fait à la main.</li>
   <li>Sécurité : si VARA garde le PTT plus de 60 secondes, ou se ferme pendant une émission, OndeLog relâche le PTT.</li>
 </ul>
+
+<h3 id="aprs">APRS : position et messages</h3>
+<figure><img src="img/aprs_stations.jpg" alt=""><figcaption>Trafic › APRS, onglet Stations</figcaption></figure>
+<p>L'<b>APRS</b> sert à faire connaître sa position et à échanger de courts messages (67 caractères) avec d'autres radioamateurs. OndeLog le fait de deux façons, séparément ou ensemble :</p>
+<ul>
+  <li><b>Par Internet (APRS-IS)</b> : rien à brancher. OndeLog se connecte au réseau mondial APRS-IS avec votre indicatif ; le mot de passe est calculé tout seul. Vous voyez les stations à moins de N km de vous (100 km par défaut), qu'elles soient entendues par radio puis relayées sur Internet, ou connectées comme vous.</li>
+  <li><b>Par la radio</b> : en AFSK 1 200 bauds sur <b>144,800 MHz</b> (fréquence APRS de la région 1) avec le FT-991A en FM données. OndeLog fait le modem (« TNC logiciel ») : il écoute par l'entrée audio du waterfall et émet par la sortie audio des modes numériques, avec le PTT par le CAT. Aucun TNC à acheter.</li>
+</ul>
+<p>Ouvrez <b>Trafic › APRS (position et messages)</b>, puis l'onglet <b>Réglages</b> :</p>
+<ol>
+  <li><b>Ma station</b> : le SSID (aucun pour la station principale, -9 en mobile, -7 pour un portatif…), le symbole affiché sur les cartes (maison, voiture, piéton…) et un commentaire court. L'indicatif est celui du profil actif.</li>
+  <li><b>Position</b> : celle du GPS s'il est branché (Station › GPS), sinon celle que vous saisissez (latitude et longitude en degrés, puis <b>Utiliser</b>), sinon le centre de votre locator.</li>
+  <li><b>Par Internet</b> : cochez <b>Se connecter au réseau APRS-IS</b>. Le serveur <code>rotate.aprs2.net:14580</code> convient partout. L'état passe à « connecté … (vérifié : émission possible) ».</li>
+  <li><b>Par la radio</b> : cochez <b>Écouter et émettre par le poste</b>. Le poste passe sur 144,800 MHz en FM données (case à décocher si vous préférez le régler vous-même). Le <b>chemin</b> <code>WIDE1-1,WIDE2-1</code> demande aux relais (digis) de répéter vos trames. Le <b>délai d'émission</b> (300 ms) laisse au poste le temps de passer en émission. Le waterfall doit être en marche.</li>
+  <li><b>Balise de position</b> : cochez pour envoyer votre position toutes les 30 minutes (10 minutes au moins par la radio, pour ne pas encombrer la fréquence). Le bouton <b>📍 Envoyer ma position</b> l'envoie tout de suite.</li>
+</ol>
+<p>Le niveau d'émission est celui des modes numériques (fenêtre FT8 › Réglages). En FM, la déviation doit rester autour de 3 kHz : ne poussez pas le niveau, un signal trop fort est moins bien décodé.</p>
+<figure><img src="img/aprs_messages.jpg" alt=""><figcaption>Onglet Messages : conversation avec accusés de réception</figcaption></figure>
+<ul>
+  <li><b>Carte</b> : les stations sur un fond OpenStreetMap (téléchargé au fil de l'eau et gardé en cache), avec la trace des stations qui bougent. Molette : zoom ; glisser : déplacer. Un clic sur un point affiche la station : genre, distance, azimut, commentaire, chemin, et les boutons <b>✉ Message</b> et <b>📋 Dans la saisie</b> (l'indicatif part dans le formulaire du QSO).</li>
+  <li><b>Stations</b> : la liste, de la plus récente à la plus ancienne, avec distance, azimut et origine (radio ou Internet). Un clic sur l'indicatif la montre sur la carte.</li>
+  <li><b>Messages</b> : une conversation par correspondant. Tapez l'indicatif (avec son SSID) et le texte, puis <kbd>Entrée</kbd>. Chaque message est répété (30 s, 1 min, 2 min, 4 min) jusqu'à l'<b>accusé de réception</b> : « ✓ reçu » s'affiche alors. Les messages reçus sont acquittés tout seuls ; ils s'annoncent par une notification et dans la barre d'état (✉). Un message part par Internet si vous y êtes connecté, sinon par la radio. Les accents sont remplacés (APRS n'accepte que l'ASCII).</li>
+  <li><b>Journal</b> : toutes les trames reçues et envoyées, en clair.</li>
+</ul>
+<p>OndeLog n'est pas une passerelle (igate) : il ne relaie pas les trames radio vers Internet, ni l'inverse.</p>
+<figure><img src="img/aprs_reglages.jpg" alt=""><figcaption>Onglet Réglages</figcaption></figure>
 
 <h2 id="sstv" class="pb">19. SSTV (images)</h2>
 <figure><img src="img/sstv.jpg" alt=""><figcaption>Trafic › SSTV : image reçue à gauche, image à émettre à droite</figcaption></figure>
