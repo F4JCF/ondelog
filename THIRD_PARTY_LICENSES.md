@@ -1638,7 +1638,7 @@ insights.
 ------------------------------------------------------------------------
 ### GNU General Public License v3.0 or later
 
-Utilisée par : ondelog 0.49.0
+Utilisée par : ondelog 0.50.0
 
 ```
                     GNU GENERAL PUBLIC LICENSE

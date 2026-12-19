@@ -30,6 +30,109 @@ pub struct WsprUi {
     zoom: f32,
     center: (f64, f64),
     sel: Option<usize>,
+    /// réception (écoute et décodage des créneaux)
+    pub rx_on: bool,
+    rx: Option<RxListener>,
+    pub rx_st: Arc<Mutex<RxState>>,
+}
+
+#[derive(Default)]
+pub struct RxState {
+    pub heard: Vec<wspr::Heard>,
+    pub status: String,
+    /// indicatif, locator, fréquence cadran (MHz), envoi à WSPRnet
+    pub cfg: (String, String, f64, bool),
+    /// créneaux où l'on a émis : pas de décodage
+    pub tx_slots: Vec<i64>,
+    pub uploaded: usize,
+    pub upload_err: Option<String>,
+    pub decoding: bool,
+}
+
+pub struct RxListener {
+    stop: Arc<AtomicBool>,
+}
+
+impl Drop for RxListener {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Fil d'écoute : garde l'audio de chaque créneau de 2 minutes puis le décode
+fn rx_start(st: Arc<Mutex<RxState>>, ctx: egui::Context) -> RxListener {
+    let stop = Arc::new(AtomicBool::new(false));
+    let s2 = stop.clone();
+    let rx = crate::audio::subscribe();
+    std::thread::spawn(move || {
+        let mut buf: Vec<f32> = vec![];
+        let mut rate = 48_000u32;
+        let mut cur: Option<i64> = None;
+        let mut partial = true;
+        let mut done = false;
+        st.lock().unwrap().status = "écoute : attente du début du prochain créneau".into();
+        while !s2.load(Ordering::SeqCst) {
+            let (blk, r) = match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(x) => x,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                Err(_) => break,
+            };
+            let now = crate::txaudio::now_secs() + crate::dig::clock_offset();
+            let slot = (now / 120.0).floor() as i64 * 120;
+            if cur != Some(slot) || r != rate {
+                // début d'un créneau : l'enregistrement n'est complet que s'il commence dans les 2 premières secondes
+                partial = cur.is_none() || r != rate || now - slot as f64 > 2.0;
+                cur = Some(slot);
+                rate = r;
+                buf.clear();
+                done = false;
+            }
+            if done {
+                continue;
+            }
+            buf.extend_from_slice(&blk);
+            if now - slot as f64 >= 115.0 {
+                done = true;
+                let skip = st.lock().unwrap().tx_slots.contains(&slot);
+                if partial || skip {
+                    st.lock().unwrap().status = if skip { "créneau d'émission : pas de décodage".into() } else { "écoute : attente du début du prochain créneau".into() };
+                    continue;
+                }
+                let samples = std::mem::take(&mut buf);
+                let (st2, ctx2) = (st.clone(), ctx.clone());
+                std::thread::spawn(move || {
+                    st2.lock().unwrap().decoding = true;
+                    let x = crate::dig::resample(&samples, rate, 12_000);
+                    let list = wspr::decode_capture(slot, &x);
+                    let hm = chrono::DateTime::from_timestamp(slot, 0).map(|d| d.format("%H:%M").to_string()).unwrap_or_default();
+                    let cfg = {
+                        let mut g = st2.lock().unwrap();
+                        g.decoding = false;
+                        g.status = format!("créneau de {hm} UTC : {} station(s) décodée(s)", list.len());
+                        g.heard.extend(list.iter().cloned());
+                        let n = g.heard.len();
+                        if n > 2000 {
+                            g.heard.drain(..n - 2000);
+                        }
+                        g.cfg.clone()
+                    };
+                    ctx2.request_repaint();
+                    if cfg.3 && !list.is_empty() && !cfg.0.is_empty() && cfg.1.len() >= 4 {
+                        let r = wspr::upload(&cfg.0, &cfg.1, cfg.2, &list);
+                        let mut g = st2.lock().unwrap();
+                        match r {
+                            Ok(n) => {
+                                g.uploaded += n;
+                                g.upload_err = None;
+                            }
+                            Err(e) => g.upload_err = Some(e),
+                        }
+                    }
+                });
+            }
+        }
+    });
+    RxListener { stop }
 }
 
 impl Default for WsprUi {
@@ -52,6 +155,9 @@ impl Default for WsprUi {
             zoom: 1.0,
             center: (20.0, 0.0),
             sel: None,
+            rx_on: false,
+            rx: None,
+            rx_st: Default::default(),
         }
     }
 }
@@ -83,6 +189,17 @@ impl super::App {
             self.wspr_ui.log.push(format!("{} : erreur d'émission : {e}", chrono::Utc::now().format("%H:%M")));
             self.wspr_ui.running = false;
             self.toast(format!("WSPR arrêté : {e}"));
+        }
+        // réception
+        if self.wspr_ui.rx_on != self.wspr_ui.rx.is_some() {
+            self.wspr_ui.rx = if self.wspr_ui.rx_on { Some(rx_start(self.wspr_ui.rx_st.clone(), self.shared.ctx.clone())) } else { None };
+        }
+        if self.wspr_ui.rx_on {
+            let s = self.shared.settings();
+            let (call, _) = self.wspr_identity();
+            let grid: String = self.active_profile().map(|p| p.my_gridsquare.clone()).unwrap_or_default().to_uppercase().chars().take(6).collect();
+            let dial = wspr::BANDS.iter().find(|b| b.0 == s.wspr_band).map(|b| b.1).unwrap_or(14.0956);
+            self.wspr_ui.rx_st.lock().unwrap().cfg = (call, grid, dial, s.wspr_upload);
         }
         if !self.wspr_ui.running {
             return;
@@ -138,6 +255,14 @@ impl super::App {
         let msg = format!("{call} {grid} {}", s.wspr_dbm);
         let label = format!("{} UTC · {} · {:.6} MHz · {msg}", chrono::DateTime::from_timestamp(slot as i64, 0).map(|d| d.format("%H:%M").to_string()).unwrap_or_default(), s.wspr_band, dial + s.wspr_offset as f64 / 1e6);
         *self.wspr_ui.tx.lock().unwrap() = Some((slot, label.clone()));
+        {
+            let mut g = self.wspr_ui.rx_st.lock().unwrap();
+            g.tx_slots.push(slot as i64);
+            let n = g.tx_slots.len();
+            if n > 50 {
+                g.tx_slots.drain(..n - 50);
+            }
+        }
         self.wspr_ui.stop.store(false, Ordering::SeqCst);
         let (sh, tx, stop, errs) = (self.shared.clone(), self.wspr_ui.tx.clone(), self.wspr_ui.stop.clone(), self.wspr_ui.errs.clone());
         let (dev, level) = (s.dig_out.clone(), s.dig_level);
@@ -170,6 +295,7 @@ impl super::App {
         self.shared.rig_cmd(crate::cat::RigCmd::Mode("PKTUSB".into()));
         self.wspr_ui.decided = None;
         self.wspr_ui.running = true;
+        self.wspr_ui.rx_on = true;
         self.wspr_ui.log.push(format!("{} : balise en marche sur {}", chrono::Utc::now().format("%H:%M"), s.wspr_band));
     }
 
@@ -220,6 +346,7 @@ impl super::App {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.wspr_ui.tab, 0, crate::i18n::tr("Balise (émission)"));
+                    ui.selectable_value(&mut self.wspr_ui.tab, 2, crate::i18n::tr("Réception"));
                     ui.selectable_value(&mut self.wspr_ui.tab, 1, crate::i18n::tr("Carte des reports"));
                 });
                 ui.separator();
@@ -309,6 +436,8 @@ impl super::App {
                             ui.label(RichText::new(crate::i18n::tr(l)).monospace().small());
                         }
                     });
+                } else if self.wspr_ui.tab == 2 {
+                    self.wspr_rx_tab(ui, &mut s, home);
                 } else {
                     self.wspr_map(ui, &call, home, &mut fetch);
                 }
@@ -327,6 +456,80 @@ impl super::App {
             self.wspr_fetch();
         }
         self.wspr_ui.open = open;
+    }
+
+    fn wspr_rx_tab(&mut self, ui: &mut egui::Ui, s: &mut crate::settings::Settings, home: Option<(f64, f64)>) {
+        ui.horizontal(|ui| {
+            if self.wspr_ui.rx_on {
+                if ui.button(crate::i18n::tr("⏹ Arrêter l'écoute")).clicked() {
+                    self.wspr_ui.rx_on = false;
+                    if self.wspr_ui.running {
+                        self.wspr_stop();
+                    }
+                }
+            } else if ui.add(theme::primary("▶ Écouter")).clicked() {
+                if !self.wspr_ui.running {
+                    if let Some(b) = wspr::BANDS.iter().find(|b| b.0 == s.wspr_band) {
+                        self.shared.rig_cmd(crate::cat::RigCmd::Freq(b.1));
+                    }
+                    self.shared.rig_cmd(crate::cat::RigCmd::Mode("PKTUSB".into()));
+                }
+                self.wspr_ui.rx_on = true;
+            }
+            ui.label(crate::i18n::tr(format!("bande {}", s.wspr_band)));
+            ui.separator();
+            ui.checkbox(&mut s.wspr_upload, crate::i18n::tr("Envoyer mes réceptions à WSPRnet"));
+        });
+        let g = self.wspr_ui.rx_st.lock().unwrap();
+        ui.horizontal_wrapped(|ui| {
+            if self.wspr_ui.rx_on {
+                let now = crate::txaudio::now_secs() + crate::dig::clock_offset();
+                let next = wspr::next_slot(now, 0.0) + 115.0 - 120.0;
+                let wait = if next > now { next - now } else { next + 120.0 - now };
+                ui.label(RichText::new(crate::i18n::tr(&g.status)).color(theme::CYAN()));
+                if g.decoding {
+                    ui.spinner();
+                    ui.label(crate::i18n::tr("décodage…"));
+                } else {
+                    ui.label(RichText::new(crate::i18n::tr(format!("prochain décodage dans {:.0} s", wait))).color(theme::MUTED()));
+                }
+                ui.ctx().request_repaint_after(Duration::from_secs(1));
+                if !s.wf_enabled {
+                    ui.colored_label(theme::RED(), crate::i18n::tr("(waterfall arrêté : rien n'est écouté)"));
+                }
+            } else {
+                ui.label(RichText::new(crate::i18n::tr("Écoute arrêtée. La balise, quand elle tourne, écoute aussi entre ses émissions.")).color(theme::MUTED()));
+            }
+            if s.wspr_upload {
+                ui.separator();
+                match &g.upload_err {
+                    Some(e) => ui.colored_label(theme::RED(), crate::i18n::tr(e.as_str())),
+                    None => ui.label(RichText::new(crate::i18n::tr(format!("{} réceptions envoyées à WSPRnet", g.uploaded))).small().color(theme::MUTED())),
+                };
+            }
+        });
+        let stations: std::collections::BTreeSet<&str> = g.heard.iter().map(|h| h.call.as_str()).collect();
+        ui.label(RichText::new(crate::i18n::tr(format!("{} décodages · {} stations", g.heard.len(), stations.len()))).strong());
+        egui::ScrollArea::vertical().id_salt("wspr_rx").auto_shrink([false, false]).show(ui, |ui| {
+            egui::Grid::new("wspr_rx_g").striped(true).num_columns(8).spacing([14.0, 2.0]).show(ui, |ui| {
+                for t in ["UTC", "Station", "Locator", "dB", "DT", "Hz", "Puissance", "km"] {
+                    ui.label(RichText::new(crate::i18n::tr(t)).strong().small());
+                }
+                ui.end_row();
+                for h in g.heard.iter().rev().take(500) {
+                    let km = home.zip(crate::solar::grid_to_latlon(&h.grid)).map(|(a, b)| crate::aprs::dist_az(a, b).0);
+                    ui.label(RichText::new(chrono::DateTime::from_timestamp(h.slot, 0).map(|d| d.format("%d/%m %H:%M").to_string()).unwrap_or_default()).monospace().small());
+                    ui.label(RichText::new(&h.call).strong().small());
+                    ui.label(RichText::new(&h.grid).small());
+                    ui.label(RichText::new(h.snr.to_string()).small().color(snr_color(h.snr)));
+                    ui.label(RichText::new(format!("{:.1}", h.dt).replace('.', crate::i18n::comma())).small());
+                    ui.label(RichText::new(format!("{:.0}", h.audio_hz)).small());
+                    ui.label(RichText::new(format!("{} dBm", h.dbm)).small());
+                    ui.label(RichText::new(km.map(|k| format!("{:.0}", k)).unwrap_or_default()).small());
+                    ui.end_row();
+                }
+            });
+        });
     }
 
     fn wspr_map(&mut self, ui: &mut egui::Ui, call: &str, home: Option<(f64, f64)>, fetch: &mut bool) {

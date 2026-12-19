@@ -1533,10 +1533,16 @@ impl App {
                     ui.spinner();
                     ui.colored_label(theme::CYAN(), crate::i18n::tr(format!("Recherche d'indicatifs : {d}/{n}")));
                 }
-                if self.wspr_ui.running {
+                if self.wspr_ui.running || self.wspr_ui.rx_on {
                     ui.separator();
                     let tx = self.wspr_ui.tx.lock().unwrap().is_some();
-                    let t = RichText::new(crate::i18n::tr(if tx { "WSPR : émission" } else { "WSPR : balise en marche" }));
+                    let t = RichText::new(crate::i18n::tr(if tx {
+                        "WSPR : émission"
+                    } else if self.wspr_ui.running {
+                        "WSPR : balise en marche"
+                    } else {
+                        "WSPR : écoute"
+                    }));
                     if ui.add(egui::Label::new(if tx { t.color(theme::RED()).strong() } else { t.color(theme::CYAN()) }).sense(egui::Sense::click())).on_hover_text(crate::i18n::tr("Ouvrir la fenêtre WSPR")).clicked() {
                         self.wspr_ui.open = true;
                     }

@@ -1872,3 +1872,18 @@ indicatif du profil actif vide	the active profile has no callsign
 radio APRS non activée	APRS radio not enabled
 pas connecté à APRS-IS	not connected to APRS-IS
 APRS-IS : indicatif non vérifié, émission impossible	APRS-IS: callsign not verified, cannot transmit
+⏹ Arrêter l'écoute	⏹ Stop listening
+bande {}	band {}
+Envoyer mes réceptions à WSPRnet	Send my receptions to WSPRnet
+prochain décodage dans {} s	next decoding in {} s
+Écoute arrêtée. La balise, quand elle tourne, écoute aussi entre ses émissions.	Listening stopped. When the beacon runs, it also listens between its transmissions.
+{} réceptions envoyées à WSPRnet	{} receptions sent to WSPRnet
+{} décodages · {} stations	{} decodes · {} stations
+écoute : attente du début du prochain créneau	listening: waiting for the start of the next slot
+créneau d'émission : pas de décodage	transmit slot: no decoding
+créneau de {} UTC : {} station(s) décodée(s)	{} UTC slot: {} station(s) decoded
+WSPR : écoute	WSPR: listening
+WSPRnet : {}	WSPRnet: {}
+WSPRnet a refusé : {}	WSPRnet refused: {}
+DT	DT
+Hz	Hz

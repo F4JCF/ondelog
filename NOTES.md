@@ -1,3 +1,13 @@
+## OndeLog 0.50.0
+
+**Réception WSPR** (Trafic › WSPR, onglet Réception)
+
+- Écoute de la bande WSPR (poste réglé en USB données) et décodage de chaque créneau de 2 minutes ; liste des stations entendues avec report, DT, fréquence, puissance et distance.
+- La balise écoute aussi entre ses émissions ; « WSPR : écoute » dans la barre d'état.
+- Option **Envoyer mes réceptions à WSPRnet** (comme WSJT-X) : vous apparaissez sur les cartes WSPRnet et dans « Stations entendues ».
+- Décodeur de la bibliothèque yodel (MIT ou Apache-2.0), sensible jusque vers −22 dB.
+- Mode d'emploi mis à jour (chapitre 17).
+
 ## OndeLog 0.49.0
 
 **APRS** (Trafic › APRS)

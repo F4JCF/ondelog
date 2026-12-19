@@ -226,6 +226,8 @@ pub struct Settings {
     pub wspr_dbm: i32,
     pub wspr_offset: u32,
     pub wspr_pct: u32,
+    /// envoyer les stations WSPR décodées à WSPRnet
+    pub wspr_upload: bool,
     /// APRS : SSID (0 = aucun), symbole (table + code), commentaire, position fixe (sinon GPS ou locator)
     pub aprs_ssid: u8,
     pub aprs_symbol: String,
@@ -419,6 +421,7 @@ impl Default for Settings {
             wspr_dbm: 37,
             wspr_offset: 1500,
             wspr_pct: 20,
+            wspr_upload: false,
             aprs_ssid: 0,
             aprs_symbol: "/-".into(),
             aprs_comment: "OndeLog".into(),

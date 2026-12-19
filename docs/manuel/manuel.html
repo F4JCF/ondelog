@@ -522,7 +522,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 </ul>
 <div class="tip">Avant d'émettre (FT8, RTTY, PSK31 ou SSTV), OndeLog passe le poste en mode données (USB-D, ou FM-D en FM) s'il n'y est pas. Le bouton rouge « ● Émission activée » montre que l'émission est armée. Le PTT passe par le CAT au début du créneau et retombe dès la fin du message.</div>
 
-<h3 id="wspr">WSPR : balise et carte des reports</h3>
+<h3 id="wspr">WSPR : balise, réception et carte des reports</h3>
 <figure><img src="img/wspr_balise.jpg" alt=""><figcaption>Trafic › WSPR, onglet Balise</figcaption></figure>
 <p>Le WSPR (« whisper ») est une balise de très faible puissance : toutes les deux minutes, elle envoie votre indicatif, votre locator et votre puissance pendant 1 min 51 s. Les stations du monde entier qui la décodent publient un report sur WSPRnet. On voit ainsi où passe son signal, bande par bande, avec quelques watts.</p>
 <ul>
@@ -534,11 +534,19 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>La balise saute un créneau si une émission FT8 est en cours, et s'arrête en cas d'erreur de sortie audio.</li>
 </ul>
 <div class="tip">Le WSPR demande une horloge juste à une seconde près (voir le chapitre FT8) et un signal propre : réglez le niveau pour que l'ALC bouge à peine, et n'utilisez pas de compresseur.</div>
+<figure><img src="img/wspr_reception.jpg" alt=""><figcaption>Onglet Réception : les balises décodées par OndeLog</figcaption></figure>
+<ul>
+  <li>Onglet <b>Réception</b>, <b>Écouter</b> : le poste passe sur la fréquence WSPR de la bande choisie, en USB données, et OndeLog garde l'audio reçu (entrée du waterfall, qui doit être en marche) pendant chaque créneau de 2 minutes. Il le décode juste avant la fin du créneau. Les stations entendues s'ajoutent à la liste : heure, indicatif, locator, report en dB, décalage d'horloge (DT), fréquence audio, puissance annoncée et distance.</li>
+  <li>La balise, quand elle tourne, écoute aussi : les créneaux où elle émet ne sont pas décodés. <b>Arrêter l'écoute</b> arrête aussi la balise.</li>
+  <li>Un créneau n'est décodé que si l'écoute a commencé dès son début : le premier résultat arrive donc 2 à 4 minutes après la mise en marche.</li>
+  <li><b>Envoyer mes réceptions à WSPRnet</b> : chaque station décodée est publiée sur WSPRnet, comme le fait WSJT-X, avec votre indicatif et votre locator. Vous apparaissez alors sur les cartes de WSPRnet et dans <b>Stations entendues</b> de l'onglet Carte. Le nombre d'envois s'affiche ; une erreur aussi.</li>
+  <li>Le décodeur (bibliothèque yodel) est un peu moins sensible que celui de WSJT-X : il décode jusque vers −22 dB, contre −28 dB environ. Les balises les plus faibles lui échappent.</li>
+</ul>
 <figure><img src="img/wspr_carte.jpg" alt=""><figcaption>Onglet Carte des reports : qui a entendu votre balise</figcaption></figure>
 <ul>
   <li>Onglet <b>Carte des reports</b> : les reports publiés sur WSPRnet ces 1 à 168 dernières heures, lus dans la base publique wspr.live. <b>Qui a entendu</b> votre indicatif : chaque station est un point coloré selon la force du signal reçu (rouge fort, orange, vert, bleu très faible), relié à votre station par un trait de la couleur de la bande.</li>
   <li>En haut : le nombre de reports, de stations et de pays, et le plus lointain. Le choix de bande ne garde qu'une bande. Le survol d'un point donne la station, son locator, la bande, le report en dB, la distance, l'heure, la fréquence et la dérive.</li>
-  <li><b>Stations entendues</b> par votre indicatif : utile si vous envoyez aussi vos réceptions à WSPRnet (par exemple avec WSJT-X).</li>
+  <li><b>Stations entendues</b> par votre indicatif : utile si vous envoyez vos réceptions à WSPRnet (onglet Réception, ou WSJT-X).</li>
   <li>La carte se met à jour toutes les 5 minutes tant que l'onglet est ouvert ; <i>Actualiser</i> la relit tout de suite. Molette, glisser et double-clic comme sur la carte des QSO. Les reports arrivent sur WSPRnet quelques minutes après chaque émission.</li>
 </ul>
 

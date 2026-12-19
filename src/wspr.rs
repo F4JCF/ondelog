@@ -252,6 +252,97 @@ pub fn parse(j: &serde_json::Value) -> Vec<Spot> {
         .unwrap_or_default()
 }
 
+// ---------------------------------------------------------------------------------------------
+// Réception : décodage d'un créneau (décodeur de la bibliothèque yodel) et envoi des réceptions à WSPRnet
+
+/// Une station décodée
+#[derive(Clone, Debug, PartialEq)]
+pub struct Heard {
+    /// début du créneau (s Unix)
+    pub slot: i64,
+    pub call: String,
+    pub grid: String,
+    pub dbm: i32,
+    pub snr: i32,
+    pub dt: f32,
+    /// fréquence audio du centre du signal (Hz)
+    pub audio_hz: f64,
+}
+
+/// Nombre d'échantillons (12 kHz) nécessaires : une émission entière
+pub const RX_MIN_SAMPLES: usize = 1_327_104;
+
+/// Décode un enregistrement de 12 kHz commençant au début du créneau ; deux passes (1 400-1 500 et 1 500-1 600 Hz)
+pub fn decode_capture(slot: i64, samples: &[f32]) -> Vec<Heard> {
+    use yodel::wspr::{WsprDecoder, WsprDecoderConfig};
+    if samples.len() < RX_MIN_SAMPLES {
+        return vec![];
+    }
+    // niveau normalisé : crête vers 30 % de la pleine échelle
+    let peak = samples.iter().fold(0.0f32, |m, &s| m.max(s.abs())).max(1e-6);
+    let g = 10_000.0 / peak;
+    let pcm: Vec<i16> = samples.iter().map(|&s| (s * g).clamp(-32_767.0, 32_767.0) as i16).collect();
+    let mut out: Vec<Heard> = vec![];
+    for (c, w) in [(1450u32, 55u32), (1550, 55)] {
+        let Ok(cfg) = WsprDecoderConfig::new(c, w).and_then(|x| x.max_candidates(16)) else { continue };
+        let Ok(list) = WsprDecoder::new(cfg).decode(&pcm) else { continue };
+        for d in list {
+            let call: String = d.message.callsign().iter().map(|&b| b as char).collect::<String>().trim().to_string();
+            let h = Heard {
+                slot,
+                call,
+                grid: d.message.grid().as_str().to_string(),
+                dbm: d.message.power_dbm() as i32,
+                snr: d.snr_db.round() as i32,
+                dt: d.dt_seconds - 1.0,
+                audio_hz: d.freq_hz as f64 + 1.5 * TONE_HZ,
+            };
+            if !h.call.is_empty() && !out.iter().any(|o| o.call == h.call) {
+                out.push(h);
+            }
+        }
+    }
+    out.sort_by(|a, b| b.snr.cmp(&a.snr));
+    out
+}
+
+/// Envoie des réceptions à WSPRnet (même requête que WSJT-X) ; renvoie le nombre accepté
+pub fn upload(rcall: &str, rgrid: &str, dial_mhz: f64, list: &[Heard]) -> Result<usize, String> {
+    let base = std::env::var("ONDELOG_WSPRNET_URL").unwrap_or_else(|_| "http://wsprnet.org/post".into());
+    let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(20)).build();
+    let mut n = 0;
+    for h in list {
+        let t = chrono::DateTime::from_timestamp(h.slot, 0).unwrap_or_default();
+        let tqrg = format!("{:.6}", dial_mhz + h.audio_hz / 1e6);
+        let r = agent
+            .get(&base)
+            .query("function", "wspr")
+            .query("rcall", rcall)
+            .query("rgrid", rgrid)
+            .query("rqrg", &format!("{dial_mhz:.6}"))
+            .query("date", &t.format("%y%m%d").to_string())
+            .query("time", &t.format("%H%M").to_string())
+            .query("sig", &h.snr.to_string())
+            .query("dt", &format!("{:.1}", h.dt))
+            .query("drift", "0")
+            .query("tqrg", &tqrg)
+            .query("tcall", &h.call)
+            .query("tgrid", &h.grid)
+            .query("dbm", &h.dbm.to_string())
+            .query("version", &format!("OndeLog {}", env!("CARGO_PKG_VERSION")))
+            .query("mode", "2")
+            .call()
+            .map_err(|e| format!("WSPRnet : {e}"))?;
+        let body = r.into_string().unwrap_or_default();
+        if body.contains("added") {
+            n += 1;
+        } else {
+            return Err(format!("WSPRnet a refusé : {}", body.chars().take(120).collect::<String>()));
+        }
+    }
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,5 +384,50 @@ mod tests {
         assert_eq!(v[0].band, "20m");
         assert_eq!(v[0].snr, -21);
         assert!((v[0].freq_mhz - 14.09705).abs() < 1e-9);
+    }
+
+    #[test]
+    fn reception() {
+        // notre propre signal, à -15 dB environ dans 2 500 Hz, commencé 1 s après le début du créneau
+        let sym = encode("F4JCF", "JN33", 37).unwrap();
+        let sig = synth(&sym, 12_000, 1500.0 - 1.5 * TONE_HZ);
+        let mut x = vec![0.0f32; 12_000];
+        x.extend(sig.iter().map(|s| s * 0.05));
+        x.resize(12_000 * 115, 0.0);
+        let mut r: u64 = 7;
+        for s in x.iter_mut() {
+            // bruit uniforme
+            r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            *s += ((r >> 33) as f32 / (1u64 << 31) as f32 - 0.5) * 0.6;
+        }
+        let d = decode_capture(1_700_000_000, &x);
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert_eq!((d[0].call.as_str(), d[0].grid.as_str(), d[0].dbm), ("F4JCF", "JN33", 37));
+        assert!(d[0].dt.abs() < 0.5 && (d[0].audio_hz - 1500.0).abs() < 2.0, "{:?}", d[0]);
+    }
+
+    /// Fichier audio d'essai (s16, 48 kHz, 120 s) : cargo test --release wspr_fichier -- --ignored
+    #[test]
+    #[ignore]
+    fn wspr_fichier() {
+        let mut x = vec![0.0f32; 48_000 * 120];
+        for (c, g, p, f, a) in [("F4ABC", "JN18", 37, 1480.0, 0.08f32), ("G4XYZ", "IO91", 30, 1530.0, 0.03)] {
+            let w = synth(&encode(c, g, p).unwrap(), 48_000, f - 1.5 * TONE_HZ);
+            for (i, v) in w.iter().enumerate() {
+                if let Some(o) = x.get_mut(48_000 + i) {
+                    *o += v * a;
+                }
+            }
+        }
+        let mut r: u64 = 3;
+        let b: Vec<u8> = x
+            .iter()
+            .flat_map(|s| {
+                r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let n = ((r >> 33) as f32 / (1u64 << 31) as f32 - 0.5) * 0.3;
+                (((s + n) * 20_000.0) as i16).to_le_bytes()
+            })
+            .collect();
+        std::fs::write(std::env::var("ONDELOG_WSPR_RAW").unwrap_or("/tmp/sim/wspr.raw".into()), b).unwrap();
     }
 }
