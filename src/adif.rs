@@ -90,7 +90,10 @@ pub fn record_to_qso(mut m: BTreeMap<String, String>) -> Option<Qso> {
     let mut mode = take(&mut m, "MODE").to_uppercase();
     // conserve le sous-mode (ex. FT4 est MFSK/FT4 en ADIF 3)
     if let Some(sub) = m.get("SUBMODE") {
-        if (mode == "MFSK" && (sub == "FT4" || sub == "JS8")) || (mode == "DYNAMIC" && sub.to_ascii_uppercase().starts_with("VARA")) {
+        if (mode == "MFSK" && (sub == "FT4" || sub == "JS8"))
+            || (mode == "DYNAMIC" && sub.to_ascii_uppercase().starts_with("VARA"))
+            || (mode == "DIGITALVOICE" && sub.eq_ignore_ascii_case("C4FM"))
+        {
             mode = sub.to_uppercase();
             m.remove("SUBMODE");
         }
@@ -149,6 +152,10 @@ pub fn export(qsos: &[Qso]) -> String {
             "FT4" | "JS8" => {
                 field(&mut s, "MODE", "MFSK");
                 field(&mut s, "SUBMODE", &q.mode);
+            }
+            "C4FM" => {
+                field(&mut s, "MODE", "DIGITALVOICE");
+                field(&mut s, "SUBMODE", "C4FM");
             }
             m if m.starts_with("VARA") => {
                 field(&mut s, "MODE", "DYNAMIC");
@@ -209,6 +216,10 @@ mod tests {
         assert!(txt.contains("<MODE:7>DYNAMIC") && txt.contains("<SUBMODE:7>VARA HF"), "{txt}");
         let back = record_to_qso(parse(&txt).into_iter().next().unwrap()).unwrap();
         assert_eq!(back.mode, "VARA HF");
+        let q = Qso { call: "F1ABC".into(), start: "2026-12-19 21:22:56".into(), mode: "C4FM".into(), ..Default::default() };
+        let txt = export(&[q]);
+        assert!(txt.contains("<MODE:12>DIGITALVOICE") && txt.contains("<SUBMODE:4>C4FM"), "{txt}");
+        assert_eq!(parse(&txt).into_iter().filter_map(record_to_qso).next().unwrap().mode, "C4FM");
         assert!(!back.extra.contains_key("SUBMODE"));
     }
 }

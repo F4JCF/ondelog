@@ -412,7 +412,7 @@ fn yaesu_mode(c: char) -> &'static str {
         '9' => "RTTYR",
         'A' => "PKTFM",
         'C' => "PKTUSB",
-        'E' => "FM",
+        'E' => "C4FM",
         _ => "USB",
     }
 }
@@ -438,6 +438,8 @@ struct Serial {
     civ: u8,
     /// FT-710 : les messages du keyer se jouent par KY1 à KY5 (les autres Yaesu : KY6 à KYA)
     ft710: bool,
+    /// le poste sait faire du C4FM (FT-991 / 991A)
+    c4fm: bool,
 }
 
 impl Serial {
@@ -451,6 +453,7 @@ impl Serial {
             cat_lines(&cfg),
         )?;
         s.ft710 = cfg.cat_model == "ft710";
+        s.c4fm = cfg.cat_model == "ft991";
         Ok(s)
     }
 
@@ -476,7 +479,7 @@ impl Serial {
         let _ = port.write_request_to_send(rts);
         let _ = port.write_data_terminal_ready(dtr);
         let _ = port.clear(serialport::ClearBuffer::All);
-        let mut s = Serial { port, proto, civ, ft710: false };
+        let mut s = Serial { port, proto, civ, ft710: false, c4fm: false };
         if matches!(proto, Proto::YaesuNew | Proto::Kenwood | Proto::Elecraft) {
             // réveille la liaison et coupe l'auto-information (messages non demandés)
             let _ = s.port.write_all(b";");
@@ -923,7 +926,7 @@ impl Serial {
                     "AM" => 0x02,
                     "CW" => 0x03,
                     "RTTY" => 0x04,
-                    "FM" => 0x05,
+                    "FM" | "C4FM" => 0x05,
                     "CWR" => 0x07,
                     "RTTYR" => 0x08,
                     _ => 0x01,
@@ -942,7 +945,7 @@ impl Serial {
                     "LSB" => '1',
                     "USB" => '2',
                     "CW" => '3',
-                    "FM" => '4',
+                    "FM" | "C4FM" => '4',
                     "AM" => '5',
                     "RTTY" => '6',
                     "CWR" => '7',
@@ -976,6 +979,9 @@ impl Serial {
                     "RTTYR" => '9',
                     "PKTFM" => 'A',
                     "PKTUSB" => 'C',
+                    // C4FM (System Fusion) : FT-991A, FTM… ; les autres Yaesu HF passent en FM
+                    "C4FM" if self.c4fm => 'E',
+                    "C4FM" => '4',
                     _ => '2',
                 };
                 self.send(&format!("MD0{code};"))
@@ -1160,7 +1166,7 @@ impl Serial {
                     "CW" => 0x02,
                     "CWR" => 0x03,
                     "AM" => 0x04,
-                    "FM" => 0x08,
+                    "FM" | "C4FM" => 0x08,
                     "PKTUSB" | "PKTLSB" | "RTTY" => 0x0A,
                     "PKTFM" => 0x0C,
                     _ => 0x01,

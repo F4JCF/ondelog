@@ -1552,3 +1552,48 @@ même indicatif, bande et mode à 10 min près	same call, band and mode within 1
 deux fois dans le fichier	twice in the file
 Import annulé : rien n'a été ajouté	Import cancelled: nothing was added
 {} : aucun QSO lisible	{}: no readable QSO
+🔎 Rechercher et corriger en lot…	🔎 Find and fix in bulk…
+🔎 Rechercher et corriger en lot	🔎 Find and fix in bulk
+Corriger en lot…	Fix in bulk…
+1. QSO à corriger	1. QSOs to fix
+QSO qui répondent aux critères	QSOs matching the criteria
+QSO sélectionnés dans le tableau ({})	QSOs selected in the table ({})
+Indicatif contient	Call contains
+Du (AAAA-MM-JJ)	From (YYYY-MM-DD)
+Au	To
+Mon indicatif	My call
+Locator contient	Locator contains
+sans locator	no locator
+Commentaire contient	Comment contains
+{} QSO trouvés	{} QSOs found
+2. Correction	2. Fix
+Champ	Field
+Locator du correspondant	Their locator
+Mon locator	My locator
+Mon indicatif (station)	My call (station)
+Indicatif du correspondant	Their call
+Date et heure (décalage)	Date and time (shift)
+Autre champ ADIF…	Other ADIF field…
+Décaler l'heure de	Shift the time by
+(60 = une heure plus tard, -120 = deux heures plus tôt : pratique après une erreur de fuseau horaire)	(60 = one hour later, -120 = two hours earlier: handy after a time zone mistake)
+Remplacer par	Replace with
+Remplacer un morceau de texte	Replace part of the text
+Vider le champ	Clear the field
+remplacer par	replace with
+La bande suit la nouvelle fréquence.	The band follows the new frequency.
+3. Aperçu : {} QSO changent	3. Preview: {} QSOs change
+Avant	Before
+Après	After
+Appliquer à {} QSO…	Apply to {} QSOs…
+Modifier {} QSO ? La correction sera aussi synchronisée sur les autres PC.	Change {} QSOs? The fix will also be synced to the other PCs.
+Oui, appliquer	Yes, apply
+Annuler la dernière correction ({})	Undo the last fix ({})
+{} QSO corrigés	{} QSOs fixed
+Correction annulée : {} QSO remis comme avant	Fix undone: {} QSOs restored
+indiquez le nom du champ ADIF (par exemple SIG_INFO)	enter the ADIF field name (for example SIG_INFO)
+indiquez la nouvelle valeur (pour effacer le champ : « Vider le champ »)	enter the new value (to erase the field: “Clear the field”)
+indiquez le texte à chercher	enter the text to find
+bande inconnue : {}	unknown band: {}
+fréquence en MHz, par exemple 14.074	frequency in MHz, for example 14.074
+locator de 4, 6 ou 8 caractères, par exemple JN33 ou JN33MO	locator of 4, 6 or 8 characters, for example JN33 or JN33MO
+C4FM (Fusion)	C4FM (Fusion)

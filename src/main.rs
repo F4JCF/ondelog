@@ -43,6 +43,7 @@ mod remote;
 mod remote_ui;
 mod txaudio_ui;
 mod rotor_ui;
+mod batch_ui;
 mod import_ui;
 mod rigctl;
 mod rig_ui;
@@ -319,6 +320,7 @@ struct App {
     db: Db,
     qsos: Vec<Qso>,
     import_plan: Option<import_ui::ImportPlan>,
+    batch: batch_ui::BatchUi,
     seen_version: u64,
     view: Vec<usize>,
     view_key: Option<(String, u8, String, usize)>,
@@ -483,6 +485,7 @@ impl App {
             db,
             qsos: vec![],
             import_plan: None,
+            batch: Default::default(),
             seen_version: u64::MAX,
             view: vec![],
             view_key: None,
@@ -1103,6 +1106,11 @@ impl App {
                 ui.label(RichText::new(crate::i18n::tr("OndeLog")).strong().color(theme::CYAN()));
                 ui.add_space(6.0);
                 ui.menu_button(crate::i18n::tr("Fichier"), |ui| {
+                    if ui.button(crate::i18n::tr("🔎 Rechercher et corriger en lot…")).clicked() {
+                        ui.close_menu();
+                        self.batch.open = true;
+                        self.batch.use_sel = !self.selected.is_empty();
+                    }
                     if ui.button(crate::i18n::tr("Importer un fichier ADIF…")).clicked() {
                         ui.close_menu();
                         self.import_adif();
@@ -2026,6 +2034,10 @@ impl App {
                     if ui.small_button(crate::i18n::tr("Supprimer…")).clicked() {
                         self.confirm_delete = true;
                     }
+                    if ui.small_button(crate::i18n::tr("Corriger en lot…")).clicked() {
+                        self.batch.open = true;
+                        self.batch.use_sel = true;
+                    }
                 }
             });
             ui.separator();
@@ -2496,11 +2508,12 @@ impl App {
                                         |ui| {
                                             ui.set_min_width(150.0);
                                             for m in [
-                                                "LSB", "USB", "CW", "AM", "FM", "RTTY", "PKTUSB",
+                                                "LSB", "USB", "CW", "AM", "FM", "C4FM", "RTTY", "PKTUSB",
                                                 "PKTLSB", "PKTFM",
                                             ] {
                                                 let label = match m {
                                                     "PKTUSB" => "USB-D (FT8…)",
+                                                    "C4FM" => "C4FM (Fusion)",
                                                     "PKTLSB" => "LSB-D",
                                                     "PKTFM" => "FM-D",
                                                     x => x,
@@ -3796,6 +3809,7 @@ impl eframe::App for App {
         self.rig_poll(ctx);
         self.rig_window(ctx);
         self.import_window(ctx);
+        self.batch_window(ctx);
         // essai : ONDELOG_IMPORT=fichier.adi lance l'import au démarrage
         static IMPORT_ENV: std::sync::Once = std::sync::Once::new();
         IMPORT_ENV.call_once(|| {

@@ -107,7 +107,7 @@ pub fn next_serial(qsos: &[Qso], op: &str) -> u32 {
 pub fn mode_class(mode: &str) -> &'static str {
     match mode.to_uppercase().as_str() {
         "CW" => "CW",
-        "SSB" | "USB" | "LSB" | "AM" => "PH",
+        "SSB" | "USB" | "LSB" | "AM" | "C4FM" | "DIGITALVOICE" => "PH",
         "FM" => "FM",
         "RTTY" => "RY",
         _ => "DG",

@@ -37,6 +37,7 @@ pub const MODES: &[&str] = &[
     "OLIVIA",
     "SSTV",
     "DIGITALVOICE",
+    "C4FM",
     "JS8",
     "VARA HF",
     "VARA FM 1200",
@@ -68,6 +69,7 @@ pub fn hamlib_mode(m: &str) -> &'static str {
         "CW" | "CWR" => "CW",
         "FM" | "WFM" | "PKTFM" => "FM",
         "AM" | "PKTAM" => "AM",
+        "C4FM" => "C4FM",
         "RTTY" | "RTTYR" => "RTTY",
         _ => "SSB",
     }

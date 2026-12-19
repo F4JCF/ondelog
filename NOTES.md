@@ -1,3 +1,17 @@
+## OndeLog 0.43.0
+
+**Rechercher et corriger en lot** (Fichier › Rechercher et corriger en lot, ou « Corriger en lot… » au-dessus du tableau)
+
+- Trouver des QSO d'après plusieurs critères (indicatif, bande, mode, dates, locator ou sans locator, mon indicatif, commentaire), ou partir de la sélection du tableau.
+- Changer un champ sur tous à la fois : bande, mode, fréquence (la bande suit), locators, indicatifs, puissance, RST, nom, QTH, commentaire ou tout autre champ ADIF ; remplacer la valeur, un morceau de texte, ou vider le champ ; décaler l'heure de N minutes.
+- Aperçu avant / après, confirmation, synchronisation sur les autres PC, et **Annuler la dernière correction**.
+
+**Mode C4FM (System Fusion)**
+
+- Nouveau mode C4FM dans la saisie et dans la pastille de mode : le FT-991 / FT-991A passe en C4FM par le CAT (les autres postes en FM), et le mode du poste en C4FM est repris dans la saisie.
+- Export et import ADIF en MODE=DIGITALVOICE, SUBMODE=C4FM ; compté en phonie pour les diplômes et les concours.
+- Mode d'emploi mis à jour (chapitres 5 et 7).
+
 ## OndeLog 0.42.0
 
 **Import ADIF : contrôle des doublons avec confirmation**

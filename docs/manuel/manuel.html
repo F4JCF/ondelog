@@ -172,7 +172,7 @@
   <tr><td>Molette (ou flèches ↑ ↓) sur un chiffre de la fréquence</td><td>Le poste monte ou descend au pas de ce chiffre, de 1 Hz à 100 MHz. Le chiffre visé est souligné en orange.</td></tr>
   <tr><td>Double-clic sur la fréquence</td><td>Tapez la fréquence puis <kbd>Entrée</kbd> : <code>14.074</code> ou <code>14,074</code> en MHz, <code>14074</code> ou <code>439000</code> en kHz. <kbd>Échap</kbd> annule.</td></tr>
   <tr><td>Clic sur la pastille de bande</td><td>Grille des bandes de votre région (de 160 m à 70 cm, plus 1,25 m et 33 cm en Région 2). OndeLog retourne à la dernière fréquence et au dernier mode utilisés sur la bande choisie. Une fréquence mémorisée hors des limites de la région est ignorée.</td></tr>
-  <tr><td>Clic sur la pastille de mode</td><td>LSB, USB, CW, AM, FM, RTTY, USB-D (FT8…), LSB-D, FM-D.</td></tr>
+  <tr><td>Clic sur la pastille de mode</td><td>LSB, USB, CW, AM, FM, C4FM (Fusion), RTTY, USB-D (FT8…), LSB-D, FM-D. Le <b>C4FM</b> (System Fusion de Yaesu) passe le FT-991 / FT-991A en mode C4FM ; les autres postes se mettent en FM. Le mode C4FM se choisit aussi dans la saisie et s'exporte en ADIF sous <code>MODE=DIGITALVOICE</code>, <code>SUBMODE=C4FM</code>.</td></tr>
   <tr><td>Clic sur le plan de bandes</td><td>Le poste se place à cet endroit de la bande (arrondi à 500 Hz).</td></tr>
   <tr><td>Bouton <b>QSY</b> dans la saisie</td><td>Envoie au poste la fréquence tapée dans le champ Fréquence.</td></tr>
 </table>
@@ -246,6 +246,15 @@
   <li>Les actions groupées (menu QSL, export) portent sur la <b>sélection</b>, ou sur la <b>vue filtrée</b> si rien n'est sélectionné.</li>
   <li><i>Station › Statistiques</i> : QSO par bande et par mode, et QSL reçues.</li>
 </ul>
+
+<h3 id="correction-lot">Rechercher et corriger en lot</h3>
+<figure><img src="img/correction_lot.jpg" alt=""><figcaption>Fichier › Rechercher et corriger en lot : les QSO en CW passent en SSB</figcaption></figure>
+<p><i>Fichier › Rechercher et corriger en lot…</i> (ou le bouton <b>Corriger en lot…</b> au-dessus du tableau quand des QSO sont sélectionnés) change un champ sur plusieurs QSO à la fois.</p>
+<ol>
+  <li><b>QSO à corriger</b> : ceux qui répondent aux critères (indicatif, bande, mode, dates, locator ou « sans locator », mon indicatif, commentaire), ou les QSO sélectionnés dans le tableau (clic, Maj+clic, Ctrl+clic).</li>
+  <li><b>Correction</b> : choisissez le champ (bande, mode, fréquence, locator du correspondant, mon locator, mon indicatif, indicatif du correspondant, puissance, RST, nom, QTH, commentaire, ou n'importe quel autre champ ADIF comme <code>SIG_INFO</code>), puis <b>Remplacer par</b> une valeur, <b>Remplacer un morceau de texte</b> (par exemple « /P » par rien), ou <b>Vider le champ</b>. Pour la date et l'heure, indiquez un <b>décalage</b> en minutes (après une erreur de fuseau horaire). Une nouvelle fréquence remet la bande d'accord. Bandes et locators sont vérifiés avant d'appliquer.</li>
+  <li><b>Aperçu</b> : chaque QSO concerné avec sa valeur avant et après. <b>Appliquer</b> demande confirmation ; la correction est synchronisée sur les autres PC. <b>Annuler la dernière correction</b> remet les QSO comme avant.</li>
+</ol>
 
 <h2 id="profils" class="pb">8. Profils de station</h2>
 <figure class="small"><img src="img/profils.jpg" alt=""><figcaption>Station › Profils de station</figcaption></figure>
