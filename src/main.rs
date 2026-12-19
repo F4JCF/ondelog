@@ -409,6 +409,7 @@ struct App {
     bigmap: bigmap_ui::BigMap,
     bilan: bilan::BilanUi,
     qslnet: qslnet::Job,
+    qauto: qslnet::Auto,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -568,6 +569,7 @@ impl App {
             bigmap: Default::default(),
             bilan: Default::default(),
             qslnet: Default::default(),
+            qauto: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -2908,6 +2910,7 @@ impl App {
         self.awards_window(ctx);
         self.bilan_window(ctx);
         self.qslnet_poll();
+        self.qslnet_auto(ctx);
         self.fill_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {

@@ -1597,3 +1597,17 @@ bande inconnue : {}	unknown band: {}
 fréquence en MHz, par exemple 14.074	frequency in MHz, for example 14.074
 locator de 4, 6 ou 8 caractères, par exemple JN33 ou JN33MO	locator of 4, 6 or 8 characters, for example JN33 or JN33MO
 C4FM (Fusion)	C4FM (Fusion)
+Clé API du carnet	Logbook API key
+Tester la clé	Test the key
+Sur qrz.com : Logbook, puis Settings (en bas à gauche du carnet) : la clé est sous « API Access Key ». Ce n'est pas le mot de passe de recherche. QRZ n'accepte l'envoi par logiciel qu'avec un abonnement XML ou plus.	On qrz.com: Logbook, then Settings (bottom left of the logbook): the key is under "API Access Key". It is not the lookup password. QRZ only accepts uploads from software with an XML subscription or higher.
+Chaque QSO noté sur ce PC part tout seul, environ 20 secondes après avoir été noté (le temps de compléter la ligne), puis est marqué envoyé. Seuls les QSO notés après la mise en route sont concernés : pour l'ancien carnet, utilisez le menu QSL. Sans Internet, l'envoi attend et repart dès que possible.	Each QSO logged on this PC is sent automatically about 20 seconds after it is logged (time to complete the line), then marked as sent. Only QSOs logged after switching this on are concerned: for the older log, use the QSL menu. Without Internet, sending waits and resumes as soon as possible.
+Envoyer automatiquement à {}	Send automatically to {}
+réglages ci-dessus à compléter	complete the settings above
+QSO notés depuis le {} UTC	QSOs logged since {} UTC
+Envoi automatique des QSO notés	Automatic upload of logged QSOs
+Envoyé automatiquement à {} : {}	Sent automatically to {}: {}
+Envoi automatique {} : {} (nouvel essai dans 10 min)	Automatic upload {}: {} (retry in 10 min)
+clé valable : carnet {}, {} QSO chez QRZ	valid key: logbook {}, {} QSOs at QRZ
+clé QRZ Logbook refusée (vérifiez-la ; envoi réservé aux abonnés XML ou plus)	QRZ Logbook key refused (check it; uploads need an XML subscription or higher)
+Envoyer à {} ({} QSO non envoyés)	Send to {} ({} QSOs not sent)
+QRZ Logbook	QRZ Logbook

@@ -6,12 +6,15 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Service {
     Lotw,
     Eqsl,
     Clublog,
+    Qrz,
 }
+
+pub const ALL: [Service; 4] = [Service::Qrz, Service::Lotw, Service::Eqsl, Service::Clublog];
 
 impl Service {
     pub fn name(self) -> &'static str {
@@ -19,6 +22,7 @@ impl Service {
             Service::Lotw => "LoTW",
             Service::Eqsl => "eQSL",
             Service::Clublog => "Club Log",
+            Service::Qrz => "QRZ Logbook",
         }
     }
     /// champs ADIF « envoyé » (statut, date)
@@ -27,13 +31,50 @@ impl Service {
             Service::Lotw => ("LOTW_QSL_SENT", "LOTW_QSLSDATE"),
             Service::Eqsl => ("EQSL_QSL_SENT", "EQSL_QSLSDATE"),
             Service::Clublog => ("CLUBLOG_QSO_UPLOAD_STATUS", "CLUBLOG_QSO_UPLOAD_DATE"),
+            Service::Qrz => ("QRZCOM_QSO_UPLOAD_STATUS", "QRZCOM_QSO_UPLOAD_DATE"),
+        }
+    }
+    /// clé de `Settings::auto_since`
+    pub fn key(self) -> &'static str {
+        match self {
+            Service::Lotw => "lotw",
+            Service::Eqsl => "eqsl",
+            Service::Clublog => "clublog",
+            Service::Qrz => "qrz",
+        }
+    }
+    /// envoi automatique activé sur ce PC
+    pub fn auto(self, s: &Settings) -> bool {
+        match self {
+            Service::Lotw => s.auto_lotw,
+            Service::Eqsl => s.auto_eqsl,
+            Service::Clublog => s.auto_clublog,
+            Service::Qrz => s.auto_qrz,
+        }
+    }
+    fn auto_mut(self, s: &mut Settings) -> &mut bool {
+        match self {
+            Service::Lotw => &mut s.auto_lotw,
+            Service::Eqsl => &mut s.auto_eqsl,
+            Service::Clublog => &mut s.auto_clublog,
+            Service::Qrz => &mut s.auto_qrz,
+        }
+    }
+    /// réglages minimaux présents pour ce service
+    pub fn configured(self, s: &Settings) -> bool {
+        match self {
+            Service::Lotw => !s.tqsl_location.trim().is_empty(),
+            Service::Eqsl => !s.eqsl_user.trim().is_empty() && !s.eqsl_password.is_empty(),
+            Service::Clublog => !s.clublog_token.trim().is_empty() && !s.clublog_call.trim().is_empty(),
+            Service::Qrz => !s.qrz_logbook_key.trim().is_empty(),
         }
     }
 }
 
 pub enum Outcome {
-    /// envoi réussi de ces QSO (uuid)
+    /// envoi réussi de ces QSO (uuid) ; si la liste est partielle, le message dit pourquoi
     Sent(Service, Vec<String>, String),
+
     /// confirmations téléchargées
     Confirmations(Service, Vec<BTreeMap<String, String>>, String),
     Error(Service, String),
@@ -291,6 +332,128 @@ pub fn clublog_upload(cfg: &Settings, adif: &str) -> Result<String, String> {
     Ok("fichier reçu par Club Log, import en cours chez eux".into())
 }
 
+/// Décode une réponse QRZ Logbook « CLE=valeur&CLE=valeur » (valeurs encodées comme une URL)
+pub fn qrz_parse(body: &str) -> BTreeMap<String, String> {
+    let dec = |v: &str| {
+        let b = v.as_bytes();
+        let mut out = vec![];
+        let mut i = 0;
+        while i < b.len() {
+            match b[i] {
+                b'+' => out.push(b' '),
+                b'%' if i + 2 < b.len() => {
+                    let h = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok());
+                    match h {
+                        Some(c) => {
+                            out.push(c);
+                            i += 2;
+                        }
+                        None => out.push(b'%'),
+                    }
+                }
+                c => out.push(c),
+            }
+            i += 1;
+        }
+        String::from_utf8_lossy(&out).to_string()
+    };
+    body.trim()
+        .split('&')
+        .filter_map(|kv| {
+            let (k, v) = kv.split_once('=')?;
+            Some((k.trim().to_uppercase(), dec(v)))
+        })
+        .collect()
+}
+
+fn qrz_call(key: &str, action: &str, adif: Option<&str>) -> Result<BTreeMap<String, String>, String> {
+    let url = std::env::var("ONDELOG_QRZLOG_URL").unwrap_or_else(|_| "https://logbook.qrz.com/api".into());
+    let mut form = vec![("KEY", key), ("ACTION", action)];
+    if let Some(a) = adif {
+        form.push(("ADIF", a));
+    }
+    let body = form.iter().map(|(k, v)| format!("{k}={}", enc(v))).collect::<Vec<_>>().join("&");
+    let r = agent()
+        .post(&url)
+        .set("Content-Type", "application/x-www-form-urlencoded")
+        .send_string(&body)
+        .map_err(|e| match e {
+            ureq::Error::Status(c, _) => format!("QRZ Logbook a répondu {c}"),
+            e => format!("QRZ Logbook injoignable : {e}"),
+        })?;
+    Ok(qrz_parse(&r.into_string().unwrap_or_default()))
+}
+
+fn qrz_reason(m: &BTreeMap<String, String>) -> String {
+    let r = m.get("REASON").cloned().unwrap_or_default();
+    let l = r.to_lowercase();
+    if m.get("RESULT").map(|s| s.as_str()) == Some("AUTH") || l.contains("invalid api key") || l.contains("access denied") {
+        "clé QRZ Logbook refusée (vérifiez-la ; envoi réservé aux abonnés XML ou plus)".into()
+    } else if r.is_empty() {
+        "réponse QRZ Logbook incomprise".into()
+    } else {
+        r
+    }
+}
+
+/// Teste la clé : rend l'indicatif du carnet et le nombre de QSO
+pub fn qrz_status(key: &str) -> Result<String, String> {
+    let m = qrz_call(key.trim(), "STATUS", None)?;
+    if m.get("RESULT").map(|s| s.as_str()) != Some("OK") {
+        return Err(qrz_reason(&m));
+    }
+    let call = m.get("CALLSIGN").or(m.get("BOOK_NAME")).cloned().unwrap_or_default();
+    let n = m.get("COUNT").cloned().unwrap_or_else(|| "?".into());
+    Ok(format!("clé valable : carnet {call}, {n} QSO chez QRZ"))
+}
+
+/// Envoie un QSO à QRZ Logbook ; Ok(true) = ajouté, Ok(false) = déjà présent chez QRZ
+pub fn qrz_insert(key: &str, q: &Qso) -> Result<bool, String> {
+    let adif = crate::adif::export(std::slice::from_ref(q));
+    // un seul enregistrement, sans l'en-tête du fichier
+    let rec = match adif.to_uppercase().find("<EOH>") {
+        Some(i) => adif.get(i + 5..).unwrap_or("").trim().to_string(),
+        None => adif.trim().to_string(),
+    };
+    let m = qrz_call(key.trim(), "INSERT", Some(&rec))?;
+    match m.get("RESULT").map(|s| s.as_str()) {
+        Some("OK") | Some("REPLACE") => Ok(true),
+        _ if m.get("REASON").map(|r| r.to_lowercase().contains("duplicate")).unwrap_or(false) => Ok(false),
+        _ => Err(qrz_reason(&m)),
+    }
+}
+
+/// QRZ Logbook n'accepte qu'un QSO par demande : envoie un par un et rend ceux qui sont passés
+fn qrz_upload(cfg: &Settings, qsos: &[Qso]) -> Outcome {
+    if cfg.qrz_logbook_key.trim().is_empty() {
+        return Outcome::Error(Service::Qrz, "clé QRZ Logbook non renseignée (Paramètres › QSL en ligne)".into());
+    }
+    let (mut ok, mut dup) = (vec![], 0);
+    for q in qsos {
+        match qrz_insert(&cfg.qrz_logbook_key, q) {
+            Ok(added) => {
+                if !added {
+                    dup += 1;
+                }
+                ok.push(q.uuid.clone());
+            }
+            Err(e) => {
+                if ok.is_empty() {
+                    return Outcome::Error(Service::Qrz, e);
+                }
+                let n = ok.len();
+                return Outcome::Sent(Service::Qrz, ok, format!("{n} QSO envoyés, puis arrêt : {e}"));
+            }
+        }
+    }
+    let n = ok.len();
+    let msg = if dup > 0 { format!("{n} QSO envoyés ({dup} y étaient déjà)") } else { format!("{n} QSO envoyés") };
+    Outcome::Sent(Service::Qrz, ok, msg)
+}
+
+/// Résultat du dernier test de clé QRZ Logbook (None = en cours)
+static KEY_TEST: Mutex<Option<Option<Result<String, String>>>> = Mutex::new(None);
+
 /// Lance un envoi en arrière-plan
 pub fn start_upload(job: &Job, svc: Service, cfg: Settings, qsos: Vec<Qso>, ctx: eframe::egui::Context) {
     let job = job.clone();
@@ -301,10 +464,12 @@ pub fn start_upload(job: &Job, svc: Service, cfg: Settings, qsos: Vec<Qso>, ctx:
             Service::Lotw => lotw_upload(&cfg, &adif),
             Service::Eqsl => eqsl_upload(&cfg, &adif),
             Service::Clublog => clublog_upload(&cfg, &adif),
+            Service::Qrz => Err(String::new()),
         };
-        let o = match r {
-            Ok(m) => Outcome::Sent(svc, qsos.iter().map(|q| q.uuid.clone()).collect(), m),
-            Err(e) => Outcome::Error(svc, e),
+        let o = match (svc, r) {
+            (Service::Qrz, _) => qrz_upload(&cfg, &qsos),
+            (_, Ok(m)) => Outcome::Sent(svc, qsos.iter().map(|q| q.uuid.clone()).collect(), m),
+            (_, Err(e)) => Outcome::Error(svc, e),
         };
         job.done.lock().unwrap().push(o);
         *job.running.lock().unwrap() = None;
@@ -375,6 +540,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn reponse_qrz_logbook() {
+        let m = qrz_parse("RESULT=FAIL&REASON=Unable+to+add%3A+duplicate&EXTENDED=\n");
+        assert_eq!(m["RESULT"], "FAIL");
+        assert_eq!(m["REASON"], "Unable to add: duplicate");
+        assert_eq!(m["EXTENDED"], "");
+        let m = qrz_parse("RESULT=OK&LOGID=123&COUNT=1");
+        assert_eq!(m["LOGID"], "123");
+        assert_eq!(qrz_parse("A=50%")["A"], "50%");
+    }
+
+    #[test]
     fn reponses_et_rapprochement() {
         assert_eq!(
             eqsl_result("<html><body>Result: 3 out of 3 records added<BR>Warning: ...</body></html>").unwrap(),
@@ -415,7 +591,67 @@ fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
     q.extra.get(k).map(|s| s.as_str()).unwrap_or("")
 }
 
+/// Envoi automatique des QSO notés
+pub struct Auto {
+    next: std::time::Instant,
+    /// service dont l'envoi en cours a été lancé par l'envoi automatique
+    pending: Option<Service>,
+    backoff: std::collections::HashMap<Service, std::time::Instant>,
+    rr: usize,
+    /// dernière erreur par service (pour ne pas répéter le même message)
+    errors: std::collections::HashMap<Service, String>,
+}
+
+impl Default for Auto {
+    fn default() -> Self {
+        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, errors: Default::default() }
+    }
+}
+
+/// QSO que l'envoi automatique doit envoyer à ce service
+pub fn auto_todo(svc: Service, cfg: &Settings, qsos: &[Qso], now_ms: i64) -> Vec<Qso> {
+    let Some(since) = cfg.auto_since.get(svc.key()) else { return vec![] };
+    let (sf, _) = svc.sent_fields();
+    qsos.iter()
+        .filter(|q| {
+            !q.deleted
+                && q.start.as_str() >= since.as_str()
+                && ex(q, sf) != "Y"
+                // laisse 20 s pour compléter la ligne (nom, locator…) ; le PC qui a noté le QSO envoie le premier
+                && now_ms - q.updated_at >= 20_000
+                && (q.updated_by == cfg.device_id || now_ms - q.updated_at >= 600_000)
+        })
+        .take(50)
+        .cloned()
+        .collect()
+}
+
 impl super::App {
+    /// Envoi automatique : appelé à chaque image, agit toutes les 5 s au plus
+    pub(crate) fn qslnet_auto(&mut self, ctx: &egui::Context) {
+        let now = std::time::Instant::now();
+        if now < self.qauto.next || self.qslnet.running.lock().unwrap().is_some() {
+            return;
+        }
+        self.qauto.next = now + std::time::Duration::from_secs(5);
+        let cfg = self.shared.settings();
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        for i in 0..ALL.len() {
+            let svc = ALL[(self.qauto.rr + i) % ALL.len()];
+            if !svc.auto(&cfg) || !svc.configured(&cfg) || self.qauto.backoff.get(&svc).map(|t| now < *t).unwrap_or(false) {
+                continue;
+            }
+            let todo = auto_todo(svc, &cfg, &self.qsos, now_ms);
+            if todo.is_empty() {
+                continue;
+            }
+            self.qauto.rr = (self.qauto.rr + i + 1) % ALL.len();
+            self.qauto.pending = Some(svc);
+            start_upload(&self.qslnet, svc, cfg, todo, ctx.clone());
+            return;
+        }
+    }
+
     /// Entrées du menu QSL
     pub(crate) fn qslnet_menu(&mut self, ui: &mut egui::Ui) {
         let busy = self.qslnet.running.lock().unwrap().clone();
@@ -423,7 +659,7 @@ impl super::App {
             ui.label(RichText::new(crate::i18n::tr(b)).color(theme::CYAN()));
         }
         let targets = self.targets();
-        for svc in [Service::Lotw, Service::Eqsl, Service::Clublog] {
+        for svc in [Service::Lotw, Service::Eqsl, Service::Clublog, Service::Qrz] {
             let (sf, _) = svc.sent_fields();
             let todo: Vec<Qso> = targets.iter().filter(|q| ex(q, sf) != "Y").cloned().collect();
             let label = match svc {
@@ -436,6 +672,7 @@ impl super::App {
                 .clicked()
             {
                 ui.close_menu();
+                self.qauto.pending = None;
                 start_upload(&self.qslnet, svc, self.shared.settings(), todo, ui.ctx().clone());
             }
         }
@@ -446,6 +683,7 @@ impl super::App {
                 .clicked()
             {
                 ui.close_menu();
+                self.qauto.pending = None;
                 start_download(&self.qslnet, svc, self.shared.settings(), ui.ctx().clone());
             }
         }
@@ -455,9 +693,26 @@ impl super::App {
     pub(crate) fn qslnet_poll(&mut self) {
         let done: Vec<Outcome> = std::mem::take(&mut *self.qslnet.done.lock().unwrap());
         for o in done {
+            let auto = self.qauto.pending.take();
             match o {
-                Outcome::Error(svc, e) => self.toast(format!("{} : {e}", svc.name())),
+                Outcome::Error(svc, e) => {
+                    if auto == Some(svc) {
+                        // nouvel essai dans 10 min ; le message n'est montré qu'une fois
+                        self.qauto.backoff.insert(svc, std::time::Instant::now() + std::time::Duration::from_secs(600));
+                        if self.qauto.errors.get(&svc) != Some(&e) {
+                            self.toast(format!("Envoi automatique {} : {e} (nouvel essai dans 10 min)", svc.name()));
+                        }
+                        self.qauto.errors.insert(svc, e);
+                    } else {
+                        self.toast(format!("{} : {e}", svc.name()));
+                    }
+                }
                 Outcome::Sent(svc, uuids, msg) => {
+                    if auto == Some(svc) {
+                        self.qauto.errors.remove(&svc);
+                        self.qauto.backoff.remove(&svc);
+                    }
+                    let calls: Vec<String> = self.qsos.iter().filter(|q| uuids.contains(&q.uuid)).map(|q| q.call.clone()).take(3).collect();
                     let (sf, sd) = svc.sent_fields();
                     let set: std::collections::HashSet<String> = uuids.into_iter().collect();
                     let today = chrono::Utc::now().format("%Y%m%d").to_string();
@@ -466,7 +721,12 @@ impl super::App {
                         q.extra.insert(sf.into(), "Y".into());
                         q.extra.insert(sd.into(), today.clone());
                     });
-                    self.toast(format!("{} : {msg} · {n} QSO marqués envoyés", svc.name()));
+                    if auto == Some(svc) {
+                        let more = if n > calls.len() { "…" } else { "" };
+                        self.toast(format!("Envoyé automatiquement à {} : {}{more}", svc.name(), calls.join(", ")));
+                    } else {
+                        self.toast(format!("{} : {msg} · {n} QSO marqués envoyés", svc.name()));
+                    }
                 }
                 Outcome::Confirmations(svc, recs, msg) => {
                     let (rf, rd) = match svc {
@@ -584,6 +844,58 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         ui.end_row();
     });
     ui.label(RichText::new(crate::i18n::tr("Sur clublog.org : Settings › API › Tokens, tapez « OndeLog » dans Label puis Create token, et collez ici le jeton (il commence par cl_). Ni e-mail ni mot de passe ne sont nécessaires.")).small().color(theme::MUTED()));
+    ui.add_space(6.0);
+    theme::section(ui, "QRZ Logbook");
+    egui::Grid::new("q_qrzlog").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+        ui.label(crate::i18n::tr("Clé API du carnet"));
+        ui.horizontal(|ui| {
+            pw(ui, &mut s.qrz_logbook_key);
+            let running = matches!(*KEY_TEST.lock().unwrap(), Some(None));
+            if ui.add_enabled(!running && !s.qrz_logbook_key.trim().is_empty(), egui::Button::new(crate::i18n::tr("Tester la clé"))).clicked() {
+                *KEY_TEST.lock().unwrap() = Some(None);
+                let (key, ctx) = (s.qrz_logbook_key.clone(), ui.ctx().clone());
+                std::thread::spawn(move || {
+                    let r = qrz_status(&key);
+                    *KEY_TEST.lock().unwrap() = Some(Some(r));
+                    ctx.request_repaint();
+                });
+            }
+            if running {
+                ui.spinner();
+            }
+        });
+        ui.end_row();
+    });
+    if let Some(Some(r)) = &*KEY_TEST.lock().unwrap() {
+        match r {
+            Ok(m) => ui.colored_label(theme::GREEN(), crate::i18n::tr(m)),
+            Err(e) => ui.colored_label(theme::RED(), crate::i18n::tr(e)),
+        };
+    }
+    ui.label(RichText::new(crate::i18n::tr("Sur qrz.com : Logbook, puis Settings (en bas à gauche du carnet) : la clé est sous « API Access Key ». Ce n'est pas le mot de passe de recherche. QRZ n'accepte l'envoi par logiciel qu'avec un abonnement XML ou plus.")).small().color(theme::MUTED()));
+    ui.add_space(6.0);
+    theme::section(ui, "Envoi automatique des QSO notés");
+    ui.label(RichText::new(crate::i18n::tr("Chaque QSO noté sur ce PC part tout seul, environ 20 secondes après avoir été noté (le temps de compléter la ligne), puis est marqué envoyé. Seuls les QSO notés après la mise en route sont concernés : pour l'ancien carnet, utilisez le menu QSL. Sans Internet, l'envoi attend et repart dès que possible.")).small().color(theme::MUTED()));
+    for svc in ALL {
+        ui.horizontal(|ui| {
+            let was = svc.auto(s);
+            let mut on = was;
+            ui.checkbox(&mut on, crate::i18n::tr(format!("Envoyer automatiquement à {}", svc.name())));
+            if on != was {
+                *svc.auto_mut(s) = on;
+                if on {
+                    s.auto_since.insert(svc.key().into(), chrono::Utc::now().format("%Y-%m-%d %H:%M:%S").to_string());
+                }
+            }
+            if on {
+                if !svc.configured(s) {
+                    ui.colored_label(theme::ORANGE(), crate::i18n::tr("réglages ci-dessus à compléter"));
+                } else if let Some(d) = s.auto_since.get(svc.key()) {
+                    ui.label(RichText::new(crate::i18n::tr(format!("QSO notés depuis le {} UTC", d.get(..16).unwrap_or(d)))).small().color(theme::MUTED()));
+                }
+            }
+        });
+    }
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new(crate::i18n::tr(format!(

@@ -204,6 +204,14 @@ pub struct Settings {
     pub show_station_panel: bool,
     /// panneau station : vignette « Réglages audio » à la place du waterfall
     pub station_audio: bool,
+    /// QRZ Logbook : clé API du carnet (Logbook › Settings › API key)
+    pub qrz_logbook_key: String,
+    /// envoi automatique des QSO notés, par service, et date de mise en route (« YYYY-MM-DD HH:MM:SS » UTC)
+    pub auto_qrz: bool,
+    pub auto_lotw: bool,
+    pub auto_eqsl: bool,
+    pub auto_clublog: bool,
+    pub auto_since: std::collections::BTreeMap<String, String>,
     pub rig_host: String,
     pub rig_port: u16,
 }
@@ -363,6 +371,12 @@ impl Default for Settings {
             wf_max_hz: 3000.0,
             show_station_panel: true,
             station_audio: false,
+            qrz_logbook_key: String::new(),
+            auto_qrz: false,
+            auto_lotw: false,
+            auto_eqsl: false,
+            auto_clublog: false,
+            auto_since: Default::default(),
             rig_host: "127.0.0.1".into(),
             rig_port: 4532,
         }

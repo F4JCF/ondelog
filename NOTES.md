@@ -1,3 +1,17 @@
+## OndeLog 0.44.0
+
+**Envoi automatique de chaque QSO noté** (Paramètres › QSL en ligne, en bas)
+
+- Cases « Envoyer automatiquement à » **QRZ Logbook**, **LoTW**, **eQSL** et **Club Log** : chaque QSO noté part tout seul environ 20 secondes après avoir été noté, puis est marqué envoyé (avec la date du jour).
+- Seuls les QSO notés après la mise en route sont envoyés ; pour l'ancien carnet, le menu QSL reste là.
+- Sans Internet, les QSO attendent et partent dès que possible ; en cas d'erreur, un seul message et un nouvel essai 10 minutes plus tard.
+- Avec plusieurs PC synchronisés, c'est le PC qui a noté le QSO qui l'envoie.
+
+**QRZ Logbook**
+
+- Nouveau service : clé API du carnet dans Paramètres › QSL en ligne, bouton **Tester la clé**, et menu QSL › Envoyer à QRZ Logbook. Un QSO déjà présent chez QRZ est simplement marqué envoyé (champ ADIF QRZCOM_QSO_UPLOAD_STATUS).
+- Mode d'emploi mis à jour (chapitre 22).
+
 ## OndeLog 0.43.0
 
 **Rechercher et corriger en lot** (Fichier › Rechercher et corriger en lot, ou « Corriger en lot… » au-dessus du tableau)
