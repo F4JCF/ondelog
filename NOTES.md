@@ -1,3 +1,13 @@
+## OndeLog 0.46.0
+
+**Carnet du matériel** (Station › Carnet du matériel)
+
+- Inventaire des postes, antennes, amplificateurs, boîtes d'accord et autres appareils : modèle, numéro de série, notes, bandes couvertes, réglage par bande (boîte d'accord, longueur des brins…) et **journal** daté (achat, réglage, réparation, mesure de ROS). Synchronisé entre les PC.
+- **Matériel en service sur ce PC** : poste, amplificateur, boîte d'accord, antennes branchées par ordre de préférence, réglages. Chaque nouveau QSO reçoit le poste (MY_RIG), l'antenne qui couvre sa bande (MY_ANTENNA), l'amplificateur et les réglages, y compris les QSO venus de FT8, WSJT-X ou VarAC.
+- Ligne **Matériel** dans le formulaire de saisie : antenne retenue, choix d'une antenne imposée (commutateur), accès au carnet.
+- **Comparer** les antennes ou les postes, par bande : QSO, pays, distance médiane, meilleur DX, report FT8 moyen reçu, période.
+- Mode d'emploi mis à jour (chapitre 8).
+
 ## OndeLog 0.45.0
 
 **Prévision de propagation vers un pays** (Affichage › Prévision de propagation vers un pays)

@@ -35,6 +35,8 @@ mod ops_ui;
 mod qsl;
 mod qslnet;
 mod propag;
+mod gear;
+mod gear_ui;
 mod propag_ui;
 mod refs;
 mod rotor;
@@ -413,6 +415,8 @@ struct App {
     qslnet: qslnet::Job,
     qauto: qslnet::Auto,
     propag: propag_ui::PropagUi,
+    gear_list: Vec<gear::Gear>,
+    gear_ui: gear_ui::GearUi,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -574,6 +578,8 @@ impl App {
             qslnet: Default::default(),
             qauto: Default::default(),
             propag: Default::default(),
+            gear_list: vec![],
+            gear_ui: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -627,6 +633,7 @@ impl App {
         self.qsos = self.db.all_active();
         self.profiles = self.db.profiles(false);
         self.ops = self.db.operations(false);
+        self.gear_list = self.db.gear(false);
         self.view_key = None;
         self.dupe_cache.0 = "\u{0}".into();
         self.seen_version = self.shared.data_version.load(Ordering::SeqCst);
@@ -899,6 +906,7 @@ impl App {
                     q.tx_pwr = o.tx_pwr.clone();
                 }
             }
+            gear::apply(&self.shared.settings().gear, &self.gear_list, &mut q);
         }
         // référence point à point
         for k in refs::THEIR_KEYS {
@@ -992,6 +1000,7 @@ impl App {
         if let Some(o) = self.active_op() {
             o.apply(&mut q);
         }
+        gear::apply(&self.shared.settings().gear, &self.gear_list, &mut q);
         if q.station_callsign.is_empty() {
             q.station_callsign = call;
         }
@@ -1146,6 +1155,10 @@ impl App {
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Station"), |ui| {
+                    if ui.button(crate::i18n::tr("🔧 Carnet du matériel (postes, antennes)…")).clicked() {
+                        ui.close_menu();
+                        self.gear_ui.open = true;
+                    }
                     if ui.button(crate::i18n::tr("Profils de station…")).clicked() {
                         ui.close_menu();
                         let idx = self.profiles.iter().position(|p| Some(p) == self.active_profile());
@@ -1691,6 +1704,7 @@ impl App {
         }
         let rig_on = self.last_rig.is_some();
         let mut qsy_to: Option<f64> = None;
+        let mut open_gear = false;
         egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).show(ctx, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add_space(4.0);
@@ -1901,6 +1915,9 @@ impl App {
                         enter(r, ui);
                         ui.end_row();
                     }
+                    if gear_ui::gear_form_row(ui, &self.shared, &self.gear_list, f.editing, &f.q) {
+                        open_gear = true;
+                    }
                 });
 
                 egui::CollapsingHeader::new(crate::i18n::tr("QSL")).default_open(false).show(ui, |ui| {
@@ -1966,6 +1983,10 @@ impl App {
                 }
                 if save {
                     self.save_form();
+                }
+                if open_gear {
+                    self.gear_ui.open = true;
+                    self.gear_ui.tab = 1;
                 }
 
                 // QSO précédents avec cet indicatif
@@ -2918,6 +2939,7 @@ impl App {
         self.awards_window(ctx);
         self.bilan_window(ctx);
         self.propag_window(ctx);
+        self.gear_window(ctx);
         self.qslnet_poll();
         self.qslnet_auto(ctx);
         self.fill_poll();

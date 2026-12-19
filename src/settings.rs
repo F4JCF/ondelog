@@ -212,6 +212,8 @@ pub struct Settings {
     pub auto_eqsl: bool,
     pub auto_clublog: bool,
     pub auto_since: std::collections::BTreeMap<String, String>,
+    /// matériel en service sur ce PC (carnet du matériel)
+    pub gear: crate::gear::InUse,
     pub rig_host: String,
     pub rig_port: u16,
 }
@@ -377,6 +379,7 @@ impl Default for Settings {
             auto_eqsl: false,
             auto_clublog: false,
             auto_since: Default::default(),
+            gear: Default::default(),
             rig_host: "127.0.0.1".into(),
             rig_port: 4532,
         }

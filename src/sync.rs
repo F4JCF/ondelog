@@ -264,7 +264,8 @@ fn apply_incoming(sh: &Shared, db: &mut Db, v: &Value) -> Result<usize, String> 
     let ops: Vec<crate::db::Operation> =
         serde_json::from_value(v.get("operations").cloned().unwrap_or(json!([])))
             .unwrap_or_default();
-    let p = db.merge_profiles(&profiles) + db.merge_operations(&ops);
+    let gear: Vec<crate::gear::Gear> = serde_json::from_value(v.get("gear").cloned().unwrap_or(json!([]))).unwrap_or_default();
+    let p = db.merge_profiles(&profiles) + db.merge_operations(&ops) + db.merge_gear(&gear);
     if n > 0 || p > 0 {
         sh.notify_data();
     }
@@ -321,7 +322,7 @@ fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
         .filter(|q| !received.contains(&(q.uuid.clone(), q.updated_at)))
         .collect();
     let tx = mine.len();
-    c.send(&json!({"t":"rows","rows":mine,"max_seq":my_max,"profiles":db.profiles(true),"operations":db.operations(true)})).map_err(|e| e.to_string())?;
+    c.send(&json!({"t":"rows","rows":mine,"max_seq":my_max,"profiles":db.profiles(true),"operations":db.operations(true),"gear":db.gear(true)})).map_err(|e| e.to_string())?;
     let ok = c.recv()?;
     if s(&ok, "t") != "ok" {
         return Err("réponse inattendue".into());
@@ -354,7 +355,7 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
     let mut db = open_db(sh)?;
     let my_max = db.max_seq();
     let rows = db.changed_since(since);
-    c.send(&json!({"t":"rows","rows":rows,"max_seq":my_max,"since":db.peer_last_seq(&cdev),"profiles":db.profiles(true),"operations":db.operations(true)}))
+    c.send(&json!({"t":"rows","rows":rows,"max_seq":my_max,"since":db.peer_last_seq(&cdev),"profiles":db.profiles(true),"operations":db.operations(true),"gear":db.gear(true)}))
         .map_err(|e| e.to_string())?;
     let r = c.recv()?;
     let rx = apply_incoming(sh, &mut db, &r)?;

@@ -54,7 +54,7 @@
   <li><a href="#poste">Piloter le poste depuis le PC</a></li>
   <li><a href="#saisie">Saisir un QSO</a></li>
   <li><a href="#carnet">La liste des QSO</a></li>
-  <li><a href="#profils">Profils de station</a></li>
+  <li><a href="#profils">Profils de station et carnet du matériel</a></li>
   <li><a href="#operations">Opérations et activations</a></li>
   <li><a href="#concours">Concours (contest) et Cabrillo</a></li>
   <li><a href="#horsligne">Données hors ligne</a></li>
@@ -256,7 +256,7 @@
   <li><b>Aperçu</b> : chaque QSO concerné avec sa valeur avant et après. <b>Appliquer</b> demande confirmation ; la correction est synchronisée sur les autres PC. <b>Annuler la dernière correction</b> remet les QSO comme avant.</li>
 </ol>
 
-<h2 id="profils" class="pb">8. Profils de station</h2>
+<h2 id="profils" class="pb">8. Profils de station et carnet du matériel</h2>
 <figure class="small"><img src="img/profils.jpg" alt=""><figcaption>Station › Profils de station</figcaption></figure>
 <p>Un profil par situation : station fixe, portable (<code>F4XXX/P</code>), mobile, trafic depuis un autre pays (<code>EA/F4XXX</code>). Chaque profil porte l'indicatif utilisé, l'opérateur, le locator, la ville, le pays et le DXCC, les références SOTA et POTA, le poste, l'antenne et la puissance.</p>
 <p>Le profil actif se choisit en haut à droite de la fenêtre. Ses informations sont recopiées dans chaque nouveau QSO, dans les champs ADIF STATION_CALLSIGN, OPERATOR, MY_GRIDSQUARE, MY_CITY, etc. Les profils se synchronisent entre vos PC.</p>
@@ -264,6 +264,30 @@
 <figure class="small"><img src="img/region.jpg" alt=""><figcaption>Choix de la région de la station</figcaption></figure>
 <p>Chaque profil porte sa <b>région IARU</b> : Région 1 (Europe, Afrique, Moyen-Orient, ex-URSS), Région 2 (Amériques, Groenland, Hawaï) ou Région 3 (Asie du Sud et de l'Est, Océanie). Elle détermine les bandes proposées, leurs limites, le plan de bandes affiché, les fréquences d'arrivée sur une bande et les alertes « hors bande ».</p>
 <p>À la première utilisation d'un profil, OndeLog demande la région et propose celle qu'il déduit de l'indicatif (pays DXCC) et du locator. Elle se change ensuite dans <i>Station › Profils de station</i>, champ <b>Région IARU</b>. Pour un trafic depuis l'étranger, créez un profil dédié (par exemple <code>W1/F4XXX</code> en Région 2) : en changeant de profil, les bandes suivent. Les plans de bandes sont simplifiés et donnés à titre indicatif ; seule la réglementation de votre licence fait foi.</p>
+
+<h3 id="materiel">Carnet du matériel</h3>
+<figure><img src="img/materiel.jpg" alt=""><figcaption>Station › Carnet du matériel : la fiche et le journal d'une antenne</figcaption></figure>
+<p><i>Station › Carnet du matériel</i> tient l'inventaire de vos postes, antennes, amplificateurs, boîtes d'accord et autres appareils, avec le journal de chacun. Le carnet se synchronise entre vos PC comme les QSO.</p>
+<ul>
+  <li><b>Onglet Matériel</b> : les boutons <i>+ Poste</i>, <i>+ Antenne</i>… créent une fiche. Le <b>nom</b> est court, car il sera écrit dans les QSO (« FT-991A », « Dipôle 40-20 m »). Le modèle, le numéro de série et des notes complètent la fiche. Pour une antenne, indiquez les <b>bandes</b> couvertes (« 40m,20m » ; vide = toutes).</li>
+  <li><b>Réglage par bande</b> (antennes et boîtes d'accord) : la position de la boîte d'accord, la longueur des brins, le réglage du fouet… Ce réglage est recopié dans chaque QSO fait sur cette bande.</li>
+  <li><b>Journal</b> : une ligne datée par événement (achat, réglage, réparation, mesure de ROS). <i>Ajouter</i> met la date du jour ; la date et le texte restent modifiables. Pensez à <i>Enregistrer</i>.</li>
+  <li><b>Plus utilisé</b> : un appareil vendu ou démonté reste dans la liste, barré, et ses QSO restent dans les comparaisons. <i>Supprimer</i> le retire du carnet ; les QSO gardent son nom.</li>
+  <li>Le nombre de QSO faits avec chaque poste, antenne ou amplificateur s'affiche dans la liste.</li>
+</ul>
+<figure><img src="img/materiel_service.jpg" alt=""><figcaption>Le matériel en service sur ce PC</figcaption></figure>
+<ul>
+  <li><b>Onglet En service sur ce PC</b> : cochez <i>Noter le matériel en service dans chaque nouveau QSO</i>, choisissez le poste, l'amplificateur, la boîte d'accord, et cochez les <b>antennes branchées</b>. Ce choix est propre à chaque PC : le fixe et le portable n'ont pas le même matériel.</li>
+  <li>Pour chaque QSO, OndeLog prend <b>la première antenne cochée qui couvre la bande</b> du QSO (la flèche ⬆ change l'ordre de préférence). Dans le formulaire de saisie, la ligne <b>Matériel</b> montre le poste et l'antenne retenus ; sa liste permet d'imposer une antenne (commutateur d'antennes), ou de revenir au choix automatique. Le bouton ⚙ ouvre le carnet.</li>
+  <li>Le poste et l'antenne vont dans les champs ADIF standard <b>MY_RIG</b> et <b>MY_ANTENNA</b>, repris par LoTW, Club Log, QRZ et les autres logiciels. Ils remplacent ceux du profil de station. L'amplificateur va dans APP_ONDELOG_AMP. Les réglages (réglage par bande de l'antenne et de la boîte d'accord, puis <i>Réglages notés</i>, par exemple « 100 W, ALC 30 % ») vont dans APP_ONDELOG_SETUP. Tous restent visibles quand on modifie le QSO.</li>
+  <li>Cela vaut pour les QSO saisis à la main comme pour ceux qui arrivent de la fenêtre FT8, de WSJT-X, de VarAC ou d'un autre logiciel.</li>
+</ul>
+<figure><img src="img/materiel_comparer.jpg" alt=""><figcaption>Comparer les antennes</figcaption></figure>
+<ul>
+  <li><b>Onglet Comparer</b> : pour chaque antenne (ou chaque poste), sur toutes les bandes ou sur une seule, le nombre de QSO et de pays, la distance médiane, le meilleur DX, le <b>report FT8 moyen</b> reçu et la période d'utilisation.</li>
+  <li>Le report FT8 moyen est le signal que vos correspondants ont reçu, en dB : c'est la meilleure mesure pour comparer deux antennes, sur la même bande et à la même période.</li>
+  <li>Pour les QSO faits avant le carnet, ajoutez le nom de l'antenne avec <i>Fichier › Rechercher et corriger en lot</i> (champ ADIF MY_ANTENNA).</li>
+</ul>
 
 <h2 id="operations">9. Opérations et activations</h2>
 <p>Une <b>opération</b> regroupe les QSO d'une sortie ou d'une activation. Les programmes pris en charge sont POTA, WWFF, SOTA, GMA, WWBOTA, PARC, DFCF, DMF, DPLF, IOTA, ARLHS et WCA.</p>

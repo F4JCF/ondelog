@@ -1639,3 +1639,44 @@ Estimation simplifiée calculée par OndeLog d'après le flux solaire, l'indice 
 {} à {} h UTC : {} % de chances d'ouverture	{} at {}:00 UTC: {} % chance of opening
 MUF du trajet {} MHz · LUF {} MHz	Path MUF {} MHz · LUF {} MHz
 {} QSO de votre carnet avec ce pays sur cette bande à cette heure	{} QSOs in your log with this country on this band at this hour
+🔧 Carnet du matériel (postes, antennes)…	🔧 Equipment log (radios, antennas)…
+🔧 Carnet du matériel	🔧 Equipment log
+Carnet du matériel	Equipment log
+En service sur ce PC	In use on this PC
+Comparer	Compare
+Amplificateur	Amplifier
+Autre	Other
+➕ {}	➕ {}
+Mis en service	Put into service
+Aucun matériel pour l'instant : ajoutez vos postes et vos antennes avec les boutons ci-dessus.	No equipment yet: add your radios and antennas with the buttons above.
+Choisissez un appareil dans la liste pour voir ou modifier sa fiche et son journal.	Choose an item in the list to view or edit its record and log.
+Modèle, n° de série	Model, serial number
+Plus utilisé (vendu, démonté)	No longer used (sold, dismantled)
+Réglage par bande	Setting per band
+Réglage par bande (boîte d'accord, longueur…)	Setting per band (tuner, length…)
+Recopié dans chaque QSO fait sur cette bande (champ Réglages).	Copied into every QSO made on this band (Settings field).
+Ajouter	Add
+achat, réglage, réparation, mesure de ROS…	purchase, adjustment, repair, SWR measurement…
+40m,20m,15m (vide = toutes)	40m,20m,15m (empty = all)
+Dipôle 40-20 m	40-20 m dipole
+ce nom existe déjà	this name already exists
+Les QSO gardent le nom du matériel. « Plus utilisé » le garde dans la liste.	QSOs keep the equipment name. "No longer used" keeps it in the list.
+Noter le matériel en service dans chaque nouveau QSO	Record the equipment in use in every new QSO
+Poste et antenne vont dans les champs ADIF MY_RIG et MY_ANTENNA (repris par LoTW, Club Log, QRZ…) ; l'amplificateur et les réglages dans des champs propres à OndeLog. Ce choix est propre à ce PC : le fixe et le portable n'ont pas le même matériel.	Radio and antenna go into the ADIF fields MY_RIG and MY_ANTENNA (used by LoTW, Club Log, QRZ…); the amplifier and settings into OndeLog's own fields. This choice is specific to this PC: the home and portable stations don't have the same equipment.
+Réglages notés	Recorded settings
+100 W, ALC 30 %, compresseur 5…	100 W, ALC 30 %, compressor 5…
+Antennes branchées (par ordre de préférence)	Connected antennas (in order of preference)
+Ajoutez d'abord vos antennes dans l'onglet Matériel.	First add your antennas in the Equipment tab.
+{}  ({})	{}  ({})
+Préférer cette antenne	Prefer this antenna
+Pour chaque QSO, OndeLog prend la première antenne cochée qui couvre la bande du QSO. Le choix « antenne » du formulaire de saisie permet d'en imposer une (commutateur d'antennes).	For each QSO, OndeLog takes the first checked antenna covering the QSO's band. The "antenna" choice in the entry form lets you force one (antenna switch).
+Antennes	Antennas
+Postes	Radios
+Aucun QSO ne porte encore de nom d'antenne ou de poste sur cette bande. Cochez « Noter le matériel en service » ; pour les anciens QSO, Fichier › Rechercher et corriger en lot (champ ADIF MY_ANTENNA ou MY_RIG).	No QSO carries an antenna or radio name on this band yet. Tick "Record the equipment in use"; for older QSOs, File › Find and fix in bulk (ADIF field MY_ANTENNA or MY_RIG).
+Distance médiane	Median distance
+Meilleur DX	Best DX
+Report FT8 moyen	Average FT8 report
+Le report FT8 moyen (signal reçu par vos correspondants, en dB) est la meilleure mesure pour comparer deux antennes : comparez-les sur la même bande et à la même période. La distance médiane dit jusqu'où chaque antenne porte habituellement.	The average FT8 report (your signal as received by the other stations, in dB) is the best measure to compare two antennas: compare them on the same band and over the same period. The median distance tells how far each antenna usually reaches.
+Selon la bande (auto)	By band (auto)
+Antenne notée dans le QSO : choisie selon la bande parmi les antennes en service, ou imposée ici	Antenna recorded in the QSO: chosen by band among the antennas in use, or forced here
+{} (auto)	{} (auto)

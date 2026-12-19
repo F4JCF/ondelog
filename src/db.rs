@@ -216,6 +216,11 @@ impl Db {
                 data TEXT NOT NULL,
                 updated_at INTEGER NOT NULL
              );
+             CREATE TABLE IF NOT EXISTS gear (
+                uuid TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+             );
              CREATE TABLE IF NOT EXISTS peers (
                 device_id TEXT PRIMARY KEY,
                 name TEXT NOT NULL DEFAULT '',
@@ -449,6 +454,53 @@ impl Db {
             let cur = local.iter().find(|l| l.uuid == o.uuid);
             if cur.map_or(true, |c| o.updated_at > c.updated_at) {
                 self.write_operation(o);
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// Carnet du matériel (postes, antennes…)
+    pub fn gear(&self, include_deleted: bool) -> Vec<crate::gear::Gear> {
+        let mut st = match self.conn.prepare("SELECT data FROM gear") {
+            Ok(s) => s,
+            Err(_) => return vec![],
+        };
+        let mut v: Vec<crate::gear::Gear> = st
+            .query_map([], |r| r.get::<_, String>(0))
+            .map(|it| {
+                it.filter_map(|r| r.ok())
+                    .filter_map(|t| serde_json::from_str::<crate::gear::Gear>(&t).ok())
+                    .filter(|g| include_deleted || !g.deleted)
+                    .collect()
+            })
+            .unwrap_or_default();
+        v.sort_by(|a, b| (a.kind.order(), a.name.to_lowercase()).cmp(&(b.kind.order(), b.name.to_lowercase())));
+        v
+    }
+
+    pub fn save_gear(&self, g: &mut crate::gear::Gear) {
+        if g.uuid.is_empty() {
+            g.uuid = uuid::Uuid::new_v4().to_string();
+        }
+        g.updated_at = now_ms();
+        self.write_gear(g);
+    }
+
+    fn write_gear(&self, g: &crate::gear::Gear) {
+        let _ = self.conn.execute(
+            "INSERT OR REPLACE INTO gear(uuid,data,updated_at) VALUES(?1,?2,?3)",
+            params![g.uuid, serde_json::to_string(g).unwrap_or_default(), g.updated_at],
+        );
+    }
+
+    pub fn merge_gear(&self, gs: &[crate::gear::Gear]) -> usize {
+        let local = self.gear(true);
+        let mut n = 0;
+        for g in gs {
+            let cur = local.iter().find(|l| l.uuid == g.uuid);
+            if cur.map_or(true, |c| g.updated_at > c.updated_at) {
+                self.write_gear(g);
                 n += 1;
             }
         }
