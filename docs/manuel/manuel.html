@@ -325,8 +325,14 @@
 <h3>Pendant et après l'activation</h3>
 <ul>
   <li><i>Opération › Choisir l'opération active</i> liste vos opérations avec leur compteur : cliquez sur l'une d'elles pour la rendre active. <i>Trafic courant</i> revient au trafic sans opération.</li>
-  <li><i>Opération › Modifier</i> ou <i>Supprimer l'opération en cours</i> (ou double-clic / clic droit dans la liste latérale). Si vous corrigez une référence, les QSO déjà rattachés sont corrigés aussi. Si vous supprimez une opération, ses QSO restent dans le carnet.</li>
-  <li><i>Opération › Exporter l'opération (ADIF)</i> crée le fichier à envoyer au programme, par exemple <code>FR-2477-20261212.adi</code>.</li>
+  <li><i>Opération › Modifier</i> ou <i>Supprimer l'opération en cours</i>. Si vous corrigez une référence, les QSO déjà rattachés sont corrigés aussi. Si vous supprimez une opération, ses QSO restent dans le carnet.</li>
+  <li><i>Opération › Exporter l'opération (ADIF)</i> crée un seul fichier ADIF avec tous les QSO de l'opération, par exemple <code>FR-2477-20261212.adi</code>.</li>
+  <li><i>Opération › Exporter pour POTA / WWFF / SOTA (fichiers à envoyer)</i> prépare les fichiers <b>dans le format exact de chaque programme</b>. Choisissez un dossier : OndeLog y écrit les fichiers puis ouvre le dossier.
+    <ul>
+      <li><b>POTA</b> : un fichier ADIF par parc et par jour UTC, nommé <code>F4JCF@FR-2477-20261220.adi</code> (une barre / de l'indicatif devient _). En activation multiple (n-fer), chaque parc a son propre fichier avec les mêmes QSO. Une activation qui passe minuit UTC donne deux fichiers, comme le demande POTA. À envoyer sur pota.app, <i>My Profile › Log Uploader</i>.</li>
+      <li><b>WWFF</b> : un fichier ADIF par référence, nommé <code>F4JCF@FFF-1234 20261220.adi</code>, avec MY_WWFF_REF. À envoyer au gestionnaire de logs WWFF de votre pays.</li>
+      <li><b>SOTA</b> : un fichier CSV « V2 » par jour, nommé <code>F4JCF_F_AM-001_20261220.csv</code>, avec bande, mode et sommet du correspondant (sommet à sommet). À envoyer sur sotadata.org.uk, <i>Upload › Activator CSV</i>.</li>
+    </ul></li>
   <li><i>Dupliquer</i> prépare une nouvelle opération avec les mêmes réglages, pratique pour revenir sur le même parc un autre jour.</li>
   <li><b>Activation sans internet</b> : les QSO sont saisis normalement, sans nom ni QTH. De retour à la maison, <i>Opération › Compléter les QSO de l'opération (recherche d'indicatif)</i> interroge QRZ.com, HamQTH ou QRZCQ pour chaque indicatif et remplit le nom, le QTH et le locator <b>seulement là où ils sont vides</b>. L'avancement s'affiche dans la barre d'état. Sans opération active, la commande agit sur la sélection ou sur la vue.</li>
 </ul>

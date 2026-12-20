@@ -110,6 +110,18 @@ impl App {
                     self.export_adif(list, &name);
                 }
             }
+            let prog = cur.as_ref().map(|o| o.program.clone()).filter(|p| crate::progexport::PROGRAMS.contains(&p.as_str()));
+            if ui
+                .add_enabled(prog.is_some(), egui::Button::new(crate::i18n::tr(format!("Exporter pour {} (fichiers à envoyer)…", prog.clone().unwrap_or_else(|| "POTA / WWFF / SOTA".into())))))
+                .on_hover_text(crate::i18n::tr("POTA : un fichier ADIF par parc et par jour UTC (CALL@PARC-AAAAMMJJ.adi) ; WWFF : un fichier ADIF par référence ; SOTA : fichier CSV V2 de la base SOTA"))
+                .on_disabled_hover_text(crate::i18n::tr("L'opération active doit être une activation POTA, WWFF ou SOTA"))
+                .clicked()
+            {
+                ui.close_menu();
+                if let Some(o) = &cur {
+                    self.export_program(o);
+                }
+            }
             if ui
                 .add_enabled(
                     cur.as_ref().map(contest::is_contest).unwrap_or(false),

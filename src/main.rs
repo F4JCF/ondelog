@@ -47,6 +47,7 @@ mod usbbak;
 mod facade;
 mod netstate;
 mod outbox_ui;
+mod progexport;
 mod qsorec_ui;
 mod propag_ui;
 mod refs;

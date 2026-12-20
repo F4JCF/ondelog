@@ -1990,3 +1990,16 @@ Liaison CAT coupée en émission : retour HF sur le câble USB probable (ferrite
 Liaison CAT coupée à {} : reconnexion automatique dès que le port du poste revient…	CAT link lost at {}: reconnecting automatically as soon as the radio's port comes back…
 Poste reconnecté après une coupure de la liaison CAT	Radio reconnected after a CAT link drop
 Liaison CAT coupée pendant l'émission : la HF revient sur le câble USB. OndeLog se reconnecte seul ; pour l'éviter : ferrites sur le câble USB, terre commune, self de choc sur le coaxial.	CAT link lost while transmitting: RF is getting into the USB cable. OndeLog reconnects on its own; to avoid it: ferrites on the USB cable, common ground, choke on the coax.
+Exporter pour {} (fichiers à envoyer)…	Export for {} (files to upload)…
+POTA : un fichier ADIF par parc et par jour UTC (CALL@PARC-AAAAMMJJ.adi) ; WWFF : un fichier ADIF par référence ; SOTA : fichier CSV V2 de la base SOTA	POTA: one ADIF file per park and UTC day (CALL@PARK-YYYYMMDD.adi); WWFF: one ADIF file per reference; SOTA: SOTA database CSV V2 file
+L'opération active doit être une activation POTA, WWFF ou SOTA	The active operation must be a POTA, WWFF or SOTA activation
+Dossier où écrire les fichiers {}	Folder for the {} files
+Export {} : {}	Export {}: {}
+{} : pas de format d'envoi propre, utilisez « Exporter l'opération (ADIF) »	{}: no specific upload format, use "Export the operation (ADIF)"
+aucun QSO dans cette opération	no QSO in this operation
+l'opération n'a pas de référence	the operation has no reference
+Écriture impossible de {} : {}	Cannot write {}: {}
+{} fichier(s) écrit(s) : {} ({})	{} file(s) written: {} ({})
+à envoyer sur pota.app, My Profile › Log Uploader	to upload on pota.app, My Profile › Log Uploader
+à envoyer au gestionnaire de logs WWFF de votre pays	to send to your country's WWFF log manager
+à envoyer sur sotadata.org.uk, Upload › Activator CSV	to upload on sotadata.org.uk, Upload › Activator CSV

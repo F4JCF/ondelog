@@ -1,3 +1,13 @@
+## OndeLog 0.56.0
+
+**Export au format de chaque programme** (Opération › Exporter pour POTA / WWFF / SOTA)
+
+- POTA : un fichier ADIF par parc et par jour UTC, nommé CALL@PARC-AAAAMMJJ.adi, avec MY_SIG / MY_SIG_INFO / MY_POTA_REF ; n-fer : un fichier par parc ; passage de minuit UTC : un fichier par jour.
+- WWFF : un fichier ADIF par référence (CALL@REF AAAAMMJJ.adi) avec MY_WWFF_REF.
+- SOTA : CSV V2 de la base SOTA (bande, mode, sommet du correspondant en sommet à sommet).
+- Les fichiers sont écrits dans le dossier choisi, qui s'ouvre ensuite ; le message rappelle où les envoyer.
+- Mode d'emploi mis à jour (chapitre 9).
+
 ## OndeLog 0.55.0
 
 **Coupures du CAT en émission** (la HF revient sur le câble USB, souvent sur 40 m)
