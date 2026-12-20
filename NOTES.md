@@ -1,3 +1,7 @@
+## OndeLog 0.50.2
+
+- « Poste muet » : le message conseille de débrancher et rebrancher l'USB du poste quand il dure (pilote USB bloqué : le poste s'allume et s'éteint encore mais ne répond plus). Mode d'emploi, chapitre 32.
+
 ## OndeLog 0.50.1
 
 - **Carte grand écran** : un double-clic sur un spot de la carte ou sur une ligne des Alertes DX cale le poste sur la fréquence et le mode de la station, et met son indicatif dans la saisie. Le survol d'un spot donne indicatif, fréquence et mode.

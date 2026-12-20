@@ -1814,7 +1814,7 @@ pub fn start(sh: Arc<Shared>) {
                 Err(e) => {
                     fails += 1;
                     if fails >= 3 {
-                        sh.status(|st| st.rig_msg = format!("Poste muet : {e}"));
+                        sh.status(|st| st.rig_msg = format!("Poste muet : {e} (si ça dure : débranchez et rebranchez l'USB du poste)"));
                         break;
                     }
                 }

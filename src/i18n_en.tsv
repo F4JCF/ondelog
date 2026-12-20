@@ -1890,3 +1890,4 @@ Hz	Hz
 Double-clic : accorder le poste sur cette station	Double-click: tune the radio to this station
 {} · {} kHz · {}	{} · {} kHz · {}
 Double-clic : accorder le poste	Double-click: tune the radio
+Poste muet : {} (si ça dure : débranchez et rebranchez l'USB du poste)	Radio silent: {} (if it persists: unplug and replug the radio's USB cable)
