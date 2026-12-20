@@ -1157,28 +1157,18 @@ impl App {
                 ui.label(RichText::new(crate::i18n::tr("OndeLog")).strong().color(theme::CYAN()));
                 ui.add_space(6.0);
                 ui.menu_button(crate::i18n::tr("Fichier"), |ui| {
-                    if ui.button(crate::i18n::tr("🔎 Rechercher et corriger en lot…")).clicked() {
-                        ui.close_menu();
-                        self.batch.open = true;
-                        self.batch.use_sel = !self.selected.is_empty();
-                    }
-                    if ui.button(crate::i18n::tr("Importer un fichier ADIF…")).clicked() {
-                        ui.close_menu();
-                        self.import_adif();
-                    }
-                    if ui.button(crate::i18n::tr("Exporter tout le carnet (ADIF)…")).clicked() {
-                        ui.close_menu();
-                        self.export_adif(self.qsos.clone(), "ondelog.adi");
-                    }
                     if ui.button(crate::i18n::tr("Exporter la sélection / la vue (ADIF)…")).clicked() {
                         ui.close_menu();
                         let t = self.targets();
                         self.export_adif(t, "ondelog-selection.adi");
                     }
-                    ui.separator();
-                    if ui.button(crate::i18n::tr("💾 Sauvegarde sur clé USB…")).clicked() {
+                    if ui.button(crate::i18n::tr("Exporter tout le carnet (ADIF)…")).clicked() {
                         ui.close_menu();
-                        self.usb.open = true;
+                        self.export_adif(self.qsos.clone(), "ondelog.adi");
+                    }
+                    if ui.button(crate::i18n::tr("Importer un fichier ADIF…")).clicked() {
+                        ui.close_menu();
+                        self.import_adif();
                     }
                     if ui.button(crate::i18n::tr("Ouvrir le dossier des données")).clicked() {
                         ui.close_menu();
@@ -1189,25 +1179,38 @@ impl App {
                             std::process::Command::new("xdg-open").arg(dir).spawn()
                         };
                     }
+                    if ui.button(crate::i18n::tr("🔎 Rechercher et corriger en lot…")).clicked() {
+                        ui.close_menu();
+                        self.batch.open = true;
+                        self.batch.use_sel = !self.selected.is_empty();
+                    }
+                    if ui.button(crate::i18n::tr("💾 Sauvegarde sur clé USB…")).clicked() {
+                        ui.close_menu();
+                        self.usb.open = true;
+                    }
                     ui.separator();
                     if ui.button(crate::i18n::tr("Quitter")).clicked() {
                         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Station"), |ui| {
+                    if ui.button(crate::i18n::tr("📊 Bilan annuel (PDF)…")).clicked() {
+                        ui.close_menu();
+                        self.bilan.open = true;
+                    }
                     if ui.button(crate::i18n::tr("🔧 Carnet du matériel (postes, antennes)…")).clicked() {
                         ui.close_menu();
                         self.gear_ui.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("📍 GPS et références proches…")).clicked() {
+                        ui.close_menu();
+                        self.gps_open();
                     }
                     if ui.button(crate::i18n::tr("Profils de station…")).clicked() {
                         ui.close_menu();
                         let idx = self.profiles.iter().position(|p| Some(p) == self.active_profile());
                         let p = idx.map(|i| self.profiles[i].clone()).unwrap_or_default();
                         self.profiles_win = Some((idx, p));
-                    }
-                    if ui.button(crate::i18n::tr("📍 GPS et références proches…")).clicked() {
-                        ui.close_menu();
-                        self.gps_open();
                     }
                     if ui.button(crate::i18n::tr("Statistiques…")).clicked() {
                         ui.close_menu();
@@ -1216,10 +1219,6 @@ impl App {
                     if ui.button(crate::i18n::tr("🏆 Suivi des diplômes (DXCC, WAS, IOTA, DDFM)…")).clicked() {
                         ui.close_menu();
                         self.awards.open = true;
-                    }
-                    if ui.button(crate::i18n::tr("📊 Bilan annuel (PDF)…")).clicked() {
-                        ui.close_menu();
-                        self.bilan.open = true;
                     }
                 });
                 self.op_menu(ui);
@@ -1230,10 +1229,6 @@ impl App {
                         if self.selected.is_empty() { "la vue filtrée" } else { "la sélection" }
                     ))).weak());
                     ui.separator();
-                    if ui.button(RichText::new(crate::i18n::tr("Créer des cartes QSL personnalisées…")).strong()).clicked() {
-                        ui.close_menu();
-                        self.qsl_win = Some(qsl::Designer::new(self.targets()));
-                    }
                     let def = qsl::Template::default_name();
                     if ui
                         .add_enabled(n > 0, egui::Button::new(crate::i18n::tr(match &def {
@@ -1246,7 +1241,26 @@ impl App {
                         ui.close_menu();
                         self.quick_qsl();
                     }
-                    ui.separator();
+                    if ui.button(RichText::new(crate::i18n::tr("Créer des cartes QSL personnalisées…")).strong()).clicked() {
+                        ui.close_menu();
+                        self.qsl_win = Some(qsl::Designer::new(self.targets()));
+                    }
+                    self.qslnet_menu(ui);
+                    if ui.button(crate::i18n::tr("Exporter pour LoTW / eQSL / Club Log (ADIF)…")).on_hover_text(
+                        crate::i18n::tr("Exporte la sélection ou la vue. Signez ensuite le fichier avec TQSL pour LoTW, ou téléversez-le sur eQSL / Club Log, puis marquez les QSO comme envoyés.")
+                    ).clicked() {
+                        ui.close_menu();
+                        let t = self.targets();
+                        self.export_adif(t, "ondelog-qsl.adi");
+                    }
+                    if ui.button(crate::i18n::tr("Marquer Club Log : envoyé aujourd'hui")).clicked() {
+                        ui.close_menu();
+                        let n = self.update_many(|q| {
+                            set_ex(q, "CLUBLOG_QSO_UPLOAD_STATUS", "Y");
+                            set_ex(q, "CLUBLOG_QSO_UPLOAD_DATE", &today());
+                        });
+                        self.toast(format!("{n} QSO marqués envoyés à Club Log"));
+                    }
                     for (label, sf, sd, rf, rd) in QSL_KINDS {
                         if ui.button(crate::i18n::tr(format!("Marquer {label} : envoyée aujourd'hui"))).clicked() {
                             ui.close_menu();
@@ -1270,63 +1284,43 @@ impl App {
                         let n = self.update_many(|q| set_ex(q, "QSL_SENT", "R"));
                         self.toast(format!("{n} QSO à envoyer en QSL papier"));
                     }
-                    if ui.button(crate::i18n::tr("Marquer Club Log : envoyé aujourd'hui")).clicked() {
-                        ui.close_menu();
-                        let n = self.update_many(|q| {
-                            set_ex(q, "CLUBLOG_QSO_UPLOAD_STATUS", "Y");
-                            set_ex(q, "CLUBLOG_QSO_UPLOAD_DATE", &today());
-                        });
-                        self.toast(format!("{n} QSO marqués envoyés à Club Log"));
-                    }
-                    ui.separator();
-                    ui.separator();
-                    self.qslnet_menu(ui);
-                    ui.separator();
-                    if ui.button(crate::i18n::tr("Exporter pour LoTW / eQSL / Club Log (ADIF)…")).on_hover_text(
-                        crate::i18n::tr("Exporte la sélection ou la vue. Signez ensuite le fichier avec TQSL pour LoTW, ou téléversez-le sur eQSL / Club Log, puis marquez les QSO comme envoyés.")
-                    ).clicked() {
-                        ui.close_menu();
-                        let t = self.targets();
-                        self.export_adif(t, "ondelog-qsl.adi");
-                    }
                 });
                 ui.menu_button(crate::i18n::tr("Réseau"), |ui| {
-                    if ui.button(crate::i18n::tr("📤 File d'envoi (hors ligne)…")).clicked() {
-                        ui.close_menu();
-                        self.outbox.open = true;
-                    }
                     if ui.button(crate::i18n::tr("🌐 Accès à distance…")).clicked() {
                         ui.close_menu();
                         self.remote_ui.open = true;
                     }
-                    ui.separator();
-                    if ui.button(crate::i18n::tr("Synchroniser maintenant")).clicked() {
+                    if ui.button(crate::i18n::tr("📤 File d'envoi (hors ligne)…")).clicked() {
                         ui.close_menu();
-                        self.shared.sync_now.store(true, Ordering::SeqCst);
+                        self.outbox.open = true;
                     }
                     if ui.button(crate::i18n::tr("Sauvegarder sur Nextcloud maintenant")).clicked() {
                         ui.close_menu();
                         self.shared.backup_now.store(true, Ordering::SeqCst);
                         self.toast("Sauvegarde Nextcloud demandée");
                     }
+                    if ui.button(crate::i18n::tr("Synchroniser maintenant")).clicked() {
+                        ui.close_menu();
+                        self.shared.sync_now.store(true, Ordering::SeqCst);
+                    }
                 });
                 ui.menu_button(crate::i18n::tr("Trafic"), |ui| {
-                    if ui.button(crate::i18n::tr("📡 Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…")).clicked() {
-                        ui.close_menu();
-                        self.spots_win = true;
-                    }
                     if ui.button(crate::i18n::tr("📢 Alertes DX (entité ou île qui manque)…")).clicked() {
                         ui.close_menu();
                         self.dxal.win = true;
+                    }
+                    if ui.button(crate::i18n::tr("📡 APRS (position et messages)…")).clicked() {
+                        ui.close_menu();
+                        self.aprs_ui.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("🎤 Audio d'émission (micro, processeur, VOX)…")).clicked() {
+                        ui.close_menu();
+                        self.txa.open = true;
                     }
                     if ui.button(crate::i18n::tr("📻 CW au clavier et décodeur…")).clicked() {
                         ui.close_menu();
                         self.cw_win = true;
                         self.cw_ports = serialport::available_ports().map(|v| v.into_iter().map(|p| p.port_name).collect()).unwrap_or_default();
-                    }
-                    if ui.button(crate::i18n::tr("🎤 Audio d'émission (micro, processeur, VOX)…")).clicked() {
-                        ui.close_menu();
-                        self.txa.open = true;
                     }
                     if ui.button(crate::i18n::tr("🔴 Enregistrement audio des QSO…")).clicked() {
                         ui.close_menu();
@@ -1338,37 +1332,37 @@ impl App {
                         self.voice.outs = txaudio::output_devices();
                         self.voice.ins = audio::input_devices();
                     }
+                    if ui.button(crate::i18n::tr("📶 Modes numériques (FT8, FT4)…")).clicked() {
+                        ui.close_menu();
+                        self.digi_open(dig_ui::DigTab::Ft8);
+                    }
                     if ui.button(crate::i18n::tr("↻ Rotor d'antenne…")).clicked() {
                         ui.close_menu();
                         self.rotor_ui.open = true;
-                    }
-                    if ui.button(crate::i18n::tr("🚀 Satellites (passages, Doppler)…")).clicked() {
-                        ui.close_menu();
-                        self.sat_ui.open = true;
                     }
                     if ui.button(crate::i18n::tr("⌨ RTTY et PSK31…")).clicked() {
                         ui.close_menu();
                         self.digi_open(dig_ui::DigTab::Kbd);
                     }
-                    if ui.button(crate::i18n::tr("📡 VARA (liaison clavier)…")).clicked() {
+                    if ui.button(crate::i18n::tr("🚀 Satellites (passages, Doppler)…")).clicked() {
                         ui.close_menu();
-                        self.vara.open = true;
+                        self.sat_ui.open = true;
+                    }
+                    if ui.button(crate::i18n::tr("📡 Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…")).clicked() {
+                        ui.close_menu();
+                        self.spots_win = true;
                     }
                     if ui.button(crate::i18n::tr("🖼 SSTV (images)…")).clicked() {
                         ui.close_menu();
                         self.digi_open(dig_ui::DigTab::Sstv);
                     }
-                    if ui.button(crate::i18n::tr("📶 Modes numériques (FT8, FT4)…")).clicked() {
+                    if ui.button(crate::i18n::tr("📡 VARA (liaison clavier)…")).clicked() {
                         ui.close_menu();
-                        self.digi_open(dig_ui::DigTab::Ft8);
+                        self.vara.open = true;
                     }
                     if ui.button(crate::i18n::tr("📶 WSPR (balise et carte des reports)…")).clicked() {
                         ui.close_menu();
                         self.wspr_ui.open = true;
-                    }
-                    if ui.button(crate::i18n::tr("📡 APRS (position et messages)…")).clicked() {
-                        ui.close_menu();
-                        self.aprs_ui.open = true;
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Affichage"), |ui| {
@@ -1397,18 +1391,17 @@ impl App {
                     ui.label(RichText::new(crate::i18n::tr("Zoom : Ctrl + / Ctrl − / Ctrl 0")).small().color(theme::MUTED()));
                 });
                 ui.menu_button(crate::i18n::tr("Paramètres"), |ui| {
+                    if ui.button(crate::i18n::tr("💾 Mémoires du poste et scan…")).clicked() {
+                        ui.close_menu();
+                        self.mem.open = true;
+                    }
                     if ui.button(crate::i18n::tr("⚙ Paramètres du logiciel…")).clicked() {
                         ui.close_menu();
                         self.settings_win = Some(self.shared.settings());
                     }
-                    ui.separator();
                     if ui.button(crate::i18n::tr("🔧 Réglages du poste (façade, menus, mémoires)…")).clicked() {
                         ui.close_menu();
                         self.rig.open = true;
-                    }
-                    if ui.button(crate::i18n::tr("💾 Mémoires du poste et scan…")).clicked() {
-                        ui.close_menu();
-                        self.mem.open = true;
                     }
                 });
                 let avail = self.upd.lock().unwrap().available();

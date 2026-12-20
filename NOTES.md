@@ -1,3 +1,9 @@
+## OndeLog 0.60.0
+
+- Bandeau du haut : la vignette GNSS / GPS est retirée ; les autres vignettes se partagent la place (le GPS reste dans Station › GPS et références proches).
+- Menus Fichier, Station, Opération, QSL, Réseau, Trafic, Affichage et Paramètres : commandes classées par ordre alphabétique (Quitter reste en bas du menu Fichier).
+- Mode d'emploi mis à jour (chapitre 4).
+
 ## OndeLog 0.59.0
 
 **HRDLog.net**

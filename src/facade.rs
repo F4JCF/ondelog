@@ -317,8 +317,8 @@ impl super::App {
     fn facade_strip(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &Settings, total: f32) {
         let h = 58.0;
         ui.spacing_mut().interact_size.y = 12.0;
-        // vignettes toutes de la même taille (5 sur un écran large, 4 sans « Poste » sinon)
-        let n = if total >= 1450.0 { 5.0 } else { 4.0 };
+        // vignettes toutes de la même taille (4 sur un écran large, 3 sans « Poste » sinon)
+        let n = if total >= 1450.0 { 4.0 } else { 3.0 };
         let bw = ((total - (n - 1.0) * 8.0 - 4.0) / n - 26.0).floor();
         // --- Opération en cours ou station
         block().show(ui, |ui| {
@@ -384,36 +384,6 @@ impl super::App {
                 vfo(ui, "VFO B", b, if b.is_some() { "" } else { "non lu par ce poste" }, if b.is_some() { theme::AMBER() } else { theme::MUTED() });
             });
         });
-        // --- GPS
-        let (fix, gmsg) = {
-            let st = self.shared.status.lock().unwrap();
-            (st.gps.clone(), st.gps_msg.clone())
-        };
-        let gps_on = !cfg.gps_source.is_empty() && cfg.gps_source != "none";
-        let r = block()
-            .show(ui, |ui| {
-                cell(ui, egui::vec2(bw, h), egui::Layout::top_down(egui::Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    plate(ui, "GNSS / GPS");
-                    let (c, t) = match (&fix, gps_on) {
-                        (Some(f), _) => (theme::GREEN(), f.grid()),
-                        (None, true) => (theme::AMBER(), "recherche…".to_string()),
-                        (None, false) => (theme::MUTED(), "non utilisé".to_string()),
-                    };
-                    ui.label(RichText::new("📡").size(17.0).color(c));
-                    ui.label(RichText::new(crate::i18n::tr(t)).small().strong().color(c));
-                });
-            })
-            .response
-            .interact(egui::Sense::click());
-        let tip = match &fix {
-            Some(f) => format!("{:.5}, {:.5}{}", f.lat, f.lon, f.sats.map(|s| format!(" · {s} satellites")).unwrap_or_default()),
-            None if !gmsg.is_empty() => gmsg,
-            None => "Station › GPS pour brancher un récepteur GPS".into(),
-        };
-        if r.on_hover_text(crate::i18n::tr(tip)).clicked() {
-            self.gps_open();
-        }
         // --- Poste (écran large seulement : l'état du CAT est aussi sous le VFO A et dans la barre d'état)
         if total >= 1450.0 { block().show(ui, |ui| {
             cell(ui, egui::vec2(bw, h), egui::Layout::top_down(egui::Align::Min), |ui| {

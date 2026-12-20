@@ -10,14 +10,6 @@ impl App {
     pub(crate) fn op_menu(&mut self, ui: &mut egui::Ui) {
         ui.menu_button(crate::i18n::tr("Opération"), |ui| {
             let cur = self.active_op().cloned();
-            if ui.button(crate::i18n::tr("Nouvelle opération…")).clicked() {
-                ui.close_menu();
-                self.new_operation(None);
-            }
-            if ui.button(crate::i18n::tr("📋 Fiche de préparation (matériel, carte, créneaux)…")).clicked() {
-                ui.close_menu();
-                self.prep.open = true;
-            }
             if ui.button(crate::i18n::tr("📣 Auto-spot (POTA, SOTA, WWFF)…")).clicked() {
                 ui.close_menu();
                 self.autospot.open = true;
@@ -56,6 +48,23 @@ impl App {
                     }
                 }
             });
+            let busy = self.fill.progress.lock().unwrap().is_some();
+            let what = if cur.is_some() { "de l'opération" } else { "de la sélection ou de la vue" };
+            if ui
+                .add_enabled(!busy, egui::Button::new(crate::i18n::tr(format!("Compléter les QSO {what} (recherche d'indicatif)"))))
+                .on_hover_text(crate::i18n::tr("Après une activation sans internet : remplit nom, QTH et locator des QSO qui n'en ont pas, par QRZ.com, HamQTH ou QRZCQ"))
+                .clicked()
+            {
+                ui.close_menu();
+                self.fill_start();
+            }
+            if ui
+                .button(crate::i18n::tr("Données hors ligne (POTA, SOTA, WWFF…)…"))
+                .clicked()
+            {
+                ui.close_menu();
+                self.offline_win = true;
+            }
             if ui
                 .add_enabled(
                     cur.is_some(),
@@ -66,27 +75,6 @@ impl App {
                 ui.close_menu();
                 self.new_operation(cur.clone());
             }
-            if ui
-                .add_enabled(
-                    cur.is_some(),
-                    egui::Button::new(crate::i18n::tr("Modifier l'opération en cours…")),
-                )
-                .clicked()
-            {
-                ui.close_menu();
-                self.op_win = cur.clone();
-            }
-            if ui
-                .add_enabled(
-                    cur.is_some(),
-                    egui::Button::new(crate::i18n::tr("Supprimer l'opération en cours…")),
-                )
-                .clicked()
-            {
-                ui.close_menu();
-                self.confirm_delete_op = cur.as_ref().map(|o| o.uuid.clone());
-            }
-            ui.separator();
             if ui
                 .add_enabled(
                     cur.is_some(),
@@ -110,18 +98,6 @@ impl App {
                     self.export_adif(list, &name);
                 }
             }
-            let prog = cur.as_ref().map(|o| o.program.clone()).filter(|p| crate::progexport::PROGRAMS.contains(&p.as_str()));
-            if ui
-                .add_enabled(prog.is_some(), egui::Button::new(crate::i18n::tr(format!("Exporter pour {} (fichiers à envoyer)…", prog.clone().unwrap_or_else(|| "POTA / WWFF / SOTA".into())))))
-                .on_hover_text(crate::i18n::tr("POTA : un fichier ADIF par parc et par jour UTC (CALL@PARC-AAAAMMJJ.adi) ; WWFF : un fichier ADIF par référence ; SOTA : fichier CSV V2 de la base SOTA"))
-                .on_disabled_hover_text(crate::i18n::tr("L'opération active doit être une activation POTA, WWFF ou SOTA"))
-                .clicked()
-            {
-                ui.close_menu();
-                if let Some(o) = &cur {
-                    self.export_program(o);
-                }
-            }
             if ui
                 .add_enabled(
                     cur.as_ref().map(contest::is_contest).unwrap_or(false),
@@ -135,15 +111,35 @@ impl App {
                     self.export_cabrillo(o);
                 }
             }
-            let busy = self.fill.progress.lock().unwrap().is_some();
-            let what = if cur.is_some() { "de l'opération" } else { "de la sélection ou de la vue" };
+            let prog = cur.as_ref().map(|o| o.program.clone()).filter(|p| crate::progexport::PROGRAMS.contains(&p.as_str()));
             if ui
-                .add_enabled(!busy, egui::Button::new(crate::i18n::tr(format!("Compléter les QSO {what} (recherche d'indicatif)"))))
-                .on_hover_text(crate::i18n::tr("Après une activation sans internet : remplit nom, QTH et locator des QSO qui n'en ont pas, par QRZ.com, HamQTH ou QRZCQ"))
+                .add_enabled(prog.is_some(), egui::Button::new(crate::i18n::tr(format!("Exporter pour {} (fichiers à envoyer)…", prog.clone().unwrap_or_else(|| "POTA / WWFF / SOTA".into())))))
+                .on_hover_text(crate::i18n::tr("POTA : un fichier ADIF par parc et par jour UTC (CALL@PARC-AAAAMMJJ.adi) ; WWFF : un fichier ADIF par référence ; SOTA : fichier CSV V2 de la base SOTA"))
+                .on_disabled_hover_text(crate::i18n::tr("L'opération active doit être une activation POTA, WWFF ou SOTA"))
                 .clicked()
             {
                 ui.close_menu();
-                self.fill_start();
+                if let Some(o) = &cur {
+                    self.export_program(o);
+                }
+            }
+            if ui.button(crate::i18n::tr("📋 Fiche de préparation (matériel, carte, créneaux)…")).clicked() {
+                ui.close_menu();
+                self.prep.open = true;
+            }
+            if ui
+                .add_enabled(
+                    cur.is_some(),
+                    egui::Button::new(crate::i18n::tr("Modifier l'opération en cours…")),
+                )
+                .clicked()
+            {
+                ui.close_menu();
+                self.op_win = cur.clone();
+            }
+            if ui.button(crate::i18n::tr("Nouvelle opération…")).clicked() {
+                ui.close_menu();
+                self.new_operation(None);
             }
             if cur.is_some()
                 && ui
@@ -153,13 +149,15 @@ impl App {
                 ui.close_menu();
                 self.set_active_op("");
             }
-            ui.separator();
             if ui
-                .button(crate::i18n::tr("Données hors ligne (POTA, SOTA, WWFF…)…"))
+                .add_enabled(
+                    cur.is_some(),
+                    egui::Button::new(crate::i18n::tr("Supprimer l'opération en cours…")),
+                )
                 .clicked()
             {
                 ui.close_menu();
-                self.offline_win = true;
+                self.confirm_delete_op = cur.as_ref().map(|o| o.uuid.clone());
             }
         });
     }
