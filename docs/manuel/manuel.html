@@ -347,6 +347,16 @@
 </ul>
 <p><b>Spotter maintenant</b> envoie tout de suite la fréquence du poste, par exemple après un QSY sans QSO, et <b>QRT</b> annonce la fin de l'activation. Le <b>commentaire</b> (puissance, antenne…) accompagne chaque spot. Pour une activation multiple, les autres références sont ajoutées au commentaire (« 2-fer : … »). Les derniers envois s'affichent en bas de la fenêtre : un spot refusé ou parti sans réseau apparaît en rouge.</p>
 <figure><img src="img/autospot.jpg" alt="" style="max-width:60%"><figcaption>Opération › Auto-spot</figcaption></figure>
+<h3 id="hors-ligne">Sans réseau : la file d'envoi</h3>
+<figure class="small"><img src="img/file_envoi.jpg" alt=""><figcaption>Réseau › File d'envoi, hors ligne : 3 QSO pour QRZ et un spot attendent</figcaption></figure>
+<p>Sur le terrain, le réseau du téléphone va et vient. OndeLog vérifie la connexion à Internet toutes les 20 secondes. <b>Sans réseau, rien ne s'arrête</b> : carnet, saisie, CAT, modes numériques, sauvegarde sur clé USB et mode d'emploi marchent normalement.</p>
+<ul>
+  <li>Les QSO à envoyer automatiquement à QRZ Logbook, LoTW, eQSL ou Club Log (chapitre 22) restent en attente.</li>
+  <li>Les spots de l'auto-spot attendent aussi. Seul le plus récent de chaque activation est gardé. Un spot fait il y a plus de 30 minutes est abandonné, car il annoncerait une fréquence que vous avez peut-être quittée.</li>
+  <li>La barre d'état affiche en orange « Hors ligne · 4 en attente » (en mode terrain : 📶 ✗ à côté du locator). Quand le réseau est là mais que des envois restent à faire : « File d'envoi : 2 en attente ».</li>
+  <li>Dès que le réseau revient, tout repart seul, sans attendre les 10 minutes habituelles après une erreur.</li>
+</ul>
+<p>Un clic sur l'indication de la barre d'état (ou <i>Réseau › File d'envoi</i>) montre le détail par service : nombre de QSO en attente, erreur éventuelle et prochain essai, spots en attente avec leur âge. <b>Réessayer maintenant</b> vérifie la connexion et relance tout. Si un pare-feu fait croire à OndeLog qu'il est hors ligne alors que le réseau marche, décochez <b>Surveiller la connexion</b>.</p>
 <h3>Fiche de préparation</h3>
 <p>La veille de la sortie, créez l'activation puis ouvrez <i>Opération › Fiche de préparation</i>. La fiche réunit :</p>
 <ul>

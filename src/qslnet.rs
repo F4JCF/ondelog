@@ -593,18 +593,20 @@ fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
 
 /// Envoi automatique des QSO notés
 pub struct Auto {
-    next: std::time::Instant,
+    pub(crate) next: std::time::Instant,
     /// service dont l'envoi en cours a été lancé par l'envoi automatique
-    pending: Option<Service>,
-    backoff: std::collections::HashMap<Service, std::time::Instant>,
+    pub(crate) pending: Option<Service>,
+    pub(crate) backoff: std::collections::HashMap<Service, std::time::Instant>,
     rr: usize,
     /// dernière erreur par service (pour ne pas répéter le même message)
-    errors: std::collections::HashMap<Service, String>,
+    pub(crate) errors: std::collections::HashMap<Service, String>,
+    /// retours du réseau déjà pris en compte (netstate::reconnections)
+    back: i64,
 }
 
 impl Default for Auto {
     fn default() -> Self {
-        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, errors: Default::default() }
+        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, errors: Default::default(), back: 0 }
     }
 }
 
@@ -626,6 +628,13 @@ pub fn auto_todo(svc: Service, cfg: &Settings, qsos: &[Qso], now_ms: i64) -> Vec
         .collect()
 }
 
+/// QSO en attente d'envoi automatique vers ce service (tous, sans le délai de 20 s)
+pub fn auto_waiting(svc: Service, cfg: &Settings, qsos: &[Qso]) -> usize {
+    let Some(since) = cfg.auto_since.get(svc.key()) else { return 0 };
+    let (sf, _) = svc.sent_fields();
+    qsos.iter().filter(|q| !q.deleted && q.start.as_str() >= since.as_str() && ex(q, sf) != "Y").count()
+}
+
 impl super::App {
     /// Envoi automatique : appelé à chaque image, agit toutes les 5 s au plus
     pub(crate) fn qslnet_auto(&mut self, ctx: &egui::Context) {
@@ -634,6 +643,15 @@ impl super::App {
             return;
         }
         self.qauto.next = now + std::time::Duration::from_secs(5);
+        // hors ligne : les QSO attendent ; au retour du réseau, on réessaie tout de suite
+        if !crate::netstate::online() {
+            return;
+        }
+        if crate::netstate::reconnections() != self.qauto.back {
+            self.qauto.back = crate::netstate::reconnections();
+            self.qauto.backoff.clear();
+            self.qauto.errors.clear();
+        }
         let cfg = self.shared.settings();
         let now_ms = chrono::Utc::now().timestamp_millis();
         for i in 0..ALL.len() {

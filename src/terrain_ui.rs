@@ -151,6 +151,10 @@ impl super::App {
                                 ui.label(RichText::new(format!("📍 {}", f.grid())).monospace().size(22.0))
                                     .on_hover_text(crate::i18n::tr("Locator donné par le GPS"));
                             }
+                            if !crate::netstate::online() {
+                                let t = self.outbox_status().map(|x| x.0).unwrap_or_default();
+                                ui.label(RichText::new("📶 ✗").size(22.0).color(theme::ORANGE()).strong()).on_hover_text(crate::i18n::tr(t));
+                            }
                             if let Some((t, warn)) = self.usb_status() {
                                 let r = RichText::new(if warn { "💾 ✗" } else { "💾 ✓" }).size(22.0);
                                 ui.label(if warn { r.color(theme::RED()).strong() } else { r }).on_hover_text(crate::i18n::tr(t));

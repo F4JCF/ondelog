@@ -47,6 +47,17 @@ pub struct AutoSpot {
     pub log: Arc<Mutex<Vec<String>>>,
     sota_token: Arc<Mutex<Option<(String, String, Instant)>>>,
     pub open: bool,
+    /// spots en attente du réseau, avec l'heure (ms Unix) où ils ont été faits
+    pub queue: Arc<Mutex<Vec<(Spot, i64)>>>,
+}
+
+/// Un spot plus vieux que ça n'est plus envoyé : il annoncerait une station partie ailleurs
+pub const QUEUE_MAX_MS: i64 = 30 * 60 * 1000;
+
+/// Met un spot en file d'attente ; il remplace un spot plus ancien de la même activation
+pub fn enqueue(q: &mut Vec<(Spot, i64)>, s: Spot, now_ms: i64) {
+    q.retain(|(o, _)| !(o.program == s.program && o.activator == s.activator && o.refs.first() == s.refs.first()));
+    q.push((s, now_ms));
 }
 
 /// Mode annoncé : POTA et WWFF prennent le mode ADIF, SOTA une liste courte
@@ -116,9 +127,17 @@ impl AutoSpot {
 
     /// Envoi dans un fil (le réseau peut être lent en portable) ; le résultat va dans le journal
     pub fn send(&self, sh: &Arc<Shared>, s: Spot) {
+        if !crate::netstate::online() {
+            enqueue(&mut self.queue.lock().unwrap(), s.clone(), chrono::Utc::now().timestamp_millis());
+            let mut l = self.log.lock().unwrap();
+            l.insert(0, format!("{} UTC · spot {} en attente du réseau", chrono::Utc::now().format("%H:%M"), s.program));
+            l.truncate(20);
+            return;
+        }
         let sh = sh.clone();
         let log = self.log.clone();
         let tok = self.sota_token.clone();
+        let queue = self.queue.clone();
         std::thread::spawn(move || {
             let r = match s.program.as_str() {
                 "POTA" => post_pota(&s),
@@ -135,6 +154,11 @@ impl AutoSpot {
                     fmt_khz(s.khz),
                     s.mode
                 ),
+                Err(e) if e.starts_with("pas de réseau") => {
+                    enqueue(&mut queue.lock().unwrap(), s.clone(), chrono::Utc::now().timestamp_millis());
+                    crate::netstate::set(false);
+                    format!("{} UTC · spot {} en attente du réseau ({e})", chrono::Utc::now().format("%H:%M"), s.program)
+                }
                 Err(e) => format!("{} UTC · spot {} non envoyé : {e}", chrono::Utc::now().format("%H:%M"), s.program),
             };
             let mut l = log.lock().unwrap();
@@ -146,7 +170,27 @@ impl AutoSpot {
     }
 }
 
-fn fmt_khz(k: f64) -> String {
+impl AutoSpot {
+    /// Réseau revenu : envoie les spots en attente encore utiles, abandonne les trop vieux
+    pub fn flush(&self, sh: &Arc<Shared>) {
+        if !crate::netstate::online() {
+            return;
+        }
+        let todo: Vec<(Spot, i64)> = std::mem::take(&mut *self.queue.lock().unwrap());
+        let now = chrono::Utc::now().timestamp_millis();
+        for (s, t) in todo {
+            if now - t > QUEUE_MAX_MS {
+                let mut l = self.log.lock().unwrap();
+                l.insert(0, format!("{} UTC · spot {} abandonné : fait il y a plus de 30 min", chrono::Utc::now().format("%H:%M"), s.program));
+                l.truncate(20);
+            } else {
+                self.send(sh, s);
+            }
+        }
+    }
+}
+
+pub fn fmt_khz(k: f64) -> String {
     if k.fract().abs() < 0.05 {
         format!("{k:.0}")
     } else {
@@ -267,10 +311,10 @@ fn post_sota(sh: &Shared, s: &Spot, cache: &Mutex<Option<(String, String, Instan
 fn post_wwff(s: &Spot) -> Result<(), String> {
     check_spot(s)?;
     let addr = std::net::ToSocketAddrs::to_socket_addrs(WWFF_CLUSTER)
-        .map_err(|e| format!("cluster WWFF introuvable ({e})"))?
+        .map_err(|e| format!("pas de réseau : cluster WWFF introuvable ({e})"))?
         .next()
         .ok_or("cluster WWFF introuvable")?;
-    let st = std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(10)).map_err(|e| format!("cluster WWFF injoignable ({e})"))?;
+    let st = std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(10)).map_err(|e| format!("pas de réseau : cluster WWFF injoignable ({e})"))?;
     let _ = st.set_read_timeout(Some(Duration::from_secs(10)));
     let mut w = st.try_clone().map_err(|e| e.to_string())?;
     let mut r = BufReader::new(st);
@@ -420,6 +464,17 @@ impl super::App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_attente() {
+        let sp = |r: &str, k: f64| Spot { program: "POTA".into(), refs: vec![r.into()], activator: "F4JCF".into(), khz: k, mode: "SSB".into(), comment: String::new(), qrt: false };
+        let mut q = vec![];
+        enqueue(&mut q, sp("FR-0001", 7150.0), 1);
+        enqueue(&mut q, sp("FR-0002", 7150.0), 2);
+        enqueue(&mut q, sp("FR-0001", 14250.0), 3);
+        assert_eq!(q.len(), 2);
+        assert!(q.iter().any(|(s, t)| s.refs[0] == "FR-0001" && s.khz == 14250.0 && *t == 3));
+    }
 
     #[test]
     fn quand_spotter() {

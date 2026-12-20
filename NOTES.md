@@ -1,3 +1,13 @@
+## OndeLog 0.53.0
+
+**Hors ligne complet et file d'envoi visible** (Réseau › 📤 File d'envoi)
+
+- OndeLog vérifie la connexion toutes les 20 s. Sans réseau, tout le reste marche normalement.
+- Hors ligne, les QSO à envoyer automatiquement (QRZ Logbook, LoTW, eQSL, Club Log) et les spots de l'auto-spot attendent ; ils repartent seuls dès le retour du réseau, sans le délai de 10 min après une erreur.
+- Spots : seul le plus récent de chaque activation est gardé, et un spot de plus de 30 min est abandonné.
+- Barre d'état « Hors ligne · N en attente » (📶 ✗ en mode terrain) ; la fenêtre détaille chaque service, les erreurs, le prochain essai et les spots en attente. Bouton « Réessayer maintenant », case « Surveiller la connexion ».
+- Mode d'emploi mis à jour (chapitre 9).
+
 ## OndeLog 0.52.0
 
 **Nouvel aspect « façade de poste »** (d'après la maquette envoyée)

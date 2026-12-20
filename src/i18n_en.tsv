@@ -1941,3 +1941,30 @@ S-mètre (en réception)	S-meter (receive)
 Rapport d'ondes stationnaires (en émission)	Standing wave ratio (transmit)
 Puissance de sortie (en émission, valeur approchée lue sur le galvanomètre du poste)	Output power (transmit, approximate, read from the radio's meter)
 Waterfall (audio du poste)	Waterfall (radio audio)
+📤 File d'envoi (hors ligne)…	📤 Send queue (offline)…
+📤 File d'envoi	📤 Send queue
+File d'envoi	Send queue
+Hors ligne · {} en attente	Offline · {} waiting
+Hors ligne	Offline
+File d'envoi : {} en attente	Send queue: {} waiting
+● En ligne	● Online
+● Hors ligne depuis {}	● Offline since {}
+Le carnet, la saisie, le CAT, les modes numériques et la sauvegarde sur clé USB marchent sans réseau. Les envois ci-dessous attendent et repartent seuls au retour du réseau.	The log, entry, CAT, digital modes and USB key backup work without a network. The uploads below wait and resume on their own when the network returns.
+Envoi	Upload
+En attente	Waiting
+État	Status
+QSO vers {}	QSOs to {}
+envoi automatique non coché	automatic upload not enabled
+compte non renseigné (Paramètres › QSL en ligne)	account not set (Settings › Online QSL)
+envoi en cours…	uploading…
+erreur : {} · nouvel essai dans {} min	error: {} · retry in {} min
+tout est envoyé	all sent
+attend le réseau	waiting for network
+part dans quelques secondes	leaving in a few seconds
+Spots d'activation	Activation spots
+{} {} {} kHz {} · fait il y a {} min	{} {} {} kHz {} · made {} min ago
+Un spot de plus de 30 min est abandonné : il annoncerait une fréquence que vous avez peut-être quittée.	A spot older than 30 min is dropped: it would announce a frequency you may have left.
+Réessayer maintenant	Retry now
+Surveiller la connexion	Watch the connection
+Décochez si OndeLog se croit hors ligne alors que le réseau marche (pare-feu qui bloque les essais de connexion).	Uncheck if OndeLog thinks it is offline while the network works (firewall blocking the connection tests).
+Les envois manuels (menu QSL), le cluster DX, APRS-IS et WSPRnet reprennent aussi d'eux-mêmes au retour du réseau. La sauvegarde Nextcloud part à l'arrivée au domicile.	Manual uploads (QSL menu), the DX cluster, APRS-IS and WSPRnet also resume on their own when the network returns. The Nextcloud backup starts when you get home.

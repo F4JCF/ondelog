@@ -45,6 +45,8 @@ mod aprs_ui;
 mod osm;
 mod usbbak;
 mod facade;
+mod netstate;
+mod outbox_ui;
 mod qsorec_ui;
 mod propag_ui;
 mod refs;
@@ -431,6 +433,7 @@ struct App {
     wspr_ui: wspr_ui::WsprUi,
     aprs_ui: aprs_ui::AprsUi,
     usb: usbbak::UsbBak,
+    outbox: outbox_ui::Outbox,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -495,6 +498,7 @@ impl App {
         cat::start(shared.clone());
         gps::start(shared.clone());
         solar::start(shared.clone());
+        netstate::start(shared.clone());
         let wf: Arc<Mutex<audio::Waterfall>> = Default::default();
         audio::start(shared.clone(), wf.clone());
         let lookup = lookup::Lookup::start(shared.clone());
@@ -600,6 +604,7 @@ impl App {
             wspr_ui: Default::default(),
             aprs_ui: Default::default(),
             usb: Default::default(),
+            outbox: Default::default(),
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -1277,6 +1282,10 @@ impl App {
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Réseau"), |ui| {
+                    if ui.button(crate::i18n::tr("📤 File d'envoi (hors ligne)…")).clicked() {
+                        ui.close_menu();
+                        self.outbox.open = true;
+                    }
                     if ui.button(crate::i18n::tr("🌐 Accès à distance…")).clicked() {
                         ui.close_menu();
                         self.remote_ui.open = true;
@@ -1554,6 +1563,13 @@ impl App {
                     }));
                     if ui.add(egui::Label::new(if tx { t.color(theme::RED()).strong() } else { t.color(theme::CYAN()) }).sense(egui::Sense::click())).on_hover_text(crate::i18n::tr("Ouvrir la fenêtre WSPR")).clicked() {
                         self.wspr_ui.open = true;
+                    }
+                }
+                if let Some((t, warn)) = self.outbox_status() {
+                    ui.separator();
+                    let t = RichText::new(crate::i18n::tr(t));
+                    if ui.add(egui::Label::new(if warn { t.color(theme::ORANGE()).strong() } else { t.color(theme::MUTED()) }).sense(egui::Sense::click())).on_hover_text(crate::i18n::tr("File d'envoi")).clicked() {
+                        self.outbox.open = true;
                     }
                 }
                 if let Some((t, warn)) = self.usb_status() {
@@ -2860,6 +2876,8 @@ impl App {
         self.aprs_window(ctx);
         self.usb_tick();
         self.usb_window(ctx);
+        self.outbox_tick();
+        self.outbox_window(ctx);
         self.fill_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {

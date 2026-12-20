@@ -234,6 +234,8 @@ pub struct Settings {
     pub usb_on: bool,
     pub usb_dir: String,
     pub usb_keep_days: u32,
+    /// surveille la connexion à Internet (hors ligne : envois automatiques mis en attente)
+    pub net_check: bool,
     /// APRS : SSID (0 = aucun), symbole (table + code), commentaire, position fixe (sinon GPS ou locator)
     pub aprs_ssid: u8,
     pub aprs_symbol: String,
@@ -432,6 +434,7 @@ impl Default for Settings {
             usb_on: false,
             usb_dir: String::new(),
             usb_keep_days: 30,
+            net_check: true,
             aprs_ssid: 0,
             aprs_symbol: "/-".into(),
             aprs_comment: "OndeLog".into(),
