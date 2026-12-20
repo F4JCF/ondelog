@@ -434,6 +434,7 @@ struct App {
     aprs_ui: aprs_ui::AprsUi,
     usb: usbbak::UsbBak,
     outbox: outbox_ui::Outbox,
+    cat_drop_told: bool,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
     bat: battery::BatState,
@@ -605,6 +606,7 @@ impl App {
             aprs_ui: Default::default(),
             usb: Default::default(),
             outbox: Default::default(),
+            cat_drop_told: false,
             fill: Default::default(),
             vstate: Default::default(),
             bat: Default::default(),
@@ -1520,12 +1522,34 @@ impl App {
                 }
                 if cfg.rig_backend != "none" {
                     ui.separator();
+                    let drops: Vec<(chrono::DateTime<chrono::Local>, bool)> = self.shared.status.lock().unwrap().cat_drops.clone();
+                    let recent: Vec<&(chrono::DateTime<chrono::Local>, bool)> = drops.iter().filter(|(d, _)| (chrono::Local::now() - *d).num_minutes() < 30).collect();
+                    let drop_tip = if recent.is_empty() {
+                        String::new()
+                    } else {
+                        let lst: Vec<String> = recent.iter().map(|(d, tx)| format!("{}{}", d.format("%H:%M:%S"), if *tx { " (en émission)" } else { "" })).collect();
+                        format!(
+                            "Coupures de la liaison CAT ces 30 dernières minutes : {}\nOndeLog se reconnecte tout seul.\nCoupure en émission = HF qui revient sur le câble USB : ferrites sur le câble USB (côté poste et côté PC), câble court, prise de terre commune, self de choc (balun 1:1) sur le coaxial, antenne plus loin de la station.",
+                            lst.join(", ")
+                        )
+                    };
                     match rig {
+                        Some(r) if !recent.is_empty() => ui
+                            .colored_label(theme::ORANGE(), crate::i18n::tr(format!("Poste : {:.4} MHz {} · ⚠ {} coupure(s) CAT", r.freq, r.mode, recent.len())))
+                            .on_hover_text(crate::i18n::tr(&drop_tip)),
                         Some(r) => ui.label(crate::i18n::tr(format!("Poste : {:.4} MHz {}", r.freq, r.mode))),
+                        None if !recent.is_empty() => ui
+                            .colored_label(theme::ORANGE(), crate::i18n::tr("Poste : reconnexion…"))
+                            .on_hover_text(crate::i18n::tr(format!("{rig_msg}\n\n{drop_tip}"))),
                         None => ui
                             .colored_label(Color32::GRAY, crate::i18n::tr("Poste : —"))
                             .on_hover_text(crate::i18n::tr(&rig_msg)),
                     };
+                    // première coupure en émission : un conseil, une seule fois par lancement
+                    if drops.iter().any(|(_, tx)| *tx) && !self.cat_drop_told {
+                        self.cat_drop_told = true;
+                        self.toast("Liaison CAT coupée pendant l'émission : la HF revient sur le câble USB. OndeLog se reconnecte seul ; pour l'éviter : ferrites sur le câble USB, terre commune, self de choc sur le coaxial.");
+                    }
                 }
                 if cfg.wsjtx_on {
                     ui.separator();

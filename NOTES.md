@@ -1,3 +1,13 @@
+## OndeLog 0.55.0
+
+**Coupures du CAT en émission** (la HF revient sur le câble USB, souvent sur 40 m)
+
+- OndeLog se reconnecte tout seul dès que le port du poste revient, et le dit : « Poste : reconnexion… » puis « Poste reconnecté ».
+- Chaque coupure est notée : la barre d'état affiche en orange « ⚠ N coupure(s) CAT » pendant 30 min, avec les heures au survol (en émission ou non).
+- À la première coupure en émission, un message donne les remèdes : ferrites sur le câble USB, terre commune, self de choc sur le coaxial.
+- Lecture du poste plus sûre : une coupure n'est comptée que si la liaison marchait.
+- Mode d'emploi mis à jour (chapitre 32, Dépannage).
+
 ## OndeLog 0.54.0
 
 **Aspect au plus près de la maquette** (retouches demandées)

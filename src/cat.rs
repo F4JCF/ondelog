@@ -1662,7 +1662,10 @@ pub fn start(sh: Arc<Shared>) {
                 sh.status(|st| {
                     st.rig = None;
                     let t = e.to_string();
-                    st.rig_msg = if t.contains("No such file") || t.contains("introuvable") || t.contains("cannot find") || t.contains("os error 2") {
+                    let recent_drop = st.cat_drops.last().map(|(d, _)| (chrono::Local::now() - *d).num_seconds() < 120).unwrap_or(false);
+                    st.rig_msg = if recent_drop {
+                        format!("Liaison CAT coupée à {} : reconnexion automatique dès que le port du poste revient…", st.cat_drops.last().map(|(d, _)| d.format("%H:%M:%S").to_string()).unwrap_or_default())
+                    } else if t.contains("No such file") || t.contains("introuvable") || t.contains("cannot find") || t.contains("os error 2") {
                         "Poste non branché (port série absent)".into()
                     } else if t.contains("ermission") || t.contains("os error 13") {
                         "Poste : accès au port refusé (Linux : groupe dialout)".into()
@@ -1689,8 +1692,10 @@ pub fn start(sh: Arc<Shared>) {
                 }
             }
         }
+        let reconnect = sh.status(|st| st.cat_drops.last().map(|(d, _)| (chrono::Local::now() - *d).num_seconds() < 600).unwrap_or(false));
         let connected = match &dev {
             B::N(n) => format!("Poste connecté : {}", n.name),
+            _ if reconnect => "Poste reconnecté après une coupure de la liaison CAT".into(),
             _ => "Poste connecté".into(),
         };
         sh.status(|st| st.rig_msg = connected);
@@ -1698,6 +1703,7 @@ pub fn start(sh: Arc<Shared>) {
             mode: "USB".into(),
             ..Default::default()
         };
+        let mut ok_once = false;
         let mut tick = 0u64;
         let mut fails = 0;
         let mut volts_at: Option<Instant> = None;
@@ -1862,6 +1868,10 @@ pub fn start(sh: Arc<Shared>) {
             match r {
                 Ok(new) => {
                     fails = 0;
+                    ok_once = true;
+                    if new.tx {
+                        sh.status(|st| st.last_tx = Some(Instant::now()));
+                    }
                     if tick == 0 || new != state {
                         state = new;
                         sh.status.lock().unwrap().rig = Some(state.clone());
@@ -1871,7 +1881,18 @@ pub fn start(sh: Arc<Shared>) {
                 Err(e) => {
                     fails += 1;
                     if fails >= 3 {
-                        sh.status(|st| st.rig_msg = format!("Poste muet : {e} (si ça dure : débranchez et rebranchez l'USB du poste)"));
+                        let in_tx = state.tx || sh.status(|st| st.last_tx.map(|t| t.elapsed() < Duration::from_secs(4)).unwrap_or(false));
+                        sh.status(|st| {
+                            // une coupure ne compte que si la liaison marchait (pas à chaque essai de reconnexion)
+                            if ok_once {
+                                st.cat_drops.push((chrono::Local::now(), in_tx));
+                            }
+                            st.rig_msg = if in_tx {
+                                "Liaison CAT coupée en émission : retour HF sur le câble USB probable (ferrites, terre). Reconnexion automatique…".to_string()
+                            } else {
+                                format!("Poste muet : {e} (si ça dure : débranchez et rebranchez l'USB du poste)")
+                            };
+                        });
                         break;
                     }
                 }

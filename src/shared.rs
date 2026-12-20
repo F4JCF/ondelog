@@ -20,6 +20,10 @@ pub struct Status {
     pub at_home: Option<bool>,
     pub rig: Option<crate::cat::RigState>,
     pub rig_msg: String,
+    /// coupures de la liaison CAT : (heure locale, en émission)
+    pub cat_drops: Vec<(chrono::DateTime<chrono::Local>, bool)>,
+    /// dernière émission vue par le CAT
+    pub last_tx: Option<std::time::Instant>,
     pub solar: Option<crate::solar::Solar>,
     pub solar_msg: String,
     /// mémoires du poste : avancement, canaux lus, résultat d'écriture

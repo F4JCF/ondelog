@@ -1984,3 +1984,9 @@ Indicatif / saisie du QSO	Callsign / QSO entry
 Carnet de trafic des QSO	QSO traffic log
 EFFACER (ÉCHAP)	CLEAR (ESC)
 ENREGISTRER LES MODIFICATIONS	SAVE CHANGES
+Poste : {} MHz {} · ⚠ {} coupure(s) CAT	Radio: {} MHz {} · ⚠ {} CAT drop(s)
+Poste : reconnexion…	Radio: reconnecting…
+Liaison CAT coupée en émission : retour HF sur le câble USB probable (ferrites, terre). Reconnexion automatique…	CAT link lost while transmitting: RF probably getting into the USB cable (ferrites, ground). Reconnecting automatically…
+Liaison CAT coupée à {} : reconnexion automatique dès que le port du poste revient…	CAT link lost at {}: reconnecting automatically as soon as the radio's port comes back…
+Poste reconnecté après une coupure de la liaison CAT	Radio reconnected after a CAT link drop
+Liaison CAT coupée pendant l'émission : la HF revient sur le câble USB. OndeLog se reconnecte seul ; pour l'éviter : ferrites sur le câble USB, terre commune, self de choc sur le coaxial.	CAT link lost while transmitting: RF is getting into the USB cable. OndeLog reconnects on its own; to avoid it: ferrites on the USB cable, common ground, choke on the coax.
