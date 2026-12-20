@@ -2925,6 +2925,7 @@ impl App {
         self.gear_window(ctx);
         self.qslnet_poll();
         self.qslnet_auto(ctx);
+        self.hrdlog_onair_tick();
         self.qrec_tick();
         self.qrec_window(ctx);
         self.wspr_tick();
@@ -3341,6 +3342,7 @@ impl App {
                         ui.label(RichText::new(crate::i18n::tr("La liste des parcs PARC se télécharge avec une clé personnelle, à demander sur parc-community.com (page Contact).")).color(theme::MUTED()));
                         ui.add_space(8.0);
                         ui.label(RichText::new(crate::i18n::tr("QRZ.com : l'accès XML complet nécessite un abonnement XML Data. HamQTH.com : compte gratuit. QRZCQ.com : compte gratuit (certaines données réservées au Premium). Laissez vide un service que vous n'utilisez pas.")).color(theme::MUTED()));
+                        ui.label(RichText::new(crate::i18n::tr("Club Log et HRDLog.net ne donnent ni nom, ni QTH, ni locator d'un indicatif : ils se règlent dans l'onglet « QSL en ligne », pour l'envoi des QSO (et le statut « On Air » de HRDLog.net).")).color(theme::MUTED()));
                     }
                     6 => {
                         theme::section(ui, "Lien avec WSJT-X, JTDX, MSHV ou JS8Call");

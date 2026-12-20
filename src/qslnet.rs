@@ -12,9 +12,10 @@ pub enum Service {
     Eqsl,
     Clublog,
     Qrz,
+    Hrdlog,
 }
 
-pub const ALL: [Service; 4] = [Service::Qrz, Service::Lotw, Service::Eqsl, Service::Clublog];
+pub const ALL: [Service; 5] = [Service::Qrz, Service::Lotw, Service::Eqsl, Service::Clublog, Service::Hrdlog];
 
 impl Service {
     pub fn name(self) -> &'static str {
@@ -23,6 +24,7 @@ impl Service {
             Service::Eqsl => "eQSL",
             Service::Clublog => "Club Log",
             Service::Qrz => "QRZ Logbook",
+            Service::Hrdlog => "HRDLog.net",
         }
     }
     /// champs ADIF « envoyé » (statut, date)
@@ -32,6 +34,7 @@ impl Service {
             Service::Eqsl => ("EQSL_QSL_SENT", "EQSL_QSLSDATE"),
             Service::Clublog => ("CLUBLOG_QSO_UPLOAD_STATUS", "CLUBLOG_QSO_UPLOAD_DATE"),
             Service::Qrz => ("QRZCOM_QSO_UPLOAD_STATUS", "QRZCOM_QSO_UPLOAD_DATE"),
+            Service::Hrdlog => ("HRDLOG_QSO_UPLOAD_STATUS", "HRDLOG_QSO_UPLOAD_DATE"),
         }
     }
     /// clé de `Settings::auto_since`
@@ -41,6 +44,7 @@ impl Service {
             Service::Eqsl => "eqsl",
             Service::Clublog => "clublog",
             Service::Qrz => "qrz",
+            Service::Hrdlog => "hrdlog",
         }
     }
     /// envoi automatique activé sur ce PC
@@ -50,6 +54,7 @@ impl Service {
             Service::Eqsl => s.auto_eqsl,
             Service::Clublog => s.auto_clublog,
             Service::Qrz => s.auto_qrz,
+            Service::Hrdlog => s.auto_hrdlog,
         }
     }
     fn auto_mut(self, s: &mut Settings) -> &mut bool {
@@ -58,6 +63,7 @@ impl Service {
             Service::Eqsl => &mut s.auto_eqsl,
             Service::Clublog => &mut s.auto_clublog,
             Service::Qrz => &mut s.auto_qrz,
+            Service::Hrdlog => &mut s.auto_hrdlog,
         }
     }
     /// réglages minimaux présents pour ce service
@@ -67,6 +73,7 @@ impl Service {
             Service::Eqsl => !s.eqsl_user.trim().is_empty() && !s.eqsl_password.is_empty(),
             Service::Clublog => !s.clublog_token.trim().is_empty() && !s.clublog_call.trim().is_empty(),
             Service::Qrz => !s.qrz_logbook_key.trim().is_empty(),
+            Service::Hrdlog => !s.hrdlog_call.trim().is_empty() && !s.hrdlog_code.trim().is_empty(),
         }
     }
 }
@@ -451,6 +458,101 @@ fn qrz_upload(cfg: &Settings, qsos: &[Qso]) -> Outcome {
     Outcome::Sent(Service::Qrz, ok, msg)
 }
 
+// --- HRDLog.net : un QSO par demande (robot.hrdlog.net/NewEntry.aspx), réponse XML avec <error> en cas d'échec
+
+fn hrdlog_url(page: &str) -> String {
+    match std::env::var("ONDELOG_HRDLOG_URL") {
+        Ok(u) => format!("{}/{page}", u.trim_end_matches('/')),
+        Err(_) => format!("https://robot.hrdlog.net/{page}"),
+    }
+}
+
+fn hrdlog_post(page: &str, form: &[(&str, &str)]) -> Result<String, String> {
+    let body = form.iter().map(|(k, v)| format!("{k}={}", enc(v))).collect::<Vec<_>>().join("&");
+    let r = agent()
+        .post(&hrdlog_url(page))
+        .set("Content-Type", "application/x-www-form-urlencoded")
+        .send_string(&body)
+        .map_err(|e| match e {
+            ureq::Error::Status(c, _) => format!("HRDLog.net a répondu {c}"),
+            e => format!("HRDLog.net injoignable : {e}"),
+        })?;
+    Ok(r.into_string().unwrap_or_default())
+}
+
+/// Texte de la balise <error> d'une réponse HRDLog.net (None = accepté)
+pub fn hrdlog_error(body: &str) -> Option<String> {
+    let l = body.to_lowercase();
+    let i = l.find("<error>")?;
+    let rest = body.get(i + 7..).unwrap_or("");
+    let end = rest.to_lowercase().find("</error>").unwrap_or(rest.len());
+    Some(rest.get(..end).unwrap_or("").trim().to_string())
+}
+
+fn adif_record(q: &Qso) -> String {
+    let adif = crate::adif::export(std::slice::from_ref(q));
+    match adif.to_uppercase().find("<EOH>") {
+        Some(i) => adif.get(i + 5..).unwrap_or("").trim().to_string(),
+        None => adif.trim().to_string(),
+    }
+}
+
+/// Envoie un QSO ; Ok(false) = déjà présent chez HRDLog.net
+pub fn hrdlog_insert(cfg: &Settings, q: &Qso) -> Result<bool, String> {
+    let rec = adif_record(q);
+    let call = cfg.hrdlog_call.trim().to_uppercase();
+    let app = format!("OndeLog {}", crate::updater::VERSION);
+    let body = hrdlog_post("NewEntry.aspx", &[("Callsign", &call), ("Code", cfg.hrdlog_code.trim()), ("App", &app), ("ADIFData", &rec)])?;
+    match hrdlog_error(&body) {
+        None => Ok(true),
+        Some(e) if { let l = e.to_lowercase(); l.contains("duplicate") || l.contains("already") } => Ok(false),
+        Some(e) if e.to_lowercase().contains("code") || e.to_lowercase().contains("callsign") => {
+            Err(format!("HRDLog.net refuse l'indicatif ou le code d'envoi ({e})"))
+        }
+        Some(e) if e.is_empty() => Err("HRDLog.net a refusé le QSO".into()),
+        Some(e) => Err(format!("HRDLog.net : {e}")),
+    }
+}
+
+fn hrdlog_upload(cfg: &Settings, qsos: &[Qso]) -> Outcome {
+    if !Service::Hrdlog.configured(cfg) {
+        return Outcome::Error(Service::Hrdlog, "indicatif ou code d'envoi HRDLog.net non renseigné (Paramètres › QSL en ligne)".into());
+    }
+    let (mut ok, mut dup) = (vec![], 0);
+    for q in qsos {
+        match hrdlog_insert(cfg, q) {
+            Ok(added) => {
+                if !added {
+                    dup += 1;
+                }
+                ok.push(q.uuid.clone());
+            }
+            Err(e) => {
+                if ok.is_empty() {
+                    return Outcome::Error(Service::Hrdlog, e);
+                }
+                let n = ok.len();
+                return Outcome::Sent(Service::Hrdlog, ok, format!("{n} QSO envoyés, puis arrêt : {e}"));
+            }
+        }
+    }
+    let n = ok.len();
+    let msg = if dup > 0 { format!("{n} QSO envoyés ({dup} y étaient déjà)") } else { format!("{n} QSO envoyés") };
+    Outcome::Sent(Service::Hrdlog, ok, msg)
+}
+
+/// Statut « On Air » de HRDLog.net : fréquence (Hz) et mode du poste, montrés sur la page du carnet
+pub fn hrdlog_onair(cfg: &Settings, freq_mhz: f64, mode: &str) -> Result<(), String> {
+    let call = cfg.hrdlog_call.trim().to_uppercase();
+    let app = format!("OndeLog {}", crate::updater::VERSION);
+    let hz = format!("{}", (freq_mhz * 1e6).round() as u64);
+    let body = hrdlog_post("OnAir.aspx", &[("Callsign", &call), ("Code", cfg.hrdlog_code.trim()), ("App", &app), ("Frequency", &hz), ("Mode", mode), ("Radio", " ")])?;
+    match hrdlog_error(&body) {
+        Some(e) => Err(format!("HRDLog.net : {e}")),
+        None => Ok(()),
+    }
+}
+
 /// Résultat du dernier test de clé QRZ Logbook (None = en cours)
 static KEY_TEST: Mutex<Option<Option<Result<String, String>>>> = Mutex::new(None);
 
@@ -464,10 +566,11 @@ pub fn start_upload(job: &Job, svc: Service, cfg: Settings, qsos: Vec<Qso>, ctx:
             Service::Lotw => lotw_upload(&cfg, &adif),
             Service::Eqsl => eqsl_upload(&cfg, &adif),
             Service::Clublog => clublog_upload(&cfg, &adif),
-            Service::Qrz => Err(String::new()),
+            Service::Qrz | Service::Hrdlog => Err(String::new()),
         };
         let o = match (svc, r) {
             (Service::Qrz, _) => qrz_upload(&cfg, &qsos),
+            (Service::Hrdlog, _) => hrdlog_upload(&cfg, &qsos),
             (_, Ok(m)) => Outcome::Sent(svc, qsos.iter().map(|q| q.uuid.clone()).collect(), m),
             (_, Err(e)) => Outcome::Error(svc, e),
         };
@@ -540,6 +643,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn reponse_hrdlog() {
+        assert_eq!(hrdlog_error("<?xml version=\"1.0\"?><NewEntryResponse><insert>1</insert></NewEntryResponse>"), None);
+        assert_eq!(hrdlog_error("<R><error>Invalid code</error></R>").as_deref(), Some("Invalid code"));
+        assert_eq!(hrdlog_error("<R><Error>x</Error></R>").as_deref(), Some("x"));
+    }
+
+    #[test]
     fn reponse_qrz_logbook() {
         let m = qrz_parse("RESULT=FAIL&REASON=Unable+to+add%3A+duplicate&EXTENDED=\n");
         assert_eq!(m["RESULT"], "FAIL");
@@ -602,11 +712,14 @@ pub struct Auto {
     pub(crate) errors: std::collections::HashMap<Service, String>,
     /// retours du réseau déjà pris en compte (netstate::reconnections)
     back: i64,
+    /// HRDLog.net « On Air » : dernier envoi (kHz, mode, moment) et envoi en cours
+    onair: Option<(u64, String, std::time::Instant)>,
+    onair_busy: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Default for Auto {
     fn default() -> Self {
-        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, errors: Default::default(), back: 0 }
+        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, errors: Default::default(), back: 0, onair: None, onair_busy: Default::default() }
     }
 }
 
@@ -670,6 +783,40 @@ impl super::App {
         }
     }
 
+    /// HRDLog.net « On Air » : fréquence et mode du poste, à chaque changement (au plus toutes les 15 s)
+    /// et toutes les 10 minutes tant que le poste est relié
+    pub(crate) fn hrdlog_onair_tick(&mut self) {
+        use std::sync::atomic::Ordering;
+        let cfg = self.shared.settings();
+        if !cfg.hrdlog_onair || !Service::Hrdlog.configured(&cfg) || !crate::netstate::online() || self.qauto.onair_busy.load(Ordering::Relaxed) {
+            return;
+        }
+        let Some((f, m)) = self.shared.status.lock().unwrap().rig.as_ref().map(|r| (r.freq, r.mode.clone())) else { return };
+        if f <= 0.0 {
+            return;
+        }
+        let khz = (f * 1000.0).round() as u64;
+        let mode = crate::bands::hamlib_mode(&m).to_string();
+        let now = std::time::Instant::now();
+        let due = match &self.qauto.onair {
+            None => true,
+            Some((k, md, t)) if *k != khz || *md != mode => now.duration_since(*t).as_secs() >= 15,
+            Some((_, _, t)) => now.duration_since(*t).as_secs() >= 600,
+        };
+        if !due {
+            return;
+        }
+        self.qauto.onair = Some((khz, mode.clone(), now));
+        let busy = self.qauto.onair_busy.clone();
+        busy.store(true, Ordering::Relaxed);
+        std::thread::spawn(move || {
+            if let Err(e) = hrdlog_onair(&cfg, f, &mode) {
+                eprintln!("HRDLog On Air : {e}");
+            }
+            busy.store(false, Ordering::Relaxed);
+        });
+    }
+
     /// Entrées du menu QSL
     pub(crate) fn qslnet_menu(&mut self, ui: &mut egui::Ui) {
         let busy = self.qslnet.running.lock().unwrap().clone();
@@ -677,7 +824,7 @@ impl super::App {
             ui.label(RichText::new(crate::i18n::tr(b)).color(theme::CYAN()));
         }
         let targets = self.targets();
-        for svc in [Service::Lotw, Service::Eqsl, Service::Clublog, Service::Qrz] {
+        for svc in [Service::Lotw, Service::Eqsl, Service::Clublog, Service::Qrz, Service::Hrdlog] {
             let (sf, _) = svc.sent_fields();
             let todo: Vec<Qso> = targets.iter().filter(|q| ex(q, sf) != "Y").cloned().collect();
             let label = match svc {
@@ -891,6 +1038,18 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         };
     }
     ui.label(RichText::new(crate::i18n::tr("Sur qrz.com : Logbook, puis Settings (en bas à gauche du carnet) : la clé est sous « API Access Key ». Ce n'est pas le mot de passe de recherche. QRZ n'accepte l'envoi par logiciel qu'avec un abonnement XML ou plus.")).small().color(theme::MUTED()));
+    ui.add_space(6.0);
+    theme::section(ui, "HRDLog.net");
+    egui::Grid::new("q_hrdlog").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+        ui.label(crate::i18n::tr("Indicatif du carnet"));
+        tx(ui, &mut s.hrdlog_call, "F4XXX");
+        ui.end_row();
+        ui.label(crate::i18n::tr("Code d'envoi (Upload code)"));
+        pw(ui, &mut s.hrdlog_code);
+        ui.end_row();
+    });
+    ui.checkbox(&mut s.hrdlog_onair, crate::i18n::tr("Afficher « On Air » sur HRDLog.net (fréquence et mode du poste)"));
+    ui.label(RichText::new(crate::i18n::tr("Sur hrdlog.net : le « Upload code » est envoyé par e-mail à l'inscription et visible dans le profil. Ce n'est pas le mot de passe du site.")).small().color(theme::MUTED()));
     ui.add_space(6.0);
     theme::section(ui, "Envoi automatique des QSO notés");
     ui.label(RichText::new(crate::i18n::tr("Chaque QSO noté sur ce PC part tout seul, environ 20 secondes après avoir été noté (le temps de compléter la ligne), puis est marqué envoyé. Seuls les QSO notés après la mise en route sont concernés : pour l'ancien carnet, utilisez le menu QSL. Sans Internet, l'envoi attend et repart dès que possible.")).small().color(theme::MUTED()));

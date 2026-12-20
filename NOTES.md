@@ -1,3 +1,13 @@
+## OndeLog 0.59.0
+
+**HRDLog.net**
+
+- Paramètres › QSL en ligne : indicatif et code d'envoi (Upload code) HRDLog.net.
+- QSL › Envoyer à HRDLog.net, et envoi automatique de chaque QSO noté comme pour QRZ Logbook, LoTW, eQSL et Club Log (attente sans Internet).
+- Case « Afficher On Air » : la fréquence et le mode du poste apparaissent sur votre page HRDLog.net.
+- Club Log et HRDLog.net ne proposent pas de recherche nom / QTH / locator : une note le rappelle dans Paramètres › Recherche (Club Log était déjà dans QSL en ligne).
+- Mode d'emploi mis à jour (chapitres 22 et 28).
+
 ## OndeLog 0.58.0
 
 **Saisie rapide d'un QSO sur une seule ligne**

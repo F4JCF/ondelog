@@ -210,6 +210,11 @@ pub struct Settings {
     pub qrz_logbook_key: String,
     /// envoi automatique des QSO notés, par service, et date de mise en route (« YYYY-MM-DD HH:MM:SS » UTC)
     pub auto_qrz: bool,
+    /// HRDLog.net : indicatif du carnet et code d'envoi (Upload code), envoi auto, statut « On Air »
+    pub hrdlog_call: String,
+    pub hrdlog_code: String,
+    pub auto_hrdlog: bool,
+    pub hrdlog_onair: bool,
     pub auto_lotw: bool,
     pub auto_eqsl: bool,
     pub auto_clublog: bool,
@@ -416,6 +421,10 @@ impl Default for Settings {
             station_audio: false,
             qrz_logbook_key: String::new(),
             auto_qrz: false,
+            hrdlog_call: String::new(),
+            hrdlog_code: String::new(),
+            auto_hrdlog: false,
+            hrdlog_onair: false,
             auto_lotw: false,
             auto_eqsl: false,
             auto_clublog: false,
