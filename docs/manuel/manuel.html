@@ -121,21 +121,28 @@
 <p>De haut en bas et de gauche à droite :</p>
 <ul>
   <li><b>Menus</b> : Fichier, Station, Opération, QSL, Réseau, Trafic, Affichage, Paramètres, Mise à jour, Aide. À droite, le <b>profil actif</b>.</li>
-  <li><b>Bandeau de l'opération</b> (seulement pendant une activation) : titre, références, nombre de QSO et seuil de validation, fréquence, mode, puissance, heure UTC et état du CAT.</li>
-  <li><b>Vignette Fréquence</b> : la fréquence du poste, les pastilles bande / mode / émission-réception, et le <b>plan de bandes IARU de votre région</b> (Région 1, 2 ou 3, chapitre 8). Ce plan montre en couleurs les segments CW, numériques, BLU, balises, FM, relais et satellites, avec un repère sur votre fréquence (rouge en émission). La nature du segment est écrite dessous, par exemple « 20m — Numérique (14,070 – 14,099 MHz) ». Hors des bandes de votre région, la barre devient rouge avec « ⚠ Hors des bandes amateurs ».</li>
-  <li><b>Vu-mètres</b> : S-mètre en réception, ROS en émission.</li>
-  <li><b>Waterfall</b> de l'audio reçu, gradué en fréquence réelle en USB.</li>
-  <li><b>Vignette Horloge</b> : heure UTC, heure locale, votre locator, puis les données solaires (flux SFI, indices A et K, taches SN) et les conditions sur 80-40, 30-20, 17-15 et 12-10 m. La pastille est verte pour une bonne propagation, orange pour une moyenne et rouge pour une mauvaise. Les conditions affichées sont celles du jour ou de la nuit, selon le soleil à votre locator. Survolez la ligne pour le détail. La source est hamqsl.com (N0NBH), avec une mise à jour toutes les 30 minutes. Les dernières données sont gardées pour un démarrage sans réseau.</li>
+  <li><b>Bandeau du haut</b>, présenté comme la façade d'un poste :
+    <ul>
+      <li><b>Opération en cours</b> (pendant une activation) : titre, indicatif, références, nombre de QSO et seuil de validation. En trafic courant : l'indicatif et le nom du profil.</li>
+      <li><b>Poste</b> : modèle, état du CAT (vert : actif, rouge : en émission) et port.</li>
+      <li><b>GNSS / GPS</b> : le locator donné par le récepteur GPS (chapitre 8). Un clic ouvre la fenêtre GPS.</li>
+      <li><b>Horloge UTC</b> : heure UTC, heure locale, date, votre locator, puis les données solaires (flux SFI, indices A et K, taches SN) et les conditions sur 80-40, 30-20, 17-15 et 12-10 m. La pastille est verte pour une bonne propagation, orange pour une moyenne et rouge pour une mauvaise, de jour ou de nuit selon le soleil à votre locator. Survolez la ligne pour le détail (source hamqsl.com, N0NBH, mise à jour toutes les 30 minutes, dernières données gardées pour un démarrage sans réseau).</li>
+    </ul></li>
+  <li><b>Vignette Fréquence</b> : la fréquence du poste en grands chiffres, les pastilles bande / mode / émission-réception, et le <b>plan de bandes IARU de votre région</b> (Région 1, 2 ou 3, chapitre 8). Ce bandeau montre en couleurs les segments CW, numériques, BLU, balises, FM, relais et satellites, avec un repère blanc sur votre fréquence (rouge en émission). La nature du segment est écrite dessous, par exemple « 40m — BLU et tous modes (7,060 – 7,200 MHz) ». Hors des bandes de votre région, la barre devient rouge avec « ⚠ Hors des bandes amateurs ». Quand la vignette audio occupe la droite, un petit waterfall s'affiche sous le plan de bandes.</li>
+  <li><b>Galvanomètres à aiguille</b> : <b>S-mètre</b> en réception, <b>ROS</b> et <b>puissance de sortie (PO)</b> en émission ; la valeur lue est écrite sous chaque cadran. L'échelle de puissance va jusqu'à 100 W (10 W pour un IC-705, FT-817/818 ou KX2/KX3).</li>
+  <li><b>Tension</b> d'alimentation du poste (lue toutes les 20 s, en rouge sous le seuil d'alerte du chapitre sur la batterie) et <b>courant</b> consommé en émission. Puissance et courant sont lus sur les galvanomètres PO et ID du poste (Icom, Yaesu récents, Hamlib) : ce sont des valeurs approchées.</li>
+  <li>À droite, la <b>vignette Audio / DSP</b> du poste (NB, DNR, DNF, NAR, PROC, MONI, VOX et curseurs) ou le <b>waterfall</b> de l'audio reçu, gradué en fréquence réelle en USB (boutons <i>Waterfall</i> et 🔊 pour passer de l'un à l'autre).</li>
   <li><b>Saisie</b> à gauche (chapitre 6), <b>liste des QSO</b> à droite (chapitre 7). L'opération active se choisit dans le menu <i>Opération</i> (chapitre 9).</li>
   <li><b>Barre d'état</b> : nombre de QSO, synchronisation, Nextcloud et poste.</li>
 </ul>
 <p>Le menu <i>Affichage</i> masque le panneau station pour gagner de la place sur un petit écran. Il peut aussi réafficher une liste des opérations sur le côté. <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> règle la taille de l'interface.</p>
 
 <h3>Mode nuit, mode compact et alertes de propagation</h3>
-<p>Le menu <i>Affichage</i> propose trois réglages, gardés d'une session à l'autre :</p>
+<p>Le menu <i>Affichage</i> propose ces réglages, gardés d'une session à l'autre :</p>
 <ul>
-  <li><b>Mode nuit (rouge)</b> : tout l'écran passe en rouge sur fond noir, comme une lampe de carte. La vision nocturne est préservée en portable de nuit, en SOTA ou en camping. Décochez pour revenir au thème bleu.</li>
-  <li><b>Mode compact (fréquence et saisie seulement)</b> : le panneau station (fréquence, vu-mètres, waterfall, horloge) et la grande liste disparaissent. Il reste la saisie, la fréquence du poste en gros et les derniers QSO. La fenêtre se réduit, pratique sur l'écran d'un petit portable ou à côté d'un autre logiciel. Décochez pour retrouver la taille d'avant.</li>
+  <li><b>Aspect</b> : <i>Graphite (façade de poste)</i>, l'aspect par défaut depuis la version 0.52 (gris anthracite, afficheurs ambre), ou <i>Bleu nuit</i>, l'aspect des versions précédentes.</li>
+  <li><b>Mode nuit (rouge)</b> : tout l'écran passe en rouge sur fond noir, comme une lampe de carte. La vision nocturne est préservée en portable de nuit, en SOTA ou en camping. Décochez pour revenir à l'aspect choisi.</li>
+  <li><b>Mode compact (fréquence et saisie seulement)</b> : le panneau station (fréquence, galvanomètres, waterfall, horloge) et la grande liste disparaissent. Il reste la saisie, la fréquence du poste en gros et les derniers QSO. La fenêtre se réduit, pratique sur l'écran d'un petit portable ou à côté d'un autre logiciel. Décochez pour retrouver la taille d'avant.</li>
   <li><b>Alertes de propagation</b> : OndeLog relit les données de hamqsl.com (N0NBH) toutes les 30 minutes. Une fenêtre « Alerte de propagation » s'ouvre en haut à droite quand le <b>sporadique E</b> est signalé en Europe sur 6 m, 4 m ou 2 m, quand une <b>aurore</b> est visible, lors d'un <b>orage magnétique</b> (indice K de 5 ou plus), ou quand un groupe de bandes HF passe à « bonne ». Le bouton <i>Détails</i> ouvre la fenêtre complète.</li>
 </ul>
 <p><i>Affichage › Propagation et alertes…</i> montre le flux solaire, les indices A et K, les taches, les rayons X, le champ magnétique et le bruit, puis l'état des bandes de jour et de nuit, et la liste des alertes de la session.</p>

@@ -20,7 +20,31 @@ pub struct RigState {
     pub smeter: Option<f32>,
     pub swr: Option<f32>,
     pub tx: bool,
+    /// Puissance de sortie en émission (W, approchée d'après le galvanomètre PO du poste)
+    pub po: Option<f32>,
+    /// Courant consommé en émission (A, approché d'après le galvanomètre ID du poste)
+    pub id: Option<f32>,
 }
+
+/// Interpolation linéaire dans une table d'étalonnage (brut, valeur)
+pub fn cal(raw: f32, t: &[(f32, f32)]) -> f32 {
+    if raw <= t[0].0 {
+        return t[0].1;
+    }
+    for w in t.windows(2) {
+        if raw <= w[1].0 {
+            let k = (raw - w[0].0) / (w[1].0 - w[0].0).max(1e-6);
+            return w[0].1 + k * (w[1].1 - w[0].1);
+        }
+    }
+    t[t.len() - 1].1
+}
+
+/// Étalonnages repris de Hamlib (IC-7300, FT-991) ; valeurs approchées pour les autres modèles
+const ICOM_PO_W: &[(f32, f32)] = &[(0.0, 0.0), (21.0, 5.0), (43.0, 10.0), (65.0, 15.0), (83.0, 20.0), (95.0, 25.0), (105.0, 30.0), (124.0, 40.0), (143.0, 50.0), (183.0, 75.0), (213.0, 100.0), (255.0, 120.0)];
+const ICOM_ID_A: &[(f32, f32)] = &[(0.0, 0.0), (97.0, 10.0), (146.0, 15.0), (241.0, 25.0)];
+const YAESU_PO_W: &[(f32, f32)] = &[(0.0, 0.0), (10.0, 0.8), (50.0, 8.0), (100.0, 26.0), (150.0, 54.0), (200.0, 92.0), (250.0, 140.0)];
+const YAESU_ID_A: &[(f32, f32)] = &[(0.0, 0.0), (255.0, 25.0)];
 
 /// Ordre de l'interface vers le poste
 #[derive(Clone, PartialEq, Debug)]
@@ -1210,6 +1234,13 @@ impl Serial {
                 } else {
                     Some(1.0)
                 };
+                if st.tx {
+                    st.po = self.civ(&[0x15, 0x11]).ok().and_then(|d| icom_level(&d)).map(|v| cal(v as f32, ICOM_PO_W));
+                    st.id = self.civ(&[0x15, 0x16]).ok().and_then(|d| icom_level(&d)).map(|v| cal(v as f32, ICOM_ID_A));
+                } else {
+                    st.po = None;
+                    st.id = None;
+                }
             }
             Proto::Kenwood | Proto::Elecraft => {
                 st.freq = digits(&self.ask("FA;")?.get(2..).unwrap_or("")).unwrap_or(0.0) / 1e6;
@@ -1269,6 +1300,13 @@ impl Serial {
                 } else {
                     Some(1.0)
                 };
+                if st.tx {
+                    st.po = self.ask("RM5;").ok().and_then(|s| digits(s.get(3..).unwrap_or(""))).map(|v| cal(v as f32, YAESU_PO_W));
+                    st.id = self.ask("RM7;").ok().and_then(|s| digits(s.get(3..).unwrap_or(""))).map(|v| cal(v as f32, YAESU_ID_A));
+                } else {
+                    st.po = None;
+                    st.id = None;
+                }
             }
             Proto::YaesuOld => {
                 let d = self.bin(0x03, 5)?;
@@ -1522,6 +1560,13 @@ impl Rigctld {
         st.tx = self.q("t", 1).map(|v| v[0] == "1").unwrap_or(false);
         st.smeter = self.q("l STRENGTH", 1).ok().and_then(|v| v[0].parse().ok());
         st.swr = self.q("l SWR", 1).ok().and_then(|v| v[0].parse().ok());
+        if st.tx {
+            st.po = self.q("l RFPOWER_METER_WATTS", 1).ok().and_then(|v| v[0].parse().ok());
+            st.id = self.q("l ID_METER", 1).ok().and_then(|v| v[0].parse().ok());
+        } else {
+            st.po = None;
+            st.id = None;
+        }
         Ok(st)
     }
 }

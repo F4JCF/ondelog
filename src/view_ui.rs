@@ -23,6 +23,17 @@ impl super::App {
     pub(crate) fn view_menu(&mut self, ui: &mut egui::Ui) {
         let mut s = self.shared.settings();
         let mut changed = false;
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Aspect :"));
+            for (v, t) in [(true, "Graphite (façade de poste)"), (false, "Bleu nuit")] {
+                if ui.radio(s.graphite == v, crate::i18n::tr(t)).clicked() && s.graphite != v {
+                    s.graphite = v;
+                    changed = true;
+                    theme::set_graphite(v);
+                    theme::apply_visuals(ui.ctx());
+                }
+            }
+        });
         if ui.checkbox(&mut s.night, crate::i18n::tr("Mode nuit (rouge, préserve la vision nocturne)")).changed() {
             changed = true;
             theme::set_night(s.night);

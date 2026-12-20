@@ -1,3 +1,15 @@
+## OndeLog 0.52.0
+
+**Nouvel aspect « façade de poste »** (d'après la maquette envoyée)
+
+- Couleurs graphite (gris anthracite, afficheurs ambre). L'ancien aspect reste disponible : Affichage › Aspect › Bleu nuit.
+- Bandeau du haut : opération en cours (ou station), poste et état du CAT, GPS (clic : fenêtre GPS), horloge UTC avec heure locale, locator et propagation.
+- Vignette Fréquence : grands chiffres, pastilles bande / mode / RX-TX et le bandeau du plan de bandes (segments en couleur, repère de la fréquence, nature du segment) ; petit waterfall dessous quand la vignette audio est affichée.
+- Trois galvanomètres à aiguille : S-mètre, ROS et puissance de sortie.
+- Afficheurs Tension (alimentation du poste) et Courant (en émission). Puissance et courant sont lus sur les galvanomètres PO et ID du poste (Icom, Yaesu récents, Hamlib) : valeurs approchées.
+- Vignette Audio / DSP (ou waterfall) à droite, comme avant.
+- Mode d'emploi mis à jour (chapitre 4).
+
 ## OndeLog 0.51.0
 
 **Sauvegarde automatique sur clé USB** (Fichier › 💾 Sauvegarde sur clé USB…)

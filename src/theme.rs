@@ -1,4 +1,4 @@
-//! Thème visuel : bleu nuit (inspiré de JCF Portable), accent bleu vif et orange ; polices Inter et JetBrains Mono.
+//! Thème visuel : graphite (par défaut) ou bleu nuit (inspiré de JCF Portable), accent bleu vif et orange ; polices Inter et JetBrains Mono.
 use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle,
 };
@@ -37,6 +37,17 @@ pub fn set_sun(on: bool) {
     SUN.store(on, Ordering::Relaxed);
 }
 
+/// Aspect « graphite » (façade de poste : gris anthracite, afficheurs ambre) ; sinon bleu nuit
+static GRAPHITE: AtomicBool = AtomicBool::new(true);
+
+pub fn graphite() -> bool {
+    GRAPHITE.load(Ordering::Relaxed)
+}
+
+pub fn set_graphite(on: bool) {
+    GRAPHITE.store(on, Ordering::Relaxed);
+}
+
 #[allow(non_snake_case)]
 #[inline]
 pub fn BG() -> Color32 {
@@ -45,6 +56,8 @@ pub fn BG() -> Color32 {
     }
     if night() {
         Color32::from_rgb(8, 2, 2)
+    } else if graphite() {
+        Color32::from_rgb(19, 21, 24)
     } else {
         Color32::from_rgb(5, 19, 42)
     }
@@ -57,6 +70,8 @@ pub fn PANEL() -> Color32 {
     }
     if night() {
         Color32::from_rgb(14, 4, 4)
+    } else if graphite() {
+        Color32::from_rgb(25, 28, 32)
     } else {
         Color32::from_rgb(7, 26, 53)
     }
@@ -69,6 +84,8 @@ pub fn CARD() -> Color32 {
     }
     if night() {
         Color32::from_rgb(24, 6, 6)
+    } else if graphite() {
+        Color32::from_rgb(33, 37, 42)
     } else {
         Color32::from_rgb(11, 40, 78)
     }
@@ -81,6 +98,8 @@ pub fn BORDER() -> Color32 {
     }
     if night() {
         Color32::from_rgb(110, 20, 16)
+    } else if graphite() {
+        Color32::from_rgb(62, 69, 78)
     } else {
         Color32::from_rgb(31, 111, 194)
     }
@@ -93,6 +112,8 @@ pub fn TEXT() -> Color32 {
     }
     if night() {
         Color32::from_rgb(230, 70, 55)
+    } else if graphite() {
+        Color32::from_rgb(229, 231, 234)
     } else {
         Color32::from_rgb(234, 244, 255)
     }
@@ -105,6 +126,8 @@ pub fn MUTED() -> Color32 {
     }
     if night() {
         Color32::from_rgb(150, 50, 40)
+    } else if graphite() {
+        Color32::from_rgb(152, 159, 168)
     } else {
         Color32::from_rgb(160, 190, 225)
     }
@@ -117,6 +140,8 @@ pub fn ACCENT() -> Color32 {
     }
     if night() {
         Color32::from_rgb(200, 45, 30)
+    } else if graphite() {
+        Color32::from_rgb(86, 152, 226)
     } else {
         Color32::from_rgb(29, 140, 240)
     }
@@ -129,6 +154,8 @@ pub fn CYAN() -> Color32 {
     }
     if night() {
         Color32::from_rgb(240, 110, 80)
+    } else if graphite() {
+        Color32::from_rgb(255, 196, 92)
     } else {
         Color32::from_rgb(80, 220, 255)
     }
@@ -141,6 +168,8 @@ pub fn GREEN() -> Color32 {
     }
     if night() {
         Color32::from_rgb(200, 120, 40)
+    } else if graphite() {
+        Color32::from_rgb(88, 196, 96)
     } else {
         Color32::from_rgb(63, 185, 80)
     }
@@ -153,6 +182,8 @@ pub fn AMBER() -> Color32 {
     }
     if night() {
         Color32::from_rgb(220, 120, 40)
+    } else if graphite() {
+        Color32::from_rgb(246, 184, 60)
     } else {
         Color32::from_rgb(240, 175, 40)
     }
@@ -165,6 +196,8 @@ pub fn ORANGE() -> Color32 {
     }
     if night() {
         Color32::from_rgb(235, 90, 40)
+    } else if graphite() {
+        Color32::from_rgb(245, 146, 30)
     } else {
         Color32::from_rgb(242, 140, 15)
     }
@@ -177,6 +210,8 @@ pub fn RED() -> Color32 {
     }
     if night() {
         Color32::from_rgb(255, 40, 30)
+    } else if graphite() {
+        Color32::from_rgb(240, 84, 72)
     } else {
         Color32::from_rgb(248, 81, 73)
     }
@@ -299,6 +334,20 @@ pub fn apply_visuals(ctx: &egui::Context) {
         v.widgets.active.weak_bg_fill = p((29, 111, 196), (110, 24, 18));
         v.widgets.active.corner_radius = r;
         v.widgets.open.corner_radius = r;
+        if graphite() && !night() {
+            let c = |r, g, b| Color32::from_rgb(r, g, b);
+            v.faint_bg_color = c(29, 33, 38);
+            v.selection.bg_fill = Color32::from_rgba_unmultiplied(230, 160, 50, 90);
+            v.selection.stroke = Stroke::new(1.0_f32, Color32::WHITE);
+            v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, c(52, 58, 66));
+            v.widgets.inactive.bg_fill = c(44, 49, 56);
+            v.widgets.inactive.weak_bg_fill = c(44, 49, 56);
+            v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, c(72, 79, 89));
+            v.widgets.hovered.bg_fill = c(58, 65, 74);
+            v.widgets.hovered.weak_bg_fill = c(58, 65, 74);
+            v.widgets.active.bg_fill = c(84, 94, 108);
+            v.widgets.active.weak_bg_fill = c(84, 94, 108);
+        }
         if night() {
             let t = Stroke::new(1.0_f32, TEXT());
             v.widgets.noninteractive.fg_stroke = t;

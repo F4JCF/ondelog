@@ -53,6 +53,8 @@ pub struct Settings {
     pub show_ops_list: bool,
     /// mode nuit (palette rouge), mode compact (fréquence + saisie), alertes de propagation
     pub night: bool,
+    /// aspect : façade graphite (true, par défaut) ou bleu nuit des premières versions
+    pub graphite: bool,
     pub compact: bool,
     /// mode terrain (portable : épuré, noir sur blanc, gros boutons, clavier seul)
     pub terrain: bool,
@@ -291,6 +293,7 @@ impl Default for Settings {
             active_op: String::new(),
             show_ops_list: false,
             night: false,
+            graphite: true,
             compact: false,
             terrain: false,
             bat_pc_low: 20,

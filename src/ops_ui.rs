@@ -341,7 +341,7 @@ impl App {
                                     egui::StrokeKind::Inside,
                                 );
                             } else if resp.hovered() {
-                                p.rect_filled(rect, 6.0, theme::tint(Color32::from_rgb(15, 52, 98)));
+                                p.rect_filled(rect, 6.0, if theme::graphite() { theme::tint(Color32::from_rgb(52, 58, 66)) } else { theme::tint(Color32::from_rgb(15, 52, 98)) });
                             }
                             p.text(
                                 rect.left_center() + egui::vec2(8.0, 0.0),
@@ -462,7 +462,7 @@ impl App {
             .frame(frame)
             .show(ctx, |ui| {
                 egui::Frame::default()
-                    .fill(theme::tint(Color32::from_rgb(12, 42, 82)))
+                    .fill(if theme::graphite() { theme::CARD() } else { theme::tint(Color32::from_rgb(12, 42, 82)) })
                     .stroke(egui::Stroke::new(1.0_f32, theme::BORDER()))
                     .corner_radius(8)
                     .inner_margin(egui::Margin::symmetric(10, 6))

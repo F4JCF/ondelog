@@ -1914,3 +1914,30 @@ Clé USB : en attente	USB key: waiting
 À chaque QSO noté, modifié ou effacé, tout le carnet est recopié sur la clé : si le PC tombe en panne sur le terrain, rien n'est perdu.	Each time a QSO is logged, changed or deleted, the whole log is copied to the key: if the PC fails in the field, nothing is lost.
 Sur la clé : ondelog-carnet.adi (tout le carnet, à rouvrir par Fichier › Importer un fichier ADIF, ou dans tout autre logiciel), ondelog-base.sqlite (copie de la base OndeLog) et le dossier « par-jour ».	On the key: ondelog-carnet.adi (the whole log, to reopen with File › Import an ADIF file, or in any other software), ondelog-base.sqlite (copy of the OndeLog database) and the "par-jour" folder.
 Retirez la clé seulement quand la barre d'état affiche « Clé USB ✓ » avec l'heure de la dernière sauvegarde.	Remove the key only when the status bar shows "USB key ✓" with the time of the last backup.
+Aspect :	Look:
+Graphite (façade de poste)	Graphite (radio front panel)
+Bleu nuit	Night blue
+Carnet de trafic	Traffic log
+{} · trafic courant	{} · general traffic
+Station distante	Remote station
+Non configuré	Not configured
+· {}	· {}
+GNSS / GPS	GNSS / GPS
+recherche…	searching…
+non utilisé	not used
+Station › GPS pour brancher un récepteur GPS	Station › GPS to connect a GPS receiver
+{} · {} satellites	{} · {} satellites
+Horloge UTC	UTC clock
+Tension	Voltage
+Courant	Current
+Ce poste ne donne pas sa tension par le CAT	This radio does not report its voltage over CAT
+Tension d'alimentation du poste (lue toutes les 20 s)	Radio supply voltage (read every 20 s)
+Courant consommé en émission (valeur approchée lue sur le galvanomètre ID du poste)	Current drawn while transmitting (approximate, read from the radio's ID meter)
+S-MÈTRE	S-METER
+ROS	SWR
+PUISSANCE	POWER
+watts	watts
+S-mètre (en réception)	S-meter (receive)
+Rapport d'ondes stationnaires (en émission)	Standing wave ratio (transmit)
+Puissance de sortie (en émission, valeur approchée lue sur le galvanomètre du poste)	Output power (transmit, approximate, read from the radio's meter)
+Waterfall (audio du poste)	Waterfall (radio audio)

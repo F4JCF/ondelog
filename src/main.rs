@@ -44,6 +44,7 @@ mod aprs;
 mod aprs_ui;
 mod osm;
 mod usbbak;
+mod facade;
 mod qsorec_ui;
 mod propag_ui;
 mod refs;
@@ -452,6 +453,7 @@ impl App {
         let ctx = cc.egui_ctx.clone();
         theme::set_night(settings.night);
         theme::set_sun(settings.terrain);
+        theme::set_graphite(settings.graphite);
         i18n::set_lang(&settings.lang);
         theme::apply(&ctx);
         let flags = {
@@ -2116,6 +2118,7 @@ impl App {
         self.refresh_view();
         let flags = (self.flags.id(), self.flags.size_vec2());
         egui::CentralPanel::default().show(ctx, |ui| {
+            theme::section(ui, "Carnet de trafic");
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Rechercher"));
                 ui.add(
@@ -2439,75 +2442,6 @@ impl App {
         }
     }
 
-    fn clock_card(&mut self, ui: &mut egui::Ui) {
-        let now = chrono::Utc::now();
-        let grid = self
-            .active_profile()
-            .map(|p| p.my_gridsquare.clone())
-            .unwrap_or_default();
-        let (solar, solar_msg) = {
-            let st = self.shared.status.lock().unwrap();
-            (st.solar.clone(), st.solar_msg.clone())
-        };
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            theme::section(ui, "Horloge");
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(crate::i18n::tr(now.format("%H:%M:%S").to_string())).font(egui::FontId::monospace(28.0)).color(theme::CYAN()));
-                ui.vertical(|ui| {
-                    ui.add_space(2.0);
-                    ui.label(RichText::new(crate::i18n::tr("UTC")).small().strong().color(theme::CYAN()));
-                    ui.label(RichText::new(crate::i18n::tr(now.format("%d/%m/%Y").to_string())).small().color(theme::MUTED()));
-                });
-            });
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(crate::i18n::tr(format!("Locale {}", chrono::Local::now().format("%H:%M")))).monospace().size(12.5));
-                if !grid.is_empty() {
-                    ui.label(RichText::new(crate::i18n::tr(grid.to_uppercase())).monospace().strong().color(theme::AMBER()));
-                }
-            });
-            let day = solar::is_day(&grid);
-            match &solar {
-                Some(s) => {
-                    let r = ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
-                        for (k, v) in [("SFI", &s.sfi), ("A", &s.a), ("K", &s.k), ("SN", &s.sn)] {
-                            ui.label(RichText::new(crate::i18n::tr(k)).small().color(theme::MUTED()));
-                            ui.label(RichText::new(crate::i18n::tr(v)).small().strong());
-                            ui.add_space(3.0);
-                        }
-                    }).response;
-                    let r2 = ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 3.0;
-                        let when = if day { "day" } else { "night" };
-                        for g in solar::BAND_GROUPS {
-                            let cond = s.bands.get(&(g.to_string(), when.to_string())).map(|x| x.as_str()).unwrap_or("");
-                            let col = match cond { "Good" => theme::GREEN(), "Fair" => theme::AMBER(), "Poor" => theme::RED(), _ => theme::MUTED() };
-                            ui.label(RichText::new(crate::i18n::tr(g.replace("m-", "-").replace('m', ""))).small());
-                            ui.label(RichText::new("●").small().color(col));
-                        }
-                        ui.label(RichText::new(crate::i18n::tr(if day { "(jour)" } else { "(nuit)" })).small().color(theme::MUTED()));
-                    }).response;
-                    let fr = |c: &str| match c { "Good" => "bonne", "Fair" => "moyenne", "Poor" => "mauvaise", _ => "?" };
-                    let details: Vec<String> = solar::BAND_GROUPS.iter().map(|g| {
-                        let get = |t: &str| fr(s.bands.get(&(g.to_string(), t.to_string())).map(|x| x.as_str()).unwrap_or(""));
-                        format!("{} : jour {}, nuit {}", g.replace("m-", "-"), get("day"), get("night"))
-                    }).collect();
-                    let tip = format!(
-                        "Flux solaire {}, indice A {}, indice K {}, taches {}, rayons X {}\nChamp géomagnétique : {}, bruit : {}\n\n{}\n\nSource hamqsl.com (N0NBH), mise à jour {}{}",
-                        s.sfi, s.a, s.k, s.sn, s.xray, s.geomag, s.noise, details.join("\n"), s.updated,
-                        if solar_msg.is_empty() { String::new() } else { format!("\n{solar_msg}") }
-                    );
-                    r.union(r2).on_hover_text(crate::i18n::tr(tip));
-                }
-                None => {
-                    ui.label(RichText::new(crate::i18n::tr(if solar_msg.is_empty() { "Propagation : chargement…".to_string() } else { "Propagation indisponible".to_string() })).small().color(theme::MUTED()))
-                        .on_hover_text(crate::i18n::tr(solar_msg));
-                }
-            }
-        });
-    }
-
     fn station_panel(&mut self, ctx: &egui::Context) {
         let rig = self.shared.status.lock().unwrap().rig.clone();
         let cfg = self.shared.settings();
@@ -2536,331 +2470,217 @@ impl App {
             (wf.msg.clone(), wf.max_hz)
         };
 
-        egui::TopBottomPanel::top("station")
-            .exact_height(174.0)
-            .frame(
-                egui::Frame::default()
-                    .fill(theme::BG())
-                    .inner_margin(egui::Margin::same(8)),
-            )
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    // --- Fréquence
-                    theme::card().show(ui, |ui| {
-                        ui.set_width(290.0);
-                        ui.set_height(136.0);
-                        ui.vertical(|ui| {
-                            theme::section(ui, "Fréquence");
-                            match &rig {
-                                Some(r) => self.freq_display(ui, r.freq),
-                                None => {
-                                    ui.label(
-                                        RichText::new("--.---.---")
-                                            .font(egui::FontId::monospace(34.0))
-                                            .color(theme::MUTED()),
-                                    );
-                                }
-                            }
-                            ui.horizontal(|ui| match &rig {
-                                Some(r) => {
-                                    let bp = pill_button(
-                                        ui,
-                                        bands::band_for(r.freq).unwrap_or("—"),
-                                        theme::ACCENT(),
-                                    )
-                                    .on_hover_text(crate::i18n::tr("Changer de bande"));
-                                    let bid = ui.make_persistent_id("bandpop");
-                                    if bp.clicked() {
-                                        ui.memory_mut(|m| m.toggle_popup(bid));
-                                    }
-                                    egui::popup_below_widget(
-                                        ui,
-                                        bid,
-                                        &bp,
-                                        egui::PopupCloseBehavior::CloseOnClick,
-                                        |ui| {
-                                            ui.set_min_width(220.0);
-                                            egui::Grid::new("bandgrid")
-                                                .num_columns(4)
-                                                .spacing([4.0, 4.0])
-                                                .show(ui, |ui| {
-                                                    for (i, (b, _)) in QSY_BANDS
-                                                        .iter()
-                                                        .filter(|(b, _)| {
-                                                            bandplan::limits()
-                                                                .iter()
-                                                                .any(|l| l.0 == *b)
-                                                        })
-                                                        .enumerate()
-                                                    {
-                                                        let cur =
-                                                            bands::band_for(r.freq) == Some(*b);
-                                                        if ui
-                                                            .add(
-                                                                egui::Button::new(crate::i18n::tr(*b))
-                                                                    .selected(cur)
-                                                                    .min_size(egui::vec2(
-                                                                        52.0, 24.0,
-                                                                    )),
-                                                            )
-                                                            .clicked()
-                                                        {
-                                                            self.qsy_band(b, r);
-                                                        }
-                                                        if i % 4 == 3 {
-                                                            ui.end_row();
-                                                        }
-                                                    }
-                                                });
-                                        },
-                                    );
-                                    let mp =
-                                        pill_button(ui, &r.mode, theme::tint(Color32::from_rgb(110, 90, 200)))
-                                            .on_hover_text(crate::i18n::tr("Changer de mode"));
-                                    let mid = ui.make_persistent_id("modepop");
-                                    if mp.clicked() {
-                                        ui.memory_mut(|m| m.toggle_popup(mid));
-                                    }
-                                    egui::popup_below_widget(
-                                        ui,
-                                        mid,
-                                        &mp,
-                                        egui::PopupCloseBehavior::CloseOnClick,
-                                        |ui| {
-                                            ui.set_min_width(150.0);
-                                            for m in [
-                                                "LSB", "USB", "CW", "AM", "FM", "C4FM", "RTTY", "PKTUSB",
-                                                "PKTLSB", "PKTFM",
-                                            ] {
-                                                let label = match m {
-                                                    "PKTUSB" => "USB-D (FT8…)",
-                                                    "C4FM" => "C4FM (Fusion)",
-                                                    "PKTLSB" => "LSB-D",
-                                                    "PKTFM" => "FM-D",
-                                                    x => x,
-                                                };
-                                                if ui.selectable_label(r.mode == m, crate::i18n::tr(label)).clicked()
-                                                {
-                                                    self.shared
-                                                        .rig_cmd(cat::RigCmd::Mode(m.into()));
-                                                }
-                                            }
-                                        },
-                                    );
-                                    if r.tx {
-                                        pill(ui, "TX", theme::RED());
-                                    } else {
-                                        pill(ui, "RX", theme::GREEN());
-                                    }
-                                }
-                                None => {
-                                    let msg = if cfg.rig_backend == "none" {
-                                        "Poste non configuré".to_string()
-                                    } else {
-                                        self.shared.status.lock().unwrap().rig_msg.clone()
-                                    };
-                                    ui.label(RichText::new(crate::i18n::tr(msg)).small().color(theme::MUTED()));
-                                }
-                            });
-                            if let Some(r) = &rig {
-                                ui.add_space(2.0);
-                                if let Some(f) = band_plan_bar(ui, r.freq, r.tx) {
-                                    self.shared.rig_cmd(cat::RigCmd::Freq(f));
-                                }
-                            }
-                        });
-                    });
-                    // --- Vu-mètres
-                    theme::card().show(ui, |ui| {
-                        ui.set_width(300.0);
-                        ui.set_height(136.0);
-                        ui.vertical(|ui| {
-                            let sm = rig
-                                .as_ref()
-                                .and_then(|r| if r.tx { None } else { r.smeter });
-                            let s_frac = sm.map(|db| {
-                                if db <= 0.0 {
-                                    ((db + 54.0) / 54.0 * 0.6).max(0.0)
-                                } else {
-                                    0.6 + (db / 60.0).min(1.0) * 0.4
-                                }
-                            });
-                            let s_txt = sm.map(|db| {
-                                if db <= 0.0 {
-                                    format!(
-                                        "S{}",
-                                        ((db + 54.0) / 6.0).round().clamp(0.0, 9.0) as i32
-                                    )
-                                } else {
-                                    format!("S9+{:.0}", db)
-                                }
-                            });
-                            meter(
-                                ui,
-                                "S-mètre",
-                                s_frac,
-                                s_txt.unwrap_or_else(|| "—".into()),
-                                &[
-                                    (0.0, "S0"),
-                                    (0.2, "3"),
-                                    (0.333, "5"),
-                                    (0.467, "7"),
-                                    (0.6, "9"),
-                                    (0.733, "+20"),
-                                    (0.867, "+40"),
-                                    (1.0, "+60"),
-                                ],
-                                |f| if f <= 0.6 { theme::GREEN() } else { theme::RED() },
-                            );
-                            ui.add_space(6.0);
-                            let swr = rig.as_ref().and_then(|r| r.swr);
-                            let w_frac = swr.map(swr_frac);
-                            let w_txt = match swr {
-                                Some(v) if rig.as_ref().map(|r| r.tx).unwrap_or(false) => {
-                                    format!("{v:.1}")
-                                }
-                                Some(_) => "RX".into(),
-                                None => "—".into(),
-                            };
-                            meter(
-                                ui,
-                                "ROS (SWR)",
-                                w_frac.filter(|_| rig.as_ref().map(|r| r.tx).unwrap_or(false)),
-                                w_txt,
-                                &[
-                                    (0.0, "1"),
-                                    (swr_frac(1.5), "1.5"),
-                                    (swr_frac(2.0), "2"),
-                                    (swr_frac(3.0), "3"),
-                                    (1.0, "∞"),
-                                ],
-                                |f| {
-                                    if f < swr_frac(1.5) {
-                                        theme::GREEN()
-                                    } else if f < swr_frac(2.0) {
-                                        theme::AMBER()
-                                    } else {
-                                        theme::RED()
-                                    }
-                                },
-                            );
-                        });
-                    });
-                    // --- Waterfall
-                    let wf_w = (ui.available_width() - CLOCK_W - 40.0).max(160.0);
-                    theme::card()
-                        .inner_margin(egui::Margin::same(6))
-                        .show(ui, |ui| {
-                            let size = egui::vec2(wf_w, 144.0);
-                            if cfg.station_audio {
-                                if self.audio_vignette(ui, size) {
-                                    let mut s = self.shared.settings();
-                                    s.station_audio = false;
-                                    s.save();
-                                    *self.shared.settings.write().unwrap() = s;
-                                }
-                            } else if cfg.wf_enabled {
-                                if let Some(t) = &self.wf_tex {
-                                    let r = ui.add(
-                                        egui::Image::new(egui::load::SizedTexture::new(
-                                            t.id(),
-                                            size,
-                                        ))
-                                        .corner_radius(6.0),
-                                    );
-                                    let p = ui.painter_at(r.rect);
-                                    // graduations espacées d'au moins 70 px
-                                    let step = [250.0, 500.0, 1000.0, 2000.0, 5000.0]
-                                        .into_iter()
-                                        .find(|st| r.rect.width() * st / wf_max >= 70.0)
-                                        .unwrap_or(5000.0);
-                                    let mut hz = step;
-                                    while hz < wf_max {
-                                        let x = r.rect.left() + r.rect.width() * hz / wf_max;
-                                        p.line_segment(
-                                            [
-                                                egui::pos2(x, r.rect.top()),
-                                                egui::pos2(x, r.rect.top() + 6.0),
-                                            ],
-                                            egui::Stroke::new(1.0_f32, theme::tint(Color32::WHITE)),
-                                        );
-                                        let label = match &rig {
-                                            Some(rg)
-                                                if rg.mode.contains("USB") || rg.mode == "USB" =>
-                                            {
-                                                format!(
-                                                    "{:.1}",
-                                                    rg.freq * 1000.0 + hz as f64 / 1000.0
-                                                )
-                                            }
-                                            _ => format!("{hz:.0}"),
-                                        };
-                                        p.text(
-                                            egui::pos2(x, r.rect.top() + 8.0),
-                                            egui::Align2::CENTER_TOP,
-                                            label,
-                                            egui::FontId::monospace(10.0),
-                                            Color32::from_white_alpha(200),
-                                        );
-                                        hz += step;
-                                    }
-                                    p.text(
-                                        r.rect.left_bottom() + egui::vec2(6.0, -4.0),
-                                        egui::Align2::LEFT_BOTTOM,
-                                        &wf_msg,
-                                        egui::FontId::proportional(10.5),
-                                        Color32::from_white_alpha(150),
-                                    );
-                                } else {
-                                    ui.allocate_ui(size, |ui| {
-                                        ui.centered_and_justified(|ui| {
-                                            ui.label(
-                                                RichText::new(crate::i18n::tr(if wf_msg.is_empty() {
-                                                    "Démarrage de l'audio…".to_string()
-                                                } else {
-                                                    wf_msg.clone()
-                                                }))
-                                                .color(theme::MUTED()),
-                                            )
-                                        });
-                                    });
-                                }
-                            } else {
-                                ui.allocate_ui(size, |ui| {
-                                    ui.centered_and_justified(|ui| {
-                                        ui.label(
-                                            RichText::new(
-                                                crate::i18n::tr("Waterfall désactivé : Paramètres › Waterfall"),
-                                            )
-                                            .color(theme::MUTED()),
-                                        );
-                                    });
-                                });
-                            }
-                            if !cfg.station_audio {
-                                let r = ui.min_rect();
-                                let b = egui::Rect::from_min_size(r.right_top() + egui::vec2(-30.0, 2.0), egui::vec2(26.0, 20.0));
-                                if ui
-                                    .put(b, egui::Button::new("🔊").small())
-                                    .on_hover_text(crate::i18n::tr("Afficher les réglages audio du poste à la place du waterfall"))
-                                    .clicked()
+        self.facade(ctx, &rig, &cfg, &wf_msg, wf_max);
+    }
+
+    /// Pastilles bande / mode / RX-TX sous la fréquence (menus de changement)
+    pub(crate) fn freq_pills(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &settings::Settings) {
+        ui.horizontal(|ui| match rig {
+            Some(r) => {
+                let bp = pill_button(
+                    ui,
+                    bands::band_for(r.freq).unwrap_or("—"),
+                    theme::ACCENT(),
+                )
+                .on_hover_text(crate::i18n::tr("Changer de bande"));
+                let bid = ui.make_persistent_id("bandpop");
+                if bp.clicked() {
+                    ui.memory_mut(|m| m.toggle_popup(bid));
+                }
+                egui::popup_below_widget(
+                    ui,
+                    bid,
+                    &bp,
+                    egui::PopupCloseBehavior::CloseOnClick,
+                    |ui| {
+                        ui.set_min_width(220.0);
+                        egui::Grid::new("bandgrid")
+                            .num_columns(4)
+                            .spacing([4.0, 4.0])
+                            .show(ui, |ui| {
+                                for (i, (b, _)) in QSY_BANDS
+                                    .iter()
+                                    .filter(|(b, _)| {
+                                        bandplan::limits()
+                                            .iter()
+                                            .any(|l| l.0 == *b)
+                                    })
+                                    .enumerate()
                                 {
-                                    let mut s = self.shared.settings();
-                                    s.station_audio = true;
-                                    s.save();
-                                    *self.shared.settings.write().unwrap() = s;
+                                    let cur =
+                                        bands::band_for(r.freq) == Some(*b);
+                                    if ui
+                                        .add(
+                                            egui::Button::new(crate::i18n::tr(*b))
+                                                .selected(cur)
+                                                .min_size(egui::vec2(
+                                                    52.0, 24.0,
+                                                )),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.qsy_band(b, r);
+                                    }
+                                    if i % 4 == 3 {
+                                        ui.end_row();
+                                    }
                                 }
+                            });
+                    },
+                );
+                let mp =
+                    pill_button(ui, &r.mode, theme::tint(Color32::from_rgb(110, 90, 200)))
+                        .on_hover_text(crate::i18n::tr("Changer de mode"));
+                let mid = ui.make_persistent_id("modepop");
+                if mp.clicked() {
+                    ui.memory_mut(|m| m.toggle_popup(mid));
+                }
+                egui::popup_below_widget(
+                    ui,
+                    mid,
+                    &mp,
+                    egui::PopupCloseBehavior::CloseOnClick,
+                    |ui| {
+                        ui.set_min_width(150.0);
+                        for m in [
+                            "LSB", "USB", "CW", "AM", "FM", "C4FM", "RTTY", "PKTUSB",
+                            "PKTLSB", "PKTFM",
+                        ] {
+                            let label = match m {
+                                "PKTUSB" => "USB-D (FT8…)",
+                                "C4FM" => "C4FM (Fusion)",
+                                "PKTLSB" => "LSB-D",
+                                "PKTFM" => "FM-D",
+                                x => x,
+                            };
+                            if ui.selectable_label(r.mode == m, crate::i18n::tr(label)).clicked()
+                            {
+                                self.shared
+                                    .rig_cmd(cat::RigCmd::Mode(m.into()));
                             }
-                        });
-                    // --- Horloge et propagation
-                    theme::card().show(ui, |ui| {
-                        ui.set_width(CLOCK_W);
-                        ui.set_height(136.0);
-                        self.clock_card(ui);
+                        }
+                    },
+                );
+                if r.tx {
+                    pill(ui, "TX", theme::RED());
+                } else {
+                    pill(ui, "RX", theme::GREEN());
+                }
+            }
+            None => {
+                let msg = if cfg.rig_backend == "none" {
+                    "Poste non configuré".to_string()
+                } else {
+                    self.shared.status.lock().unwrap().rig_msg.clone()
+                };
+                ui.label(RichText::new(crate::i18n::tr(msg)).small().color(theme::MUTED()));
+            }
+        });
+    }
+
+    /// Waterfall (ou réglages audio du poste) dans la façade
+    pub(crate) fn wf_block(&mut self, ui: &mut egui::Ui, size: egui::Vec2, rig: &Option<cat::RigState>, cfg: &settings::Settings, wf_msg: &String, wf_max: f32) {
+        if cfg.station_audio {
+            if self.audio_vignette(ui, size) {
+                let mut s = self.shared.settings();
+                s.station_audio = false;
+                s.save();
+                *self.shared.settings.write().unwrap() = s;
+            }
+        } else if cfg.wf_enabled {
+            if let Some(t) = &self.wf_tex {
+                let r = ui.add(
+                    egui::Image::new(egui::load::SizedTexture::new(
+                        t.id(),
+                        size,
+                    ))
+                    .corner_radius(6.0),
+                );
+                let p = ui.painter_at(r.rect);
+                // graduations espacées d'au moins 70 px
+                let step = [250.0, 500.0, 1000.0, 2000.0, 5000.0]
+                    .into_iter()
+                    .find(|st| r.rect.width() * st / wf_max >= 70.0)
+                    .unwrap_or(5000.0);
+                let mut hz = step;
+                while hz < wf_max {
+                    let x = r.rect.left() + r.rect.width() * hz / wf_max;
+                    p.line_segment(
+                        [
+                            egui::pos2(x, r.rect.top()),
+                            egui::pos2(x, r.rect.top() + 6.0),
+                        ],
+                        egui::Stroke::new(1.0_f32, theme::tint(Color32::WHITE)),
+                    );
+                    let label = match rig {
+                        Some(rg)
+                            if rg.mode.contains("USB") || rg.mode == "USB" =>
+                        {
+                            format!(
+                                "{:.1}",
+                                rg.freq * 1000.0 + hz as f64 / 1000.0
+                            )
+                        }
+                        _ => format!("{hz:.0}"),
+                    };
+                    p.text(
+                        egui::pos2(x, r.rect.top() + 8.0),
+                        egui::Align2::CENTER_TOP,
+                        label,
+                        egui::FontId::monospace(10.0),
+                        Color32::from_white_alpha(200),
+                    );
+                    hz += step;
+                }
+                p.text(
+                    r.rect.left_bottom() + egui::vec2(6.0, -4.0),
+                    egui::Align2::LEFT_BOTTOM,
+                    &wf_msg,
+                    egui::FontId::proportional(10.5),
+                    Color32::from_white_alpha(150),
+                );
+            } else {
+                ui.allocate_ui(size, |ui| {
+                    ui.centered_and_justified(|ui| {
+                        ui.label(
+                            RichText::new(crate::i18n::tr(if wf_msg.is_empty() {
+                                "Démarrage de l'audio…".to_string()
+                            } else {
+                                wf_msg.clone()
+                            }))
+                            .color(theme::MUTED()),
+                        )
                     });
                 });
+            }
+        } else {
+            ui.allocate_ui(size, |ui| {
+                ui.centered_and_justified(|ui| {
+                    ui.label(
+                        RichText::new(
+                            crate::i18n::tr("Waterfall désactivé : Paramètres › Waterfall"),
+                        )
+                        .color(theme::MUTED()),
+                    );
+                });
             });
+        }
+        if !cfg.station_audio {
+            let r = ui.min_rect();
+            let b = egui::Rect::from_min_size(r.right_top() + egui::vec2(-30.0, 2.0), egui::vec2(26.0, 20.0));
+            if ui
+                .put(b, egui::Button::new("🔊").small())
+                .on_hover_text(crate::i18n::tr("Afficher les réglages audio du poste à la place du waterfall"))
+                .clicked()
+            {
+                let mut s = self.shared.settings();
+                s.station_audio = true;
+                s.save();
+                *self.shared.settings.write().unwrap() = s;
+            }
+        }
     }
+
 
     // ----------------------------------------------------------------------------- fenêtres
 
@@ -3646,7 +3466,6 @@ fn pill(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
         .response
 }
 
-const CLOCK_W: f32 = 262.0;
 
 /// Barre du plan de bandes IARU R1 : segments colorés, repère sur la fréquence, nature du segment
 fn band_plan_bar(ui: &mut egui::Ui, freq_mhz: f64, tx: bool) -> Option<f64> {
@@ -3785,74 +3604,6 @@ fn parse_freq_input(s: &str) -> Option<f64> {
     (mhz > 0.0 && mhz < 11_000.0).then_some(mhz)
 }
 
-/// Vu-mètre à segments avec animation douce et graduations
-fn meter(
-    ui: &mut egui::Ui,
-    title: &str,
-    frac: Option<f32>,
-    value: String,
-    ticks: &[(f32, &str)],
-    color_at: impl Fn(f32) -> Color32,
-) {
-    let w = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 44.0), egui::Sense::hover());
-    let p = ui.painter_at(rect);
-    let target = frac.unwrap_or(0.0);
-    let f = ui
-        .ctx()
-        .animate_value_with_time(ui.id().with(title), target, 0.12);
-    p.text(
-        rect.left_top(),
-        egui::Align2::LEFT_TOP,
-        crate::i18n::tr(title).to_uppercase(),
-        egui::FontId::proportional(10.5),
-        theme::MUTED(),
-    );
-    p.text(
-        rect.right_top(),
-        egui::Align2::RIGHT_TOP,
-        value,
-        egui::FontId::monospace(13.0),
-        theme::TEXT(),
-    );
-    let bar = egui::Rect::from_min_max(
-        egui::pos2(rect.left(), rect.top() + 16.0),
-        egui::pos2(rect.right(), rect.top() + 28.0),
-    );
-    let n = 40;
-    let seg_w = bar.width() / n as f32;
-    for i in 0..n {
-        let sf = (i as f32 + 0.5) / n as f32;
-        let r = egui::Rect::from_min_size(
-            egui::pos2(bar.left() + i as f32 * seg_w, bar.top()),
-            egui::vec2(seg_w - 2.0, bar.height()),
-        );
-        let c = if frac.is_some() && sf <= f {
-            color_at(sf)
-        } else {
-            theme::tint(Color32::from_rgb(34, 42, 54))
-        };
-        p.rect_filled(r, egui::CornerRadius::same(2), c);
-    }
-    for (t, label) in ticks {
-        let x = bar.left() + bar.width() * t;
-        let align = if *t <= 0.0 {
-            egui::Align2::LEFT_TOP
-        } else if *t >= 1.0 {
-            egui::Align2::RIGHT_TOP
-        } else {
-            egui::Align2::CENTER_TOP
-        };
-        p.text(
-            egui::pos2(x, bar.bottom() + 3.0),
-            align,
-            *label,
-            egui::FontId::proportional(10.0),
-            theme::MUTED(),
-        );
-    }
-}
-
 fn draw_flag(ui: &mut egui::Ui, flags: (egui::TextureId, egui::Vec2), slot: i32, h: f32) {
     if let Some(uv) = dxcc::flag_uv(slot, flags.1.x, flags.1.y) {
         ui.add(
@@ -3905,7 +3656,10 @@ impl eframe::App for App {
         }
         self.menu(ctx);
         self.status_bar(ctx);
-        self.op_header(ctx);
+        if !(cfg.show_station_panel && !cfg.compact) {
+            // sinon l'opération en cours est dans le bandeau de la façade
+            self.op_header(ctx);
+        }
         if cfg.show_station_panel && !cfg.compact {
             self.station_panel(ctx);
         }

@@ -322,7 +322,7 @@ pub fn json_to_cmd(m: &Value) -> Option<RigCmd> {
 }
 
 pub fn state_json(st: &RigState) -> Value {
-    json!({"op": "state", "freq": (st.freq * 1e6).round() as u64, "mode": st.mode, "ptt": st.tx, "s9db": st.smeter, "swr_val": st.swr})
+    json!({"op": "state", "freq": (st.freq * 1e6).round() as u64, "mode": st.mode, "ptt": st.tx, "s9db": st.smeter, "swr_val": st.swr, "po_w": st.po, "id_a": st.id})
 }
 
 pub fn json_state(m: &Value) -> RigState {
@@ -332,6 +332,8 @@ pub fn json_state(m: &Value) -> RigState {
         tx: m.get("ptt").and_then(|x| x.as_bool()).unwrap_or(false),
         smeter: m.get("s9db").and_then(|x| x.as_f64()).map(|x| x as f32),
         swr: m.get("swr_val").and_then(|x| x.as_f64()).map(|x| x as f32),
+        po: m.get("po_w").and_then(|x| x.as_f64()).map(|x| x as f32),
+        id: m.get("id_a").and_then(|x| x.as_f64()).map(|x| x as f32),
     }
 }
 
@@ -792,7 +794,7 @@ mod tests {
             assert_eq!(back, c, "{j}");
         }
         assert!(cmd_to_json(&RigCmd::MemRead { group: 0 }).is_none());
-        let st = RigState { freq: 7.074, mode: "USB".into(), smeter: Some(-12.0), swr: None, tx: true };
+        let st = RigState { freq: 7.074, mode: "USB".into(), smeter: Some(-12.0), swr: None, tx: true, ..Default::default() };
         assert_eq!(json_state(&state_json(&st)), st);
         // l'empreinte dépend du mot de passe et du défi
         assert_ne!(auth_hex("secret1", b"abc"), auth_hex("secret2", b"abc"));
