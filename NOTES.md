@@ -1,3 +1,13 @@
+## OndeLog 0.61.0
+
+**QSL reçues visibles dans « Modifier le QSO »**
+
+- Ligne « QSL reçues » : LoTW, eQSL et papier en vert, avec la date de réception.
+- Image de la carte eQSL reçue, téléchargée toute seule chez eQSL à l'ouverture du QSO.
+- Scan ou photo de la carte papier à joindre (le QSO est marqué QSL papier reçue).
+- Clic sur une carte : affichage en grand.
+- Mode d'emploi mis à jour (chapitre 22).
+
 ## OndeLog 0.60.0
 
 - Bandeau du haut : la vignette GNSS / GPS est retirée ; les autres vignettes se partagent la place (le GPS reste dans Station › GPS et références proches).

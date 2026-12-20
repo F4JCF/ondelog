@@ -47,6 +47,7 @@ mod usbbak;
 mod facade;
 mod netstate;
 mod outbox_ui;
+mod qslview;
 mod progexport;
 mod qsorec_ui;
 mod propag_ui;
@@ -438,6 +439,7 @@ struct App {
     aprs_ui: aprs_ui::AprsUi,
     usb: usbbak::UsbBak,
     outbox: outbox_ui::Outbox,
+    qslv: qslview::QslView,
     cat_drop_told: bool,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -610,6 +612,7 @@ impl App {
             aprs_ui: Default::default(),
             usb: Default::default(),
             outbox: Default::default(),
+            qslv: Default::default(),
             cat_drop_told: false,
             fill: Default::default(),
             vstate: Default::default(),
@@ -2045,6 +2048,9 @@ impl App {
                     }
                 });
 
+                if f.editing {
+                    qslview::badges(ui, &f.q);
+                }
                 egui::CollapsingHeader::new(crate::i18n::tr("QSL")).default_open(false).show(ui, |ui| {
                     egui::Grid::new("qsl").num_columns(5).spacing([6.0, 4.0]).show(ui, |ui| {
                         ui.label("");
@@ -2107,6 +2113,7 @@ impl App {
                     ui.label(RichText::new(crate::i18n::tr(station)).weak());
                 }
                 if self.form.editing {
+                    self.qsl_images(ui);
                     self.qrec_form_buttons(ui);
                 }
                 if save {
@@ -2929,6 +2936,7 @@ impl App {
         self.usb_window(ctx);
         self.outbox_tick();
         self.outbox_window(ctx);
+        self.qsl_big_window(ctx);
         self.fill_poll();
 
         if let Some((idx, mut p)) = self.profiles_win.take() {

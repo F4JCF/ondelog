@@ -2010,3 +2010,17 @@ Code d'envoi (Upload code)	Upload code
 Afficher « On Air » sur HRDLog.net (fréquence et mode du poste)	Show "On Air" on HRDLog.net (radio frequency and mode)
 Sur hrdlog.net : le « Upload code » est envoyé par e-mail à l'inscription et visible dans le profil. Ce n'est pas le mot de passe du site.	On hrdlog.net, signed in: the "Upload code" is e-mailed at registration and shown in your profile. It is not the website password.
 Club Log et HRDLog.net ne donnent ni nom, ni QTH, ni locator d'un indicatif : ils se règlent dans l'onglet « QSL en ligne », pour l'envoi des QSO (et le statut « On Air » de HRDLog.net).	Club Log and HRDLog.net do not provide a callsign's name, QTH or locator: set them up in the "Online QSL" tab, to upload QSOs (and HRDLog.net "On Air" status).
+QSL reçues :	QSLs received:
+aucune pour l'instant	none yet
+Cliquer pour voir la carte en grand	Click to view the card full size
+Carte {}	{} card
+Retirer cette image (le QSO reste marqué reçu)	Remove this image (the QSO stays marked received)
+Téléchargement de la carte eQSL…	Downloading the eQSL card…
+Carte eQSL : {}	eQSL card: {}
+Réessayer	Retry
+Carte eQSL : identifiant et mot de passe eQSL à renseigner (Paramètres › QSL en ligne)	eQSL card: enter your eQSL username and password (Settings › Online QSL)
+Remplacer le scan de la carte papier…	Replace the paper card scan…
+📎 Joindre le scan de la carte papier…	📎 Attach the paper card scan…
+Image (JPEG, PNG) de la carte reçue : elle est copiée dans le dossier des données et le QSO est marqué QSL papier reçue	Image (JPEG, PNG) of the received card: it is copied to the data folder and the QSO is marked paper QSL received
+Carte QSL reçue	Received QSL card
+Ouvrir avec le visualiseur d'images	Open with the image viewer
