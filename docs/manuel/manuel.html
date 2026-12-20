@@ -246,6 +246,19 @@
 </ul>
 <p><kbd>Entrée</kbd> enregistre le QSO, <kbd>Échap</kbd> vide la saisie. La fréquence, la bande, le mode et la puissance sont gardés pour le QSO suivant.</p>
 
+<h3 id="saisie-rapide">Saisie rapide sur une ligne</h3>
+<figure class="small"><img src="img/saisie_rapide.jpg" alt=""><figcaption>Tout le QSO tapé dans la case Indicatif</figcaption></figure>
+<p>Pour aller vite (pile-up, activation, concours), tapez tout le QSO dans la case <b>Indicatif</b>, mots séparés par des espaces, puis <kbd>Entrée</kbd>. Par exemple <code>F4ABC 57 55 #012 Jean</code>. Le premier mot est l'indicatif ; les autres sont reconnus à leur forme, dans n'importe quel ordre :</p>
+<ul>
+  <li><b>Reports</b> : le premier est le report envoyé, le second le report reçu (<code>57 55</code>, <code>599 5nn</code>, <code>-12 +03</code> en FT8).</li>
+  <li><b>#numéro</b> : numéro reçu en concours (<code>#012</code>).</li>
+  <li><b>Locator</b> (<code>JN33mo</code>), <b>fréquence</b> en MHz (<code>14.074</code>) ou en kHz (<code>7032k</code>), <b>bande</b> (<code>40m</code>), <b>mode</b> (<code>CW</code>, <code>SSB</code>, <code>FT8</code>…), <b>puissance</b> (<code>5w</code>).</li>
+  <li><b>Heure UTC</b> pour un QSO noté après coup : <code>1432z</code> ou <code>14h32</code>. Une heure plus tard que maintenant est comptée la veille.</li>
+  <li><b>Référence</b> de la station contactée : POTA (<code>FR-0012</code>), WWFF (<code>FFF-0123</code>), SOTA (<code>F/AM-001</code>) ou IOTA (<code>EU-005</code>).</li>
+  <li>Les <b>mots restants</b> : le premier est le prénom, la suite va dans le commentaire (<code>F4ABC 59 59 Jean antenne verticale</code>).</li>
+</ul>
+<p>Pendant la frappe, la ligne <b>Entrée notera : …</b> sous la case montre ce qui a été compris. La recherche d'indicatif, le pays et l'alerte de doublon portent sur le premier mot. Ce qui n'est pas tapé garde la valeur du formulaire (fréquence et mode du poste, reports par défaut). La saisie rapide marche aussi en mode terrain.</p>
+
 <h3 id="enregistrement">Enregistrement audio de chaque QSO</h3>
 <figure class="small"><img src="img/enregistrement.jpg" alt=""><figcaption>Trafic › Enregistrement audio des QSO</figcaption></figure>
 <p><i>Trafic › Enregistrement audio des QSO</i>, case <b>Enregistrer chaque QSO</b> : OndeLog enregistre l'audio reçu du poste, c'est-à-dire la même entrée que le waterfall (le waterfall doit donc recevoir l'audio du poste).</p>

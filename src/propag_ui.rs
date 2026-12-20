@@ -204,7 +204,7 @@ impl super::App {
     /// Ouvre la fenêtre, préremplie avec l'indicatif en cours de saisie s'il y en a un
     pub(crate) fn propag_open(&mut self) {
         self.propag.open = true;
-        let c = self.form.q.call.trim().to_string();
+        let c = crate::quick::first_word(&self.form.q.call);
         if !c.is_empty() {
             self.propag.query = c;
         } else if let (true, Ok(q)) = (self.propag.query.is_empty(), std::env::var("ONDELOG_PROPAG")) {

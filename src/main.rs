@@ -81,6 +81,9 @@ mod updater;
 mod vara;
 mod vara_ui;
 mod view_ui;
+mod quick;
+/// Aide de la saisie rapide sur une ligne (bulle de la case Indicatif)
+const QUICK_HELP: &str = "Saisie rapide : tout le QSO sur une ligne, puis Entrée. Exemple : F4ABC 57 55 #012 Jean. Reconnus dans n'importe quel ordre : reports (envoyé puis reçu), #numéro reçu en concours, locator, fréquence (14.074 ou 7074k), bande (40m), mode (CW, SSB, FT8…), puissance (5w), heure UTC (1432z), référence POTA, WWFF, SOTA ou IOTA. Le premier mot restant est le prénom, la suite va dans le commentaire.";
 mod voice_ui;
 mod wsjtx;
 
@@ -878,6 +881,9 @@ impl App {
     }
 
     fn save_form(&mut self) {
+        if quick::is_line(&self.form.q.call) {
+            self.quick_apply();
+        }
         let f = &mut self.form;
         let call = f.q.call.trim().to_uppercase();
         if call.is_empty() {
@@ -1669,7 +1675,7 @@ impl App {
         }
 
         // Recherche automatique de l'indicatif (QRZ.com / HamQTH / QRZCQ) après une courte pause de frappe
-        let cur_call = self.form.q.call.trim().to_uppercase();
+        let cur_call = quick::first_word(&self.form.q.call);
         if cur_call != self.last_call {
             self.last_call = cur_call.clone();
             self.call_changed_at = Instant::now();
@@ -1795,7 +1801,7 @@ impl App {
                 self.form.stx = self.auto_stx(o);
             }
             let except = if self.form.editing { self.form.q.uuid.clone() } else { String::new() };
-            dupe_of = contest::dupe(&self.qsos, &o.uuid, &self.form.q.call, &self.form.q.band, &self.form.q.mode, &except)
+            dupe_of = contest::dupe(&self.qsos, &o.uuid, &quick::first_word(&self.form.q.call), &self.form.q.band, &self.form.q.mode, &except)
                 .map(|q| format!("{} UTC, {} {}", q.start.get(11..16).unwrap_or(""), q.band, q.mode));
         }
         let (mut c_op, mut c_tx) = {
@@ -1846,16 +1852,20 @@ impl App {
                     f.focus_call = false;
                 }
                 if call.changed() {
-                    f.q.call = f.q.call.to_uppercase();
+                    f.q.call = quick::upper_call(&f.q.call);
                 }
                 if call.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                     save = true;
+                }
+                call.on_hover_text(crate::i18n::tr(QUICK_HELP));
+                if quick::is_line(&f.q.call) {
+                    ui.label(RichText::new(crate::i18n::tr(format!("Entrée notera : {}", quick::summary(&quick::parse(&f.q.call))))).small().color(theme::CYAN()));
                 }
                 if let Some(d) = &dupe_of {
                     ui.label(RichText::new(crate::i18n::tr(format!("DOUBLON : déjà contacté dans ce concours ({d})"))).strong().color(theme::RED()));
                 }
                 // Pays + drapeau + résultat de la recherche
-                if let Some(e) = dxcc::lookup(&f.q.call) {
+                if let Some(e) = dxcc::lookup(&quick::first_word(&f.q.call)) {
                     ui.horizontal(|ui| {
                         draw_flag(ui, flags, e.flag, 20.0);
                         ui.label(RichText::new(crate::i18n::tr(&e.name)).strong());
@@ -2115,7 +2125,7 @@ impl App {
                 }
 
                 // QSO précédents avec cet indicatif
-                let call = self.form.q.call.trim().to_uppercase();
+                let call = quick::first_word(&self.form.q.call);
                 if call.len() >= 3 {
                     if self.dupe_cache.0 != call {
                         let list = self.qsos.iter().enumerate().filter(|(_, q)| q.call == call).map(|(i, _)| i).take(200).collect();

@@ -59,7 +59,7 @@ impl App {
         };
         cw::MacroCtx {
             mycall,
-            call: self.form.q.call.trim().to_uppercase(),
+            call: crate::quick::first_word(&self.form.q.call),
             nr: format!("{n:03}"),
             rst: if self.form.q.rst_sent.is_empty() {
                 "599".into()

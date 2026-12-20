@@ -190,7 +190,7 @@ impl App {
                 ui.add(egui::TextEdit::singleline(&mut self.form.q.call).desired_width(100.0));
                 let idle = g.tnc && g.link.is_none();
                 if ui.add_enabled(idle && self.form.q.call.trim().len() >= 3, egui::Button::new(crate::i18n::tr("Appeler"))).clicked() {
-                    call_to = Some(self.form.q.call.trim().to_uppercase());
+                    call_to = Some(crate::quick::first_word(&self.form.q.call));
                 }
                 if ui.add_enabled(idle, egui::Button::new(crate::i18n::tr("CQ"))).on_hover_text(crate::i18n::tr("Envoie une trame d'appel général (CQ)")).clicked() {
                     command = Some(if s.vara_variant == "hf" { format!("CQFRAME {} {}", mycall, s.vara_bw) } else { format!("CQFRAME {mycall}") });
@@ -282,7 +282,7 @@ impl App {
         }
         let failed = send.map(|t| !e.send_text(&t)).unwrap_or(false);
         let log_info = if log_now {
-            let call = self.form.q.call.trim().to_uppercase();
+            let call = crate::quick::first_word(&self.form.q.call);
             let g = e.st.lock().unwrap();
             let start = match &g.link {
                 Some((c, _, st)) if *c == call => st.clone(),

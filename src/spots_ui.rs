@@ -169,7 +169,7 @@ impl App {
                 if src == "DX" && self.spots.cluster_running() {
                     ui.horizontal(|ui| {
                         if self.spot_send.0.is_empty() && !self.form.q.call.is_empty() {
-                            self.spot_send.0 = self.form.q.call.clone();
+                            self.spot_send.0 = crate::quick::first_word(&self.form.q.call);
                         }
                         let khz = rig
                             .as_ref()

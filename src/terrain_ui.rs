@@ -222,16 +222,21 @@ impl super::App {
                     f.focus_call = false;
                 }
                 if call.changed() {
-                    f.q.call = f.q.call.to_uppercase();
+                    f.q.call = crate::quick::upper_call(&f.q.call);
                 }
                 if call.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                     save = true;
+                }
+                call.on_hover_text(crate::i18n::tr(crate::QUICK_HELP));
+                if crate::quick::is_line(&f.q.call) {
+                    let q = crate::quick::parse(&f.q.call);
+                    ui.label(RichText::new(crate::i18n::tr(format!("Entrée notera : {}", crate::quick::summary(&q)))).size(18.0).color(theme::CYAN()));
                 }
                 if let Some(d) = dupe_of {
                     ui.label(RichText::new(crate::i18n::tr(format!("DOUBLON : déjà contacté dans ce concours ({d})"))).size(24.0).strong().color(theme::RED()));
                 }
                 // doublon simple sur l'activation : même indicatif, même bande, même mode
-                let cc = f.q.call.trim().to_uppercase();
+                let cc = crate::quick::first_word(&f.q.call);
                 if dupe_of.is_none() && cc.len() >= 3 {
                     if let Some(q) = last_same(&self.qsos, op.as_ref().map(|o| o.uuid.as_str()), &cc, &f.q.band, &f.q.mode) {
                         ui.label(
@@ -243,7 +248,7 @@ impl super::App {
                     }
                 }
                 ui.horizontal_wrapped(|ui| {
-                    if let Some(e) = dxcc::lookup(&f.q.call) {
+                    if let Some(e) = dxcc::lookup(&crate::quick::first_word(&f.q.call)) {
                         super::draw_flag(ui, flags, e.flag, 26.0);
                         ui.label(RichText::new(crate::i18n::tr(&e.name)).size(24.0).strong());
                     }

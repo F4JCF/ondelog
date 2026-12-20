@@ -1,3 +1,12 @@
+## OndeLog 0.58.0
+
+**Saisie rapide d'un QSO sur une seule ligne**
+
+- Tapez tout le QSO dans la case Indicatif puis Entrée, par exemple « F4ABC 57 55 #012 Jean ».
+- Reconnus dans n'importe quel ordre : reports (envoyé puis reçu), #numéro reçu en concours, locator, fréquence (14.074 ou 7032k), bande, mode, puissance (5w), heure UTC (1432z), référence POTA / WWFF / SOTA / IOTA ; le premier mot restant est le prénom, la suite va dans le commentaire.
+- La ligne « Entrée notera : … » montre ce qui a été compris avant d'enregistrer. Marche aussi en mode terrain.
+- Mode d'emploi mis à jour (chapitre 6).
+
 ## OndeLog 0.57.0
 
 **Spots dans l'ordre d'arrivée et bandeau du haut régulier**
