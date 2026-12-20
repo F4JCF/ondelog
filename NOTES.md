@@ -1,3 +1,8 @@
+## OndeLog 0.50.1
+
+- **Carte grand écran** : un double-clic sur un spot de la carte ou sur une ligne des Alertes DX cale le poste sur la fréquence et le mode de la station, et met son indicatif dans la saisie. Le survol d'un spot donne indicatif, fréquence et mode.
+- Mode d'emploi mis à jour (chapitre 20).
+
 ## OndeLog 0.50.0
 
 **Réception WSPR** (Trafic › WSPR, onglet Réception)

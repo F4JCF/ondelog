@@ -1887,3 +1887,6 @@ WSPRnet : {}	WSPRnet: {}
 WSPRnet a refusé : {}	WSPRnet refused: {}
 DT	DT
 Hz	Hz
+Double-clic : accorder le poste sur cette station	Double-click: tune the radio to this station
+{} · {} kHz · {}	{} · {} kHz · {}
+Double-clic : accorder le poste	Double-click: tune the radio

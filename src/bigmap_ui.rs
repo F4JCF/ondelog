@@ -33,6 +33,7 @@ struct MapSpot {
     call: String,
     band: String,
     why: Option<crate::dxalert::Why>,
+    spot: crate::spots::Spot,
 }
 
 impl App {
@@ -186,13 +187,30 @@ impl App {
                 ui.add_space(10.0);
                 ui.separator();
                 ui.label(RichText::new(crate::i18n::tr("Alertes DX")).size(18.0).strong());
+                let mut tune: Option<crate::spots::Spot> = None;
                 for a in self.dxal.log.iter().rev().take(6) {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(crate::i18n::tr(a.why.badge())).small().strong().color(a.why.color()));
-                        ui.label(RichText::new(&a.spot.call).strong());
-                        ui.label(RichText::new(format!("{:.1}", a.spot.hz as f64 / 1000.0)).monospace().color(theme::CYAN()));
-                        ui.label(RichText::new(&a.when).small().color(theme::MUTED()));
-                    });
+                    let row = ui
+                        .horizontal(|ui| {
+                            // textes non sélectionnables : le double-clic va à la ligne
+                            ui.style_mut().interaction.selectable_labels = false;
+                            ui.label(RichText::new(crate::i18n::tr(a.why.badge())).small().strong().color(a.why.color()));
+                            ui.label(RichText::new(&a.spot.call).strong());
+                            ui.label(RichText::new(format!("{:.1}", a.spot.hz as f64 / 1000.0)).monospace().color(theme::CYAN()));
+                            ui.label(RichText::new(&a.when).small().color(theme::MUTED()));
+                        })
+                        .response
+                        .interact(Sense::click())
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(crate::i18n::tr("Double-clic : accorder le poste sur cette station"));
+                    if row.hovered() {
+                        ui.painter().rect_stroke(row.rect.expand(2.0), 4.0, Stroke::new(1.0_f32, theme::CYAN().gamma_multiply(0.5)), egui::StrokeKind::Outside);
+                    }
+                    if row.double_clicked() {
+                        tune = Some(a.spot.clone());
+                    }
+                }
+                if let Some(sp) = tune {
+                    self.tune_to_spot(&sp);
                 }
             }
         });
@@ -212,7 +230,7 @@ impl App {
                 })
                 .collect::<Vec<_>>()
                 .into_iter()
-                .map(|(sp, pos, band)| MapSpot { pos, call: sp.call.clone(), band, why: self.dxal.badge(sp, &self.qsos, &rules) })
+                .map(|(sp, pos, band)| MapSpot { pos, call: sp.call.clone(), band, why: self.dxal.badge(sp, &self.qsos, &rules), spot: sp.clone() })
                 .collect()
         } else {
             vec![]
@@ -240,10 +258,28 @@ impl App {
                 self.bigmap.center.1 -= (d.x / p.ww) as f64 * 360.0;
                 self.bigmap.center.0 += (d.y / p.wh) as f64 * 180.0;
             }
-            if resp.double_clicked() {
-                self.bigmap.zoom = 1.0;
-            }
             let pr = Proj::new(r, self.bigmap.zoom, &mut self.bigmap.center);
+            // spot sous le pointeur (le plus proche, à 12 px près)
+            let near_spot = |p: Pos2| {
+                spots
+                    .iter()
+                    .map(|sp| (pr.pos(sp.pos.0, sp.pos.1).distance(p), sp))
+                    .filter(|(d, _)| *d < 12.0)
+                    .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+                    .map(|(_, sp)| sp.spot.clone())
+            };
+            let hover_spot = resp.hover_pos().and_then(near_spot);
+            if let Some(sp) = &hover_spot {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                resp.clone().on_hover_text(crate::i18n::tr(format!("{} · {} kHz · {}\nDouble-clic : accorder le poste", sp.call, format!("{:.1}", sp.hz as f64 / 1000.0).replace('.', crate::i18n::comma()), sp.mode)));
+            }
+            let mut tune_spot: Option<crate::spots::Spot> = None;
+            if resp.double_clicked() {
+                match resp.interact_pointer_pos().and_then(near_spot) {
+                    Some(sp) => tune_spot = Some(sp),
+                    None => self.bigmap.zoom = 1.0,
+                }
+            }
             let painter = painter.with_clip_rect(r);
             self.paint_base(&painter, &pr, r);
             let path = |pts: &[(f64, f64)], stroke: Stroke| {
@@ -320,6 +356,9 @@ impl App {
             if s.bigmap_spots {
                 let t = crate::i18n::tr("● QSO   ▲ spot   ◯ alerte DX");
                 painter.text(Pos2::new(x + 12.0, y), egui::Align2::LEFT_CENTER, t, egui::FontId::proportional(13.0), theme::MUTED());
+            }
+            if let Some(sp) = tune_spot {
+                self.tune_to_spot(&sp);
             }
         });
     }
