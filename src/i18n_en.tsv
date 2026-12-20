@@ -1891,3 +1891,26 @@ Double-clic : accorder le poste sur cette station	Double-click: tune the radio t
 {} · {} kHz · {}	{} · {} kHz · {}
 Double-clic : accorder le poste	Double-click: tune the radio
 Poste muet : {} (si ça dure : débranchez et rebranchez l'USB du poste)	Radio silent: {} (if it persists: unplug and replug the radio's USB cable)
+💾 Sauvegarde sur clé USB…	💾 USB key backup…
+💾 Sauvegarde sur clé USB	💾 USB key backup
+Sauvegarde sur clé USB	USB key backup
+Sauvegarder automatiquement sur la clé USB	Back up automatically to the USB key
+Dossier sur la clé	Folder on the key
+Lecteurs trouvés	Drives found
+aucun : branchez la clé	none: plug in the key
+Sauvegarder dans le dossier OndeLog de ce lecteur	Save into the OndeLog folder of this drive
+Copies par jour	Daily copies
+jours gardés dans le dossier « par-jour » (0 = tous)	days kept in the "par-jour" folder (0 = all)
+Sauvegarder maintenant	Back up now
+Dernier essai : {}	Last attempt: {}
+Dernière sauvegarde : {} · {} QSO	Last backup: {} · {} QSO
+clé absente	key missing
+écriture impossible : {}	cannot write: {}
+Clé USB absente : pas de sauvegarde	USB key missing: no backup
+Clé USB absente : pas de sauvegarde ({})	USB key missing: no backup ({})
+Clé USB : {}	USB key: {}
+Clé USB ✓ {}	USB key ✓ {}
+Clé USB : en attente	USB key: waiting
+À chaque QSO noté, modifié ou effacé, tout le carnet est recopié sur la clé : si le PC tombe en panne sur le terrain, rien n'est perdu.	Each time a QSO is logged, changed or deleted, the whole log is copied to the key: if the PC fails in the field, nothing is lost.
+Sur la clé : ondelog-carnet.adi (tout le carnet, à rouvrir par Fichier › Importer un fichier ADIF, ou dans tout autre logiciel), ondelog-base.sqlite (copie de la base OndeLog) et le dossier « par-jour ».	On the key: ondelog-carnet.adi (the whole log, to reopen with File › Import an ADIF file, or in any other software), ondelog-base.sqlite (copy of the OndeLog database) and the "par-jour" folder.
+Retirez la clé seulement quand la barre d'état affiche « Clé USB ✓ » avec l'heure de la dernière sauvegarde.	Remove the key only when the status bar shows "USB key ✓" with the time of the last backup.

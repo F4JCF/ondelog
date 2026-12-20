@@ -72,7 +72,7 @@
   <li><a href="#cartes">Cartes QSL personnalisées</a></li>
   <li><a href="#statistiques">Statistiques, classements et diplômes</a></li>
   <li><a href="#synchro">Synchronisation entre PC</a></li>
-  <li><a href="#nextcloud">Sauvegarde Nextcloud</a></li>
+  <li><a href="#nextcloud">Sauvegardes (Nextcloud et clé USB)</a></li>
   <li><a href="#cat">Réglage du CAT</a></li>
   <li><a href="#recherche">Recherche d'indicatif</a></li>
   <li><a href="#waterfall">Waterfall</a></li>
@@ -818,12 +818,31 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <p>Si le même QSO est modifié sur les deux PC, la modification la plus récente l'emporte. Les suppressions, les profils et les opérations sont aussi synchronisés. Un PC qui n'a pas la clé ne peut ni lire ni modifier votre carnet.</p>
 <div class="note"><b>Pare-feu</b> : sous Windows, autorisez OndeLog pour les réseaux <b>privés</b> et vérifiez que votre réseau domestique est déclaré « privé ». Sous Linux Mint, si le pare-feu est actif, ouvrez le port 47821 : <code>sudo ufw allow 47821</code>.</div>
 
-<h2 id="nextcloud">26. Sauvegarde Nextcloud</h2>
+<h2 id="nextcloud">26. Sauvegardes (Nextcloud et clé USB)</h2>
+<h3>Nextcloud (au domicile)</h3>
 <figure class="small"><img src="img/reglages_nextcloud.jpg" alt=""><figcaption>Paramètres › Nextcloud</figcaption></figure>
 <p>Renseignez l'adresse du serveur, votre utilisateur et un <b>mot de passe d'application</b>, ainsi que le dossier distant. Le mot de passe d'application se crée dans Nextcloud : Paramètres personnels › Sécurité › Appareils et sessions.</p>
 <p>L'adresse du serveur est celle que vous tapez dans le navigateur, par exemple <code>http://192.168.1.16:8080</code> (une adresse IP a toujours 4 nombres : OndeLog signale en orange une adresse incomplète).</p>
 <p><b>Détection du domicile</b> : si vous renseignez le nom de votre Wi-Fi (bouton <i>Wi-Fi actuel</i>), la sauvegarde ne part que connecté à ce réseau. Un PC en filaire est considéré au domicile dès que le serveur répond. Si la barre du bas indique « hors domicile » alors que vous êtes chez vous, survolez-la : la raison s'affiche (nom du Wi-Fi différent, serveur injoignable…).</p>
 <p>À l'arrivée au domicile, s'il y a du nouveau, OndeLog envoie un export ADIF et une copie complète de la base. Ensuite, il en envoie au plus une toutes les 30 minutes tant que vous ajoutez des QSO. Seules les 30 dernières sauvegardes de chaque PC sont gardées. <i>Réseau › Sauvegarder sur Nextcloud maintenant</i> force un envoi.</p>
+
+<h3 id="cle-usb">Clé USB (sur le terrain)</h3>
+<figure class="small"><img src="img/cle_usb.jpg" alt=""><figcaption>Fichier › Sauvegarde sur clé USB</figcaption></figure>
+<p>En activation, un PC portable peut tomber, prendre l'humidité ou ne plus démarrer. Avec une clé USB branchée, OndeLog recopie <b>tout le carnet</b> sur la clé à chaque QSO noté, modifié ou effacé (quelques secondes après la saisie).</p>
+<ol>
+<li>Branchez la clé, puis ouvrez <i>Fichier › 💾 Sauvegarde sur clé USB…</i></li>
+<li>Cliquez sur le lecteur de la clé dans « Lecteurs trouvés » (E:, F:… sous Windows, /media/votre-nom/… sous Linux) ou sur <i>Choisir…</i> : OndeLog utilise un dossier <code>OndeLog</code> sur la clé.</li>
+<li>Cochez <b>Sauvegarder automatiquement sur la clé USB</b>. Une première sauvegarde part aussitôt.</li>
+</ol>
+<p>Sur la clé, vous trouvez :</p>
+<ul>
+<li><code>ondelog-carnet.adi</code> : tout le carnet en ADIF, lisible par OndeLog (<i>Fichier › Importer un fichier ADIF</i>) et par tout autre logiciel de log ;</li>
+<li><code>ondelog-base.sqlite</code> : une copie complète de la base OndeLog (profils, opérations, QSL…) ;</li>
+<li>le dossier <code>par-jour</code> : une copie ADIF par jour d'utilisation (30 jours gardés par défaut, réglable ; 0 = tout garder).</li>
+</ul>
+<p>Les fichiers sont d'abord écrits sous un nom provisoire puis renommés : une clé arrachée pendant l'écriture ne laisse jamais un carnet à moitié écrit.</p>
+<p>La barre d'état indique « Clé USB ✓ 14:32 » (heure de la dernière sauvegarde). Si la clé est retirée, elle affiche en orange « Clé USB absente : pas de sauvegarde » ; dès que vous la rebranchez, la sauvegarde reprend seule. En mode terrain, le pictogramme 💾 ✓ (ou 💾 ✗ en rouge) apparaît à côté du locator GPS. Cliquez sur l'indication de la barre d'état pour ouvrir la fenêtre ; <i>Sauvegarder maintenant</i> force une copie.</p>
+<div class="note"><b>Retirer la clé</b> : attendez que la barre d'état affiche « Clé USB ✓ » avec l'heure du dernier QSO. Pour récupérer le carnet sur un autre PC, installez OndeLog et importez <code>ondelog-carnet.adi</code>.</div>
 
 <h2 id="cat" class="pb">27. Réglage du CAT</h2>
 <figure class="small"><img src="img/reglages_cat.jpg" alt=""><figcaption>Paramètres › Poste (CAT)</figcaption></figure>

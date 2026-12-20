@@ -228,6 +228,10 @@ pub struct Settings {
     pub wspr_pct: u32,
     /// envoyer les stations WSPR décodées à WSPRnet
     pub wspr_upload: bool,
+    /// sauvegarde automatique sur clé USB : marche, dossier, copies par jour gardées
+    pub usb_on: bool,
+    pub usb_dir: String,
+    pub usb_keep_days: u32,
     /// APRS : SSID (0 = aucun), symbole (table + code), commentaire, position fixe (sinon GPS ou locator)
     pub aprs_ssid: u8,
     pub aprs_symbol: String,
@@ -422,6 +426,9 @@ impl Default for Settings {
             wspr_offset: 1500,
             wspr_pct: 20,
             wspr_upload: false,
+            usb_on: false,
+            usb_dir: String::new(),
+            usb_keep_days: 30,
             aprs_ssid: 0,
             aprs_symbol: "/-".into(),
             aprs_comment: "OndeLog".into(),

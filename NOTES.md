@@ -1,3 +1,13 @@
+## OndeLog 0.51.0
+
+**Sauvegarde automatique sur clé USB** (Fichier › 💾 Sauvegarde sur clé USB…)
+
+- À chaque QSO noté, modifié ou effacé, tout le carnet est recopié sur la clé : `ondelog-carnet.adi` (ADIF complet), `ondelog-base.sqlite` (copie de la base) et une copie par jour dans `par-jour` (30 jours gardés, réglable).
+- Écriture sûre : fichier provisoire puis renommage, jamais de carnet à moitié écrit si la clé est arrachée.
+- Lecteurs détectés (E:, F:… sous Windows, /media/… sous Linux), bouton « Sauvegarder maintenant ».
+- Barre d'état « Clé USB ✓ HH:MM », ou en orange « Clé USB absente : pas de sauvegarde » ; reprise automatique quand la clé revient. En mode terrain : 💾 ✓ / 💾 ✗ à côté du locator.
+- Mode d'emploi mis à jour (chapitre 26).
+
 ## OndeLog 0.50.2
 
 - « Poste muet » : le message conseille de débrancher et rebrancher l'USB du poste quand il dure (pilote USB bloqué : le poste s'allume et s'éteint encore mais ne répond plus). Mode d'emploi, chapitre 32.
