@@ -619,7 +619,7 @@ impl App {
                     }
                 });
             });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 for c in [Ctl::Nb, Ctl::Nr, Ctl::Dnf, Ctl::Narrow] {
                     if let Some(v) = self.rig.ctl.get(&c).copied() {
                         if RigUi::toggle_pill(ui, short_ctl(c), v != 0) {

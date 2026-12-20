@@ -1,3 +1,15 @@
+## OndeLog 0.54.0
+
+**Aspect au plus près de la maquette** (retouches demandées)
+
+- Couleurs ardoise de la maquette, panneaux à bande de titre : « Poste · fréquence et mesures », « Audio / DSP », « Opération / Nouveau QSO », « Carnet de trafic des QSO ».
+- Grands galvanomètres à cadran ivoire, aiguille noire, zone rouge et moyeu sombre ; fréquence en grands chiffres ambre encadrée du mode et de RX/TX ; mini waterfall dessous ; afficheurs Tension (VD) et Courant (ID) en ambre.
+- Bandeau VFO A / VFO B (VFO B lu sur Yaesu, Kenwood, Elecraft et Icom récents), horloge UTC ambre avec la date.
+- Saisie dans un cadre « Indicatif / saisie du QSO », bouton ENREGISTRER ambre ; carnet avec en-têtes en capitales, indicatifs en orange.
+- La colonne latérale « Opérations » est retirée (l'opération se choisit dans le menu Opération).
+- La fenêtre s'ouvre à la taille de l'écran, et la mise en page suit la largeur et la hauteur (essayée en 1280 × 760 et 1366 × 768).
+- Mode d'emploi mis à jour (chapitre 4).
+
 ## OndeLog 0.53.0
 
 **Hors ligne complet et file d'envoi visible** (Réseau › 📤 File d'envoi)

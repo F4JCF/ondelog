@@ -1381,7 +1381,6 @@ impl App {
                     let mut s = self.shared.settings();
                     let mut changed = ui.checkbox(&mut s.show_station_panel, crate::i18n::tr("Panneau station (fréquence, vu-mètres, waterfall)")).changed();
                     changed |= ui.add_enabled(s.show_station_panel, egui::Checkbox::new(&mut s.station_audio, crate::i18n::tr("Réglages audio du poste à la place du waterfall"))).changed();
-                    changed |= ui.checkbox(&mut s.show_ops_list, crate::i18n::tr("Liste des opérations (activations)")).changed();
                     if changed {
                         s.save();
                         *self.shared.settings.write().unwrap() = s;
@@ -1787,11 +1786,18 @@ impl App {
         let rig_on = self.last_rig.is_some();
         let mut qsy_to: Option<f64> = None;
         let mut open_gear = false;
-        egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).show(ctx, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+        egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).frame(egui::Frame::new().fill(theme::BG()).inner_margin(egui::Margin { left: 8, right: 4, top: 0, bottom: 8 })).show(ctx, |ui| {
+            let title = if self.form.editing { "Modifier le QSO" } else { "Opération / Nouveau QSO" };
+            theme::titled(ui, title, None, |ui| {
+            egui::Frame::new()
+                .stroke(egui::Stroke::new(1.0_f32, theme::BORDER()))
+                .corner_radius(6)
+                .inner_margin(egui::Margin::same(8))
+                .show(ui, |ui| {
+                    ui.label(RichText::new(crate::i18n::tr("Indicatif / saisie du QSO").to_uppercase()).strong().size(13.0).color(theme::TEXT()));
+                    egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    theme::section(ui, if self.form.editing { "Modifier le QSO" } else { "Nouveau QSO" });
                     if let Some(d) = self.qrec.current() {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(RichText::new(format!("🔴 REC {}:{:02}", d.as_secs() / 60, d.as_secs() % 60)).small().strong().color(theme::RED()))
@@ -2048,7 +2054,7 @@ impl App {
                     if ui.add(theme::primary(if f.editing { "Enregistrer les modifications" } else { "Enregistrer  ⏎" })).clicked() {
                         save = true;
                     }
-                    if ui.button(crate::i18n::tr(if f.editing { "Annuler" } else { "Effacer (Échap)" })).clicked()
+                    if ui.button({ let t = crate::i18n::tr(if f.editing { "Annuler" } else { "Effacer (Échap)" }); if theme::graphite() { t.to_uppercase() } else { t } }).clicked()
                         || ui.input(|i| i.key_pressed(Key::Escape))
                     {
                         f.next();
@@ -2117,6 +2123,8 @@ impl App {
                     }
                 }
             });
+                });
+            });
         });
         if c_op != c_op0 || c_tx != c_tx0 {
             let mut ns = self.shared.settings();
@@ -2133,8 +2141,8 @@ impl App {
     fn log_table(&mut self, ctx: &egui::Context) {
         self.refresh_view();
         let flags = (self.flags.id(), self.flags.size_vec2());
-        egui::CentralPanel::default().show(ctx, |ui| {
-            theme::section(ui, "Carnet de trafic");
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(theme::BG()).inner_margin(egui::Margin { left: 4, right: 8, top: 0, bottom: 8 })).show(ctx, |ui| {
+            theme::titled(ui, "Carnet de trafic des QSO", None, |ui| {
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Rechercher"));
                 ui.add(
@@ -2217,7 +2225,12 @@ impl App {
                         "Commentaire",
                     ] {
                         h.col(|ui| {
-                            ui.strong(crate::i18n::tr(t));
+                            if theme::graphite() && !theme::sun() {
+                                ui.painter().rect_filled(ui.max_rect().expand2(egui::vec2(4.0, 2.0)), 0.0, theme::TITLEBAR());
+                                ui.label(RichText::new(crate::i18n::tr(t).to_uppercase()).strong().size(13.0).color(theme::TEXT()));
+                            } else {
+                                ui.strong(crate::i18n::tr(t));
+                            }
                         });
                     }
                 })
@@ -2227,10 +2240,14 @@ impl App {
                         let q = &qsos[view[vi]];
                         row.set_selected(selected.contains(&q.uuid));
                         row.col(|ui| {
-                            ui.label(RichText::new(crate::i18n::tr(st16(&q.start))).monospace());
+                            if theme::graphite() {
+                                ui.label(crate::i18n::tr(st16(&q.start)));
+                            } else {
+                                ui.label(RichText::new(crate::i18n::tr(st16(&q.start))).monospace());
+                            }
                         });
                         row.col(|ui| {
-                            ui.label(RichText::new(crate::i18n::tr(&q.call)).strong());
+                            ui.label(RichText::new(crate::i18n::tr(&q.call)).strong().color(if theme::graphite() { theme::ORANGE() } else { theme::TEXT() }));
                             if q.extra.contains_key(qsorec::FIELD) {
                                 let on = playing_uuid.as_deref() == Some(q.uuid.as_str());
                                 if ui.add(egui::Label::new(RichText::new(if on { "⏹" } else { "🔊" }).small().color(theme::CYAN())).sense(egui::Sense::click()))
@@ -2332,6 +2349,7 @@ impl App {
                 }
                 self.last_clicked = Some(vi);
             }
+            });
         });
         if !self.selected.is_empty()
             && ctx.input(|i| i.key_pressed(Key::Delete))
@@ -2369,10 +2387,16 @@ impl App {
             return;
         }
         let txt = fmt_freq(freq);
-        let r = ui.add(
-            egui::Label::new(RichText::new(crate::i18n::tr(&txt)).font(font).color(theme::CYAN()))
-                .sense(egui::Sense::click()),
-        );
+        let bold = theme::graphite() && !theme::sun();
+        let font = if bold { egui::FontId::proportional(42.0) } else { egui::FontId::monospace(34.0) };
+        let col = theme::CYAN();
+        let galley = ui.painter().layout_no_wrap(crate::i18n::tr(&txt), font, col);
+        let (rect, r) = ui.allocate_exact_size(galley.size() + egui::vec2(1.0, 0.0), egui::Sense::click());
+        if bold {
+            // gras simulé : deux passages décalés d'un demi-pixel
+            ui.painter().galley(rect.min + egui::vec2(0.8, 0.0), galley.clone(), col);
+        }
+        ui.painter().galley(rect.min, galley.clone(), col);
         if r.double_clicked() {
             self.freq_edit = Some(format!("{:.3}", freq * 1000.0));
             return;
@@ -2396,34 +2420,24 @@ impl App {
                 key
             };
             if let Some(p) = r.hover_pos() {
-                // chiffre sous la souris : police à chasse fixe
-                let n = txt.chars().count();
-                let cw = r.rect.width() / n as f32;
-                let idx = (((p.x - r.rect.left()) / cw) as usize).min(n - 1);
-                let digits_right = txt
-                    .chars()
-                    .skip(idx + 1)
-                    .filter(|c| c.is_ascii_digit())
-                    .count();
-                let is_digit = txt
-                    .chars()
-                    .nth(idx)
-                    .map(|c| c.is_ascii_digit())
-                    .unwrap_or(false);
-                if is_digit {
-                    let x0 = r.rect.left() + idx as f32 * cw;
-                    ui.painter().line_segment(
-                        [
-                            egui::pos2(x0 + 2.0, r.rect.bottom()),
-                            egui::pos2(x0 + cw - 2.0, r.rect.bottom()),
-                        ],
-                        egui::Stroke::new(2.0_f32, theme::ORANGE()),
-                    );
-                    if dir != 0 {
-                        let step = 10f64.powi(digits_right as i32) / 1e6;
-                        let nf = ((freq + dir as f64 * step) * 1e6).round() / 1e6;
-                        if nf > 0.0 {
-                            self.shared.rig_cmd(cat::RigCmd::Freq(nf));
+                // chiffre sous la souris, d'après la position de chaque caractère
+                let glyphs: Vec<(char, f32, f32)> = galley.rows.iter().flat_map(|row| row.glyphs.iter().map(|g| (g.chr, g.pos.x, g.advance_width))).collect();
+                let x = p.x - rect.left();
+                if let Some(idx) = glyphs.iter().position(|(_, gx, w)| x >= *gx && x < gx + w) {
+                    let (c, gx, gw) = glyphs[idx];
+                    if c.is_ascii_digit() {
+                        let digits_right = glyphs.iter().skip(idx + 1).filter(|g| g.0.is_ascii_digit()).count();
+                        let x0 = rect.left() + gx;
+                        ui.painter().line_segment(
+                            [egui::pos2(x0 + 2.0, rect.bottom()), egui::pos2(x0 + gw - 2.0, rect.bottom())],
+                            egui::Stroke::new(2.0_f32, theme::ORANGE()),
+                        );
+                        if dir != 0 {
+                            let step = 10f64.powi(digits_right as i32) / 1e6;
+                            let nf = ((freq + dir as f64 * step) * 1e6).round() / 1e6;
+                            if nf > 0.0 {
+                                self.shared.rig_cmd(cat::RigCmd::Freq(nf));
+                            }
                         }
                     }
                 }
@@ -2490,9 +2504,11 @@ impl App {
     }
 
     /// Pastilles bande / mode / RX-TX sous la fréquence (menus de changement)
-    pub(crate) fn freq_pills(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &settings::Settings) {
+    /// parts : 1 bande, 2 mode, 4 RX/TX, 8 message quand le poste est absent
+    pub(crate) fn freq_pills(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &settings::Settings, parts: u8) {
         ui.horizontal(|ui| match rig {
             Some(r) => {
+                if parts & 1 != 0 {
                 let bp = pill_button(
                     ui,
                     bands::band_for(r.freq).unwrap_or("—"),
@@ -2544,8 +2560,10 @@ impl App {
                             });
                     },
                 );
+                }
+                if parts & 2 != 0 {
                 let mp =
-                    pill_button(ui, &r.mode, theme::tint(Color32::from_rgb(110, 90, 200)))
+                    pill_button(ui, match r.mode.as_str() { "PKTUSB" => "USB-D", "PKTLSB" => "LSB-D", "PKTFM" => "FM-D", m => m }, if theme::graphite() { theme::AMBER() } else { theme::tint(Color32::from_rgb(110, 90, 200)) })
                         .on_hover_text(crate::i18n::tr("Changer de mode"));
                 let mid = ui.make_persistent_id("modepop");
                 if mp.clicked() {
@@ -2577,13 +2595,17 @@ impl App {
                         }
                     },
                 );
+                }
+                if parts & 4 != 0 {
                 if r.tx {
                     pill(ui, "TX", theme::RED());
                 } else {
                     pill(ui, "RX", theme::GREEN());
                 }
+                }
             }
-            None => {
+            None if parts & 8 == 0 => {}
+                None => {
                 let msg = if cfg.rig_backend == "none" {
                     "Poste non configuré".to_string()
                 } else {
@@ -3462,24 +3484,27 @@ fn swr_frac(v: f32) -> f32 {
 
 /// Pastille cliquable (bande, mode)
 fn pill_button(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
+    // aspect graphite : étiquette encadrée, texte de la couleur du cadre (comme sur une façade)
+    let (txt, fill, r) = if theme::graphite() && !theme::sun() { (color, theme::INSET(), 4) } else { (theme::tint(Color32::WHITE), color.gamma_multiply(0.25), 10) };
     ui.add(
-        egui::Button::new(RichText::new(crate::i18n::tr(text)).small().strong().color(theme::tint(Color32::WHITE)))
-            .fill(color.gamma_multiply(0.25))
-            .stroke(egui::Stroke::new(1.0_f32, color))
-            .corner_radius(egui::CornerRadius::same(10))
+        egui::Button::new(RichText::new(crate::i18n::tr(text)).small().strong().color(txt))
+            .fill(fill)
+            .stroke(egui::Stroke::new(1.2_f32, color))
+            .corner_radius(egui::CornerRadius::same(r))
             .min_size(egui::vec2(0.0, 20.0)),
     )
     .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 fn pill(ui: &mut egui::Ui, text: &str, color: Color32) -> egui::Response {
+    let (txt, fill, r) = if theme::graphite() && !theme::sun() { (color, theme::INSET(), 4) } else { (theme::tint(Color32::WHITE), color.gamma_multiply(0.25), 10) };
     egui::Frame::default()
-        .fill(color.gamma_multiply(0.25))
-        .stroke(egui::Stroke::new(1.0_f32, color))
-        .corner_radius(egui::CornerRadius::same(10))
+        .fill(fill)
+        .stroke(egui::Stroke::new(1.2_f32, color))
+        .corner_radius(egui::CornerRadius::same(r))
         .inner_margin(egui::Margin::symmetric(8, 1))
         .show(ui, |ui| {
-            ui.label(RichText::new(crate::i18n::tr(text)).small().strong().color(theme::tint(Color32::WHITE)));
+            ui.label(RichText::new(crate::i18n::tr(text)).small().strong().color(txt));
         })
         .response
 }
@@ -3681,9 +3706,7 @@ impl eframe::App for App {
         if cfg.show_station_panel && !cfg.compact {
             self.station_panel(ctx);
         }
-        if cfg.show_ops_list && !cfg.compact {
-            self.ops_panel(ctx);
-        }
+        // la liste latérale des opérations est retirée (à sa demande) : menu Opération › Choisir l'opération active
         self.entry_panel(ctx);
         if cfg.compact {
             self.compact_panel(ctx);
@@ -3852,6 +3875,8 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title("OndeLog — carnet de trafic")
             .with_inner_size(if settings.compact { [900.0, 640.0] } else { [1280.0, 760.0] })
+            // s'ouvre à la taille de l'écran du PC (la mise en page suit la largeur et la hauteur)
+            .with_maximized(!settings.compact)
             .with_min_inner_size([900.0, 500.0])
             .with_icon(
                 image::load_from_memory(ICON_PNG)

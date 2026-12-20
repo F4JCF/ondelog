@@ -24,6 +24,8 @@ pub struct RigState {
     pub po: Option<f32>,
     /// Courant consommé en émission (A, approché d'après le galvanomètre ID du poste)
     pub id: Option<f32>,
+    /// Fréquence du VFO B (MHz), si le poste la donne
+    pub vfo_b: Option<f64>,
 }
 
 /// Interpolation linéaire dans une table d'étalonnage (brut, valeur)
@@ -1217,6 +1219,10 @@ impl Serial {
                         .unwrap_or(false);
                     st.mode = icom_mode(m.first().copied().unwrap_or(1), data);
                 }
+                if tick % 8 == 4 {
+                    // 25 01 : fréquence du VFO non sélectionné (IC-7300, IC-705, IC-9700…)
+                    st.vfo_b = self.civ(&[0x25, 0x01]).ok().filter(|d| d.len() >= 5).map(|d| icom_freq(&d[d.len() - 5..]) / 1e6).filter(|f| *f > 0.0);
+                }
                 st.tx = self
                     .civ(&[0x1C, 0x00])
                     .map(|d| d.first().copied().unwrap_or(0) == 1)
@@ -1257,6 +1263,9 @@ impl Serial {
                     }
                     st.mode = mode;
                 }
+                if tick % 8 == 4 {
+                    st.vfo_b = self.ask("FB;").ok().and_then(|r| digits(r.get(2..).unwrap_or(""))).map(|f| f / 1e6).filter(|f| *f > 0.0);
+                }
                 st.tx = self
                     .ask("IF;")
                     .map(|s| s.chars().nth(28) == Some('1'))
@@ -1285,6 +1294,9 @@ impl Serial {
                 if tick % 4 == 0 {
                     let md = self.ask("MD0;")?;
                     st.mode = yaesu_mode(md.chars().nth(3).unwrap_or('2')).to_string();
+                }
+                if tick % 8 == 4 {
+                    st.vfo_b = self.ask("FB;").ok().and_then(|r| digits(r.get(2..).unwrap_or(""))).map(|f| f / 1e6).filter(|f| *f > 0.0);
                 }
                 st.tx = self.ask("TX;").map(|s| !s.ends_with('0')).unwrap_or(false);
                 st.smeter = self

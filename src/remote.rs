@@ -322,7 +322,7 @@ pub fn json_to_cmd(m: &Value) -> Option<RigCmd> {
 }
 
 pub fn state_json(st: &RigState) -> Value {
-    json!({"op": "state", "freq": (st.freq * 1e6).round() as u64, "mode": st.mode, "ptt": st.tx, "s9db": st.smeter, "swr_val": st.swr, "po_w": st.po, "id_a": st.id})
+    json!({"op": "state", "freq": (st.freq * 1e6).round() as u64, "mode": st.mode, "ptt": st.tx, "s9db": st.smeter, "swr_val": st.swr, "po_w": st.po, "id_a": st.id, "vfo_b": st.vfo_b})
 }
 
 pub fn json_state(m: &Value) -> RigState {
@@ -334,6 +334,7 @@ pub fn json_state(m: &Value) -> RigState {
         swr: m.get("swr_val").and_then(|x| x.as_f64()).map(|x| x as f32),
         po: m.get("po_w").and_then(|x| x.as_f64()).map(|x| x as f32),
         id: m.get("id_a").and_then(|x| x.as_f64()).map(|x| x as f32),
+        vfo_b: m.get("vfo_b").and_then(|x| x.as_f64()),
     }
 }
 

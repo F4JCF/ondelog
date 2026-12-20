@@ -296,6 +296,7 @@ impl App {
     }
 
     /// Liste latérale des opérations
+    #[allow(dead_code)]
     pub(crate) fn ops_panel(&mut self, ctx: &egui::Context) {
         let active = self.shared.settings().active_op;
         let mut choose: Option<String> = None;

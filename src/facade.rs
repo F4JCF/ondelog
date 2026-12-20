@@ -1,26 +1,36 @@
 //! Façade de la station (haut de la fenêtre principale), sur le modèle d'une façade de poste :
-//! bandeau (opération, poste, GPS, horloge), afficheur de fréquence avec plan de bandes et mini waterfall,
-//! trois galvanomètres à aiguille (S-mètre, ROS, puissance), tension et courant, puis réglages audio ou waterfall.
+//! bandeau (opération, VFO A/B, GPS, poste, horloge), panneau « fréquence et mesures » (afficheur de fréquence,
+//! plan de bandes, mini waterfall, galvanomètres à aiguille S/ROS/PO, tension et courant) et panneau Audio / DSP.
 use eframe::egui::{self, Color32, RichText, Stroke};
 
 use crate::{cat, contest, refs, settings::Settings, theme};
 
-/// Titre de panneau en capitales, à la manière des plaques d'une façade
+/// Petite étiquette en capitales au-dessus d'une valeur
 pub fn plate(ui: &mut egui::Ui, text: &str) {
-    ui.label(
-        RichText::new(crate::i18n::tr(text).to_uppercase())
-            .size(11.5)
-            .strong()
-            .color(theme::MUTED()),
-    );
+    ui.label(RichText::new(crate::i18n::tr(text).to_uppercase()).size(11.0).color(theme::MUTED()));
 }
 
-/// Cadre d'un bloc de la façade
+/// Cadre d'un bloc du bandeau
 fn block() -> egui::Frame {
-    theme::card().inner_margin(egui::Margin::symmetric(10, 7))
+    theme::card().corner_radius(8).inner_margin(egui::Margin::symmetric(12, 6))
 }
 
-/// Galvanomètre à aiguille. frac : position de l'aiguille 0..1 (None : aiguille au repos).
+/// Texte en gras simulé (deux passages décalés), pour les grands afficheurs
+fn bold_text(ui: &mut egui::Ui, text: &str, size: f32, col: Color32) -> egui::Response {
+    let g = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::proportional(size), col);
+    let (rect, r) = ui.allocate_exact_size(g.size() + egui::vec2(1.0, 0.0), egui::Sense::hover());
+    ui.painter().galley(rect.min + egui::vec2(0.7, 0.0), g.clone(), col);
+    ui.painter().galley(rect.min, g, col);
+    r
+}
+
+fn lerp(a: Color32, b: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
+/// Galvanomètre à aiguille façon cadran ivoire. frac : position de l'aiguille 0..1 (None : au repos).
 #[allow(clippy::too_many_arguments)]
 pub fn gauge(
     ui: &mut egui::Ui,
@@ -39,77 +49,106 @@ pub fn gauge(
     if !ui.is_rect_visible(rect) {
         return resp;
     }
-    let p = ui.painter_at(rect);
+    let p = ui.painter_at(rect.expand(1.0));
     let t = theme::tint;
-    // boîtier
-    p.rect_filled(rect, 8.0, t(Color32::from_rgb(24, 26, 30)));
-    p.rect_stroke(rect, 8.0, Stroke::new(1.0_f32, t(Color32::from_rgb(78, 84, 92))), egui::StrokeKind::Inside);
-    // cadran : juste assez haut pour l'arc, centré dans la place disponible
-    let half = 50f32.to_radians();
-    let room = egui::Rect::from_min_max(rect.min + egui::vec2(7.0, 7.0), egui::pos2(rect.right() - 7.0, rect.bottom() - 20.0));
-    let r = ((room.width() / 2.0 - 10.0) / half.sin()).min((room.height() - 14.0) / 1.12).max(20.0);
-    let fh = (r * 1.12 + 14.0).min(room.height());
-    let face = egui::Rect::from_min_size(egui::pos2(room.left(), room.top() + (room.height() - fh) / 2.0), egui::vec2(room.width(), fh));
-    let cream = if theme::sun() { Color32::WHITE } else { t(Color32::from_rgb(240, 228, 192)) };
-    p.rect_filled(face, 5.0, cream);
-    // léger éclairage du cadran par le haut
-    p.rect_filled(
-        egui::Rect::from_min_max(face.min, egui::pos2(face.right(), face.top() + face.height() * 0.35)),
-        egui::CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 },
-        Color32::from_white_alpha(if theme::night() { 0 } else { 26 }),
-    );
-    let ink = t(Color32::from_rgb(34, 30, 26));
-    let red = t(Color32::from_rgb(196, 38, 28));
-    let pivot = egui::pos2(face.center().x, face.bottom() - 6.0);
+    // boîtier noir à bords arrondis
+    // boîtier pas plus haut que large (un peu moins), centré dans la place disponible
+    let room_h = rect.height() - 22.0;
+    let case_h = room_h.min(rect.width() * 0.86);
+    let case = egui::Rect::from_min_size(egui::pos2(rect.left(), rect.top() + (room_h - case_h) / 2.0), egui::vec2(rect.width(), case_h));
+    p.rect_filled(case, 10.0, t(Color32::from_rgb(20, 22, 26)));
+    p.rect_stroke(case, 10.0, Stroke::new(1.5_f32, t(Color32::from_rgb(88, 96, 106))), egui::StrokeKind::Inside);
+    let face = case.shrink(9.0);
+    // cadran ivoire : plus clair au centre, plus chaud vers les bords
+    let (c_in, c_out) = if theme::sun() {
+        (Color32::WHITE, Color32::from_rgb(235, 235, 235))
+    } else {
+        (t(Color32::from_rgb(253, 242, 208)), t(Color32::from_rgb(206, 174, 112)))
+    };
+    let mut mesh = egui::Mesh::default();
+    let (nx, ny) = (18usize, 10usize);
+    let ctr = egui::pos2(face.center().x, face.top() + face.height() * 0.62);
+    let norm = egui::vec2(face.width() * 0.62, face.height() * 0.85);
+    for j in 0..=ny {
+        for i in 0..=nx {
+            let pos = egui::pos2(face.left() + face.width() * i as f32 / nx as f32, face.top() + face.height() * j as f32 / ny as f32);
+            let d = ((pos - ctr) / norm).length();
+            mesh.colored_vertex(pos, lerp(c_in, c_out, d * d));
+        }
+    }
+    for j in 0..ny {
+        for i in 0..nx {
+            let a = (j * (nx + 1) + i) as u32;
+            let b = a + 1;
+            let c = a + (nx + 1) as u32;
+            let d = c + 1;
+            mesh.add_triangle(a, b, c);
+            mesh.add_triangle(b, d, c);
+        }
+    }
+    p.add(egui::Shape::mesh(mesh));
+    // bord du cadran (arrondit les coins du dégradé)
+    p.rect_stroke(face.expand(2.0), 6.0, Stroke::new(4.0_f32, t(Color32::from_rgb(20, 22, 26))), egui::StrokeKind::Inside);
+    p.rect_stroke(face, 4.0, Stroke::new(1.0_f32, t(Color32::from_rgb(60, 52, 40))), egui::StrokeKind::Outside);
+
+    let ink = t(Color32::from_rgb(30, 26, 22));
+    let red = t(Color32::from_rgb(200, 40, 28));
+    let half = 47f32.to_radians();
+    let hub_r = (face.height() * 0.17).clamp(10.0, 22.0);
+    let pivot = egui::pos2(face.center().x, face.bottom() + hub_r * 0.15);
+    let r = ((face.width() / 2.0 - 12.0) / half.sin()).min((face.height() - 8.0) / 1.08).max(20.0);
     let at = |fr: f32, k: f32| {
         let a = -half + 2.0 * half * fr;
         pivot + egui::vec2(a.sin(), -a.cos()) * r * k
     };
-    let arc = |from: f32, to: f32, k: f32| -> Vec<egui::Pos2> { (0..=40).map(|i| at(from + (to - from) * i as f32 / 40.0, k)).collect() };
-    p.add(egui::Shape::line(arc(0.0, 1.0, 0.80), Stroke::new(1.3_f32, ink)));
+    let arc = |from: f32, to: f32, k: f32| -> Vec<egui::Pos2> { (0..=48).map(|i| at(from + (to - from) * i as f32 / 48.0, k)).collect() };
+    p.add(egui::Shape::line(arc(0.0, 1.0, 0.92), Stroke::new(1.4_f32, ink)));
     if red_from < 1.0 {
-        p.add(egui::Shape::line(arc(red_from, 1.0, 0.84), Stroke::new(4.0_f32, red)));
+        p.add(egui::Shape::line(arc(red_from, 1.0, 0.95), Stroke::new(5.0_f32, red)));
     }
-    let fsz = (r * 0.13).clamp(8.5, 11.0);
+    for i in 0..=40 {
+        let fr = i as f32 / 40.0;
+        let c = if fr >= red_from && red_from < 1.0 { red } else { ink };
+        p.line_segment([at(fr, 0.92), at(fr, 0.97)], Stroke::new(0.8_f32, c));
+    }
+    let fsz = (r * 0.11).clamp(9.0, 12.5);
     for (fr, lab) in ticks {
         let c = if *fr >= red_from - 1e-3 && red_from < 1.0 { red } else { ink };
-        p.line_segment([at(*fr, 0.80), at(*fr, 0.91)], Stroke::new(1.4_f32, c));
-        p.text(at(*fr, 1.07), egui::Align2::CENTER_CENTER, *lab, egui::FontId::proportional(fsz), c);
+        p.line_segment([at(*fr, 0.88), at(*fr, 1.0)], Stroke::new(1.5_f32, c));
+        p.text(at(*fr, 0.79), egui::Align2::CENTER_CENTER, *lab, egui::FontId::proportional(fsz), c);
     }
-    p.text(pivot - egui::vec2(0.0, r * 0.38), egui::Align2::CENTER_CENTER, big, egui::FontId::proportional((r * 0.27).clamp(13.0, 22.0)), ink);
+    let big_sz = (r * 0.22).clamp(14.0, 26.0);
+    let bp = pivot - egui::vec2(0.0, r * 0.52);
+    let g = p.layout_no_wrap(big.to_string(), egui::FontId::proportional(big_sz), ink);
+    let gp = bp - g.size() / 2.0;
+    p.galley(gp + egui::vec2(0.7, 0.0), g.clone(), ink);
+    p.galley(gp, g, ink);
     if !sub.is_empty() {
-        p.text(pivot - egui::vec2(0.0, r * 0.19), egui::Align2::CENTER_CENTER, sub, egui::FontId::proportional(fsz - 0.5), ink);
+        p.text(pivot - egui::vec2(0.0, r * 0.33), egui::Align2::CENTER_CENTER, sub, egui::FontId::proportional(fsz), ink);
     }
-    // aiguille et son axe
-    p.line_segment([pivot, at(f.min(1.04), 0.93)], Stroke::new(2.0_f32, t(Color32::from_rgb(20, 20, 22))));
-    p.circle_filled(pivot, 8.0, t(Color32::from_rgb(44, 46, 50)));
-    p.circle_filled(pivot, 3.0, t(Color32::from_rgb(150, 150, 150)));
-    p.text(
-        egui::pos2(rect.center().x, rect.bottom() - 10.0),
-        egui::Align2::CENTER_CENTER,
-        caption,
-        egui::FontId::proportional(11.0),
-        theme::MUTED(),
-    );
+    // aiguille noire et moyeu sombre en demi-cercle
+    p.line_segment([pivot, at(f.min(1.04), 0.99)], Stroke::new(2.2_f32, t(Color32::from_rgb(12, 12, 14))));
+    let face_clip = ui.painter_at(face);
+    face_clip.circle_filled(pivot, hub_r, t(Color32::from_rgb(24, 25, 28)));
+    face_clip.circle_stroke(pivot, hub_r, Stroke::new(1.0_f32, t(Color32::from_rgb(80, 80, 84))));
+    face_clip.circle_filled(pivot - egui::vec2(0.0, hub_r * 0.45), hub_r * 0.28, t(Color32::from_rgb(150, 150, 152)));
+    p.text(egui::pos2(rect.center().x, case.bottom() + 11.0), egui::Align2::CENTER_CENTER, caption, egui::FontId::proportional(12.5), theme::TEXT());
     resp
 }
 
 /// Petit afficheur numérique (tension, courant)
 fn readout(ui: &mut egui::Ui, w: f32, title: &str, val: &str, unit: &str, col: Color32, tip: &str) {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
-        plate(ui, title);
-        egui::Frame::new()
-            .fill(theme::tint(Color32::from_rgb(14, 15, 17)))
-            .stroke(Stroke::new(1.0_f32, theme::BORDER()))
-            .corner_radius(5)
-            .inner_margin(egui::Margin::symmetric(8, 3))
+        ui.spacing_mut().item_spacing.y = 3.0;
+        ui.label(RichText::new(crate::i18n::tr(title).to_uppercase()).size(12.5).color(theme::TEXT()));
+        theme::inset()
+            .inner_margin(egui::Margin::symmetric(10, 3))
             .show(ui, |ui| {
-                ui.set_width(w - 16.0);
+                ui.set_width(w - 20.0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    ui.label(RichText::new(crate::i18n::tr(val)).font(egui::FontId::monospace(22.0)).color(col));
-                    ui.label(RichText::new(unit).size(13.0).color(col));
+                    bold_text(ui, &crate::i18n::tr(val), 24.0, col);
+                    ui.label(RichText::new(unit).size(15.0).color(col));
                 });
             })
             .response
@@ -117,66 +156,71 @@ fn readout(ui: &mut egui::Ui, w: f32, title: &str, val: &str, unit: &str, col: C
     });
 }
 
-const QRP: &[&str] = &["ic705", "ft817", "ft818", "kx3", "kx2", "ftdx10qrp"];
+const QRP: &[&str] = &["ic705", "ft817", "ft818", "kx3", "kx2"];
 
 impl super::App {
     pub(crate) fn facade(&mut self, ctx: &egui::Context, rig: &Option<cat::RigState>, cfg: &Settings, wf_msg: &String, wf_max: f32) {
         egui::TopBottomPanel::top("station")
             .frame(egui::Frame::default().fill(theme::BG()).inner_margin(egui::Margin::same(8)))
             .show(ctx, |ui| {
+                // largeur réelle de la fenêtre : rien ne doit pousser le panneau au-delà
+                let total = ui.ctx().screen_rect().width() - 16.0;
+                ui.set_max_width(total);
                 ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
-                ui.horizontal(|ui| self.facade_strip(ui, rig, cfg));
-                ui.horizontal(|ui| {
-                    let h = 150.0;
-                    // --- Fréquence, plan de bandes, mini waterfall
-                    block().show(ui, |ui| {
-                        ui.set_width(352.0);
+                ui.horizontal(|ui| self.facade_strip(ui, rig, cfg, total));
+                ui.horizontal_top(|ui| {
+                    // hauteur des galvanomètres : suit la hauteur de l'écran (petit portable : plus bas)
+                    let sh = ui.ctx().screen_rect().height();
+                    let h = (150.0 + (sh - 768.0) * 0.16).clamp(150.0, 200.0);
+                    let audio_w = (total * 0.24).clamp(300.0, 380.0);
+                    let main_w = (total - audio_w - 52.0).max(760.0);
+                    theme::titled(ui, "Poste · fréquence et mesures", Some(main_w), |ui| {
                         ui.set_height(h);
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing.y = 4.0;
-                            plate(ui, "Fréquence");
-                            match rig {
-                                Some(r) => {
+                        ui.horizontal_top(|ui| {
+                            ui.spacing_mut().item_spacing.x = 10.0;
+                            // --- Afficheur de fréquence, plan de bandes, mini waterfall
+                            ui.vertical(|ui| {
+                                ui.set_width(372.0);
+                                ui.spacing_mut().item_spacing.y = 6.0;
+                                theme::inset().show(ui, |ui| {
+                                    ui.set_width(352.0);
+                                    ui.spacing_mut().item_spacing.y = 3.0;
                                     ui.horizontal(|ui| {
-                                        self.freq_display(ui, r.freq);
-                                        ui.label(RichText::new("MHz").size(15.0).color(theme::CYAN()));
+                                        ui.spacing_mut().item_spacing.x = 8.0;
+                                        self.freq_pills(ui, rig, cfg, 2);
+                                        match rig {
+                                            Some(r) => self.freq_display(ui, r.freq),
+                                            None => {
+                                                bold_text(ui, "--.---.---", 46.0, theme::MUTED());
+                                            }
+                                        }
+                                        ui.label(RichText::new("MHz").size(16.0).color(theme::TEXT()));
+                                        self.freq_pills(ui, rig, cfg, 4);
                                     });
-                                }
-                                None => {
-                                    ui.label(RichText::new("--.---.---").font(egui::FontId::monospace(34.0)).color(theme::MUTED()));
-                                }
-                            }
-                            self.freq_pills(ui, rig, cfg);
-                            if let Some(r) = rig {
-                                if let Some(f) = crate::band_plan_bar(ui, r.freq, r.tx) {
-                                    self.shared.rig_cmd(cat::RigCmd::Freq(f));
-                                }
-                            }
-                            let left = ui.available_height().max(18.0);
-                            if cfg.wf_enabled && !cfg.station_audio {
-                                // le grand waterfall est déjà affiché à droite
-                            } else if let (true, Some(tx)) = (cfg.wf_enabled, &self.wf_tex) {
-                                ui.add(egui::Image::new(egui::load::SizedTexture::new(tx.id(), egui::vec2(ui.available_width(), left))).corner_radius(4.0))
-                                    .on_hover_text(crate::i18n::tr("Waterfall (audio du poste)"));
-                            }
-                        });
-                    });
-                    // --- Galvanomètres
-                    let gw = ((ui.available_width() - 128.0 - 360.0 - 44.0) / 3.0).clamp(112.0, 180.0);
-                    block().inner_margin(egui::Margin::same(7)).show(ui, |ui| {
-                        ui.set_height(h + 6.0);
-                        ui.horizontal_centered(|ui| {
-                            ui.spacing_mut().item_spacing.x = 7.0;
+                                    self.freq_pills(ui, rig, cfg, 1 | 8);
+                                    if let Some(r) = rig {
+                                        if let Some(f) = crate::band_plan_bar(ui, r.freq, r.tx) {
+                                            self.shared.rig_cmd(cat::RigCmd::Freq(f));
+                                        }
+                                    }
+                                });
+                                theme::inset().inner_margin(egui::Margin::same(4)).show(ui, |ui| {
+                                    let size = egui::vec2(362.0, (h - 128.0).clamp(22.0, 72.0));
+                                    self.mini_wf(ui, size, rig, cfg, wf_max);
+                                });
+                            });
+                            let (sep, _) = ui.allocate_exact_size(egui::vec2(1.0, h), egui::Sense::hover());
+                            ui.painter().line_segment([sep.center_top(), sep.center_bottom()], Stroke::new(1.0_f32, theme::BORDER()));
+                            // --- Galvanomètres
+                            let gw = ((main_w - 372.0 - 1.0 - 116.0 - 56.0) / 3.0).clamp(105.0, 230.0);
                             let tx = rig.as_ref().map(|r| r.tx).unwrap_or(false);
                             let sz = egui::vec2(gw, h);
-                            // S-mètre
                             let sm = rig.as_ref().and_then(|r| if r.tx { None } else { r.smeter });
                             let s_frac = sm.map(|db| if db <= 0.0 { ((db + 54.0) / 54.0 * 0.6).max(0.0) } else { 0.6 + (db / 60.0).min(1.0) * 0.4 });
                             let s_txt = sm.map(|db| if db <= 0.0 { format!("S{}", ((db + 54.0) / 6.0).round().clamp(0.0, 9.0) as i32) } else { format!("S9+{db:.0}") });
                             let s_cap = format!("{} {}", crate::i18n::tr("S-MÈTRE"), s_txt.unwrap_or_default());
-                            gauge(ui, sz, "s", "S", "", s_cap.trim(), s_frac, &[(0.0, "1"), (0.2, "3"), (0.333, "5"), (0.467, "7"), (0.6, "9"), (0.733, "+20"), (0.867, "+40"), (1.0, "+60")], 0.6)
+                            gauge(ui, sz, "s", "S", "S", s_cap.trim(), s_frac, &[(0.0, "1"), (0.2, "3"), (0.333, "5"), (0.467, "7"), (0.6, "9"), (0.733, "+20"), (0.867, "+40"), (1.0, "+60")], 0.6)
                                 .on_hover_text(crate::i18n::tr("S-mètre (en réception)"));
-                            // ROS
                             let swr = rig.as_ref().and_then(|r| r.swr).filter(|_| tx);
                             let w_cap = match swr {
                                 Some(v) => format!("{} {}", crate::i18n::tr("ROS"), format!("{v:.1}").replace('.', crate::i18n::comma())),
@@ -185,7 +229,6 @@ impl super::App {
                             let fr = crate::swr_frac;
                             gauge(ui, sz, "swr", "ROS", "SWR", &w_cap, swr.map(fr), &[(0.0, "1"), (fr(1.5), "1,5"), (fr(2.0), "2"), (fr(3.0), "3"), (1.0, "∞")], fr(2.0))
                                 .on_hover_text(crate::i18n::tr("Rapport d'ondes stationnaires (en émission)"));
-                            // Puissance
                             let max_w = if QRP.contains(&cfg.cat_model.as_str()) { 10.0 } else { 100.0 };
                             let po = rig.as_ref().and_then(|r| r.po).filter(|_| tx);
                             let p_cap = match po {
@@ -194,45 +237,81 @@ impl super::App {
                             };
                             let lab: Vec<String> = (0..=4).map(|i| format!("{}", (max_w * i as f32 / 4.0).round())).collect();
                             let ticks: Vec<(f32, &str)> = lab.iter().enumerate().map(|(i, l)| (i as f32 / 4.0, l.as_str())).collect();
-                            gauge(ui, sz, "po", "PO", crate::i18n::tr("watts").as_str(), &p_cap, po.map(|w| w / max_w), &ticks, 1.0)
+                            gauge(ui, sz, "po", "PO", &crate::i18n::tr("PUISSANCE"), &p_cap, po.map(|w| w / max_w), &ticks, 0.88)
                                 .on_hover_text(crate::i18n::tr("Puissance de sortie (en émission, valeur approchée lue sur le galvanomètre du poste)"));
-                        });
-                    });
-                    // --- Tension et courant
-                    block().show(ui, |ui| {
-                        ui.set_width(104.0);
-                        ui.set_height(h);
-                        ui.vertical(|ui| {
-                            let (v, na) = {
-                                let st = self.shared.status.lock().unwrap();
-                                (st.rig_volts, st.rig_volts_na)
-                            };
-                            let low = v.map(|v| v < cfg.bat_rig_low).unwrap_or(false);
-                            let vt = v.map(|v| format!("{v:.1}").replace('.', crate::i18n::comma())).unwrap_or_else(|| "—".into());
-                            let vtip = if na { "Ce poste ne donne pas sa tension par le CAT" } else { "Tension d'alimentation du poste (lue toutes les 20 s)" };
-                            readout(ui, 104.0, "Tension", &vt, "V", if low { theme::RED() } else { theme::CYAN() }, vtip);
-                            ui.add_space(10.0);
-                            let id = rig.as_ref().and_then(|r| r.id).filter(|_| rig.as_ref().map(|r| r.tx).unwrap_or(false));
-                            let it = id.map(|a| format!("{a:.1}").replace('.', crate::i18n::comma())).unwrap_or_else(|| "—".into());
-                            readout(ui, 104.0, "Courant", &it, "A", theme::CYAN(), "Courant consommé en émission (valeur approchée lue sur le galvanomètre ID du poste)");
+                            // --- Tension et courant
+                            ui.vertical(|ui| {
+                                ui.add_space(14.0);
+                                let (v, na) = {
+                                    let st = self.shared.status.lock().unwrap();
+                                    (st.rig_volts, st.rig_volts_na)
+                                };
+                                let low = v.map(|v| v < cfg.bat_rig_low).unwrap_or(false);
+                                let vt = v.map(|v| format!("{v:.1}").replace('.', crate::i18n::comma())).unwrap_or_else(|| "—".into());
+                                let vtip = if na { "Ce poste ne donne pas sa tension par le CAT" } else { "Tension d'alimentation du poste (lue toutes les 20 s)" };
+                                readout(ui, 104.0, "Tension (VD)", &vt, "V", if low { theme::RED() } else { theme::AMBER() }, vtip);
+                                ui.add_space(14.0);
+                                let id = rig.as_ref().and_then(|r| r.id).filter(|_| tx);
+                                let it = id.map(|a| format!("{a:.1}").replace('.', crate::i18n::comma())).unwrap_or_else(|| "—".into());
+                                readout(ui, 104.0, "Courant (ID)", &it, "A", theme::AMBER(), "Courant consommé en émission (valeur approchée lue sur le galvanomètre ID du poste)");
+                            });
                         });
                     });
                     // --- Audio / DSP du poste, ou grand waterfall
-                    let w = (ui.available_width() - 22.0).max(200.0);
-                    block().inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                        self.wf_block(ui, egui::vec2(w, h + 8.0), rig, cfg, wf_msg, wf_max);
+                    let title = if cfg.station_audio { "Audio / DSP" } else { "Waterfall" };
+                    let w = (total - main_w - 52.0).max(240.0);
+                    theme::titled(ui, title, Some(w), |ui| {
+                        self.wf_block(ui, egui::vec2(w, h), rig, cfg, wf_msg, wf_max);
                     });
                 });
             });
     }
 
-    /// Bandeau du haut : opération (ou station), poste, GPS, horloge et propagation
-    fn facade_strip(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &Settings) {
-        let h = 50.0;
+    /// Petit waterfall sous l'afficheur de fréquence, gradué en Hz (ou en kHz réels en USB)
+    fn mini_wf(&mut self, ui: &mut egui::Ui, size: egui::Vec2, rig: &Option<cat::RigState>, cfg: &Settings, wf_max: f32) {
+        let tex = self.wf_tex.as_ref().map(|t| t.id());
+        match (cfg.wf_enabled, tex) {
+            (true, Some(id)) => {
+                let r = ui.add(egui::Image::new(egui::load::SizedTexture::new(id, size)).corner_radius(3.0));
+                let p = ui.painter_at(r.rect);
+                let usb = rig.as_ref().map(|g| g.mode.contains("USB")).unwrap_or(false);
+                for k in 0..=2 {
+                    let hz = wf_max * k as f32 / 2.0;
+                    let x = r.rect.left() + r.rect.width() * k as f32 / 2.0;
+                    let label = match rig {
+                        Some(g) if usb => format!("{:.1}", g.freq * 1000.0 + hz as f64 / 1000.0),
+                        _ => format!("{hz:.0}"),
+                    };
+                    let (al, dx) = match k {
+                        0 => (egui::Align2::LEFT_BOTTOM, 3.0),
+                        1 => (egui::Align2::CENTER_BOTTOM, 0.0),
+                        _ => (egui::Align2::RIGHT_BOTTOM, -3.0),
+                    };
+                    p.text(egui::pos2(x + dx, r.rect.bottom() - 1.0), al, label, egui::FontId::monospace(9.5), Color32::from_white_alpha(190));
+                }
+                r.on_hover_text(crate::i18n::tr("Waterfall de l'audio du poste"));
+            }
+            _ => {
+                ui.allocate_ui(size, |ui| {
+                    ui.centered_and_justified(|ui| {
+                        ui.label(
+                            RichText::new(crate::i18n::tr(if cfg.wf_enabled { "Waterfall : démarrage de l'audio…" } else { "Waterfall désactivé : Paramètres › Waterfall" }))
+                                .small()
+                                .color(theme::MUTED()),
+                        );
+                    });
+                });
+            }
+        }
+    }
+
+    /// Bandeau du haut : opération (ou station), VFO A/B, GPS, poste, horloge et propagation
+    fn facade_strip(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &Settings, total: f32) {
+        let h = 62.0;
         // --- Opération en cours ou station
         block().show(ui, |ui| {
             ui.set_height(h);
-            ui.set_min_width(300.0);
+            ui.set_min_width(280.0);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 match self.active_op().cloned() {
@@ -241,7 +320,8 @@ impl super::App {
                         let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0) as usize;
                         plate(ui, "Opération en cours");
                         let title = if o.title.is_empty() { o.refs.clone() } else { o.title.clone() };
-                        ui.label(RichText::new(crate::i18n::tr(format!("{title} — {}", o.station_callsign.to_uppercase()))).size(15.0).strong().color(theme::TEXT()));
+                        ui.set_max_width(320.0);
+                        ui.add(egui::Label::new(RichText::new(crate::i18n::tr(format!("{title} — {}", o.station_callsign.to_uppercase()))).size(14.5).strong().color(theme::TEXT())).truncate());
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
                             ui.label(RichText::new(crate::i18n::tr(format!("{n} QSO ·"))).small());
@@ -263,16 +343,72 @@ impl super::App {
                     None => {
                         plate(ui, "Station");
                         let (call, name) = self.active_profile().map(|p| (p.station_callsign.to_uppercase(), p.name.clone())).unwrap_or_default();
-                        ui.label(RichText::new(crate::i18n::tr(call)).size(15.0).strong().color(theme::TEXT()));
+                        ui.label(RichText::new(crate::i18n::tr(call)).size(14.5).strong().color(theme::TEXT()));
                         ui.label(RichText::new(crate::i18n::tr(format!("{name} · trafic courant"))).small().color(theme::MUTED()));
                     }
                 }
             });
         });
-        // --- Poste
+        // --- VFO A / VFO B
         block().show(ui, |ui| {
             ui.set_height(h);
-            ui.set_min_width(190.0);
+            ui.horizontal(|ui| {
+                let vfo = |ui: &mut egui::Ui, title: &str, f: Option<f64>, sub: &str, col: Color32| {
+                    ui.allocate_ui_with_layout(egui::vec2(100.0, h), egui::Layout::top_down(egui::Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.y = 0.0;
+                        plate(ui, title);
+                        let t = f.map(|f| format!("{f:.3}")).unwrap_or_else(|| "—".into());
+                        ui.label(RichText::new(crate::i18n::tr(t)).size(17.0).strong().color(col));
+                        ui.label(RichText::new(crate::i18n::tr(sub)).small().color(theme::MUTED()));
+                    });
+                };
+                let a = rig.as_ref().map(|r| r.freq);
+                let sub_a = match rig {
+                    Some(r) => format!("{} · {}", crate::bands::hamlib_mode(&r.mode), if r.tx { "émission" } else { "réception" }),
+                    None => String::new(),
+                };
+                vfo(ui, "VFO A", a, &sub_a, theme::AMBER());
+                let (sep, _) = ui.allocate_exact_size(egui::vec2(1.0, h - 8.0), egui::Sense::hover());
+                ui.painter().line_segment([sep.center_top(), sep.center_bottom()], Stroke::new(1.0_f32, theme::BORDER()));
+                let b = rig.as_ref().and_then(|r| r.vfo_b);
+                vfo(ui, "VFO B", b, if b.is_some() { "" } else { "non lu par ce poste" }, if b.is_some() { theme::AMBER() } else { theme::MUTED() });
+            });
+        });
+        // --- GPS
+        let (fix, gmsg) = {
+            let st = self.shared.status.lock().unwrap();
+            (st.gps.clone(), st.gps_msg.clone())
+        };
+        let gps_on = !cfg.gps_source.is_empty() && cfg.gps_source != "none";
+        let r = block()
+            .show(ui, |ui| {
+                ui.set_height(h);
+                ui.allocate_ui_with_layout(egui::vec2(100.0, h), egui::Layout::top_down(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    plate(ui, "GNSS / GPS");
+                    let (c, t) = match (&fix, gps_on) {
+                        (Some(f), _) => (theme::GREEN(), f.grid()),
+                        (None, true) => (theme::AMBER(), "recherche…".to_string()),
+                        (None, false) => (theme::MUTED(), "non utilisé".to_string()),
+                    };
+                    ui.label(RichText::new("📡").size(17.0).color(c));
+                    ui.label(RichText::new(crate::i18n::tr(t)).small().strong().color(c));
+                });
+            })
+            .response
+            .interact(egui::Sense::click());
+        let tip = match &fix {
+            Some(f) => format!("{:.5}, {:.5}{}", f.lat, f.lon, f.sats.map(|s| format!(" · {s} satellites")).unwrap_or_default()),
+            None if !gmsg.is_empty() => gmsg,
+            None => "Station › GPS pour brancher un récepteur GPS".into(),
+        };
+        if r.on_hover_text(crate::i18n::tr(tip)).clicked() {
+            self.gps_open();
+        }
+        // --- Poste (écran large seulement : l'état du CAT est aussi sous le VFO A et dans la barre d'état)
+        if total >= 1450.0 { block().show(ui, |ui| {
+            ui.set_height(h);
+            ui.set_min_width(170.0);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 plate(ui, "Poste");
@@ -298,43 +434,10 @@ impl super::App {
                 });
             });
         });
-        // --- GPS
-        let (fix, gmsg) = {
-            let st = self.shared.status.lock().unwrap();
-            (st.gps.clone(), st.gps_msg.clone())
-        };
-        let gps_on = !cfg.gps_source.is_empty() && cfg.gps_source != "none";
-        let r = block()
-            .show(ui, |ui| {
-                ui.set_height(h);
-                ui.set_min_width(120.0);
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    plate(ui, "GNSS / GPS");
-                    ui.horizontal(|ui| {
-                        let (c, t) = match (&fix, gps_on) {
-                            (Some(f), _) => (theme::GREEN(), f.grid()),
-                            (None, true) => (theme::AMBER(), "recherche…".to_string()),
-                            (None, false) => (theme::MUTED(), "non utilisé".to_string()),
-                        };
-                        ui.label(RichText::new("📡").size(18.0).color(c));
-                        ui.label(RichText::new(crate::i18n::tr(t)).monospace().strong().color(c));
-                    });
-                });
-            })
-            .response
-            .interact(egui::Sense::click());
-        let tip = match &fix {
-            Some(f) => format!("{:.5}, {:.5}{}", f.lat, f.lon, f.sats.map(|s| format!(" · {s} satellites")).unwrap_or_default()),
-            None if !gmsg.is_empty() => gmsg,
-            None => "Station › GPS pour brancher un récepteur GPS".into(),
-        };
-        if r.on_hover_text(crate::i18n::tr(tip)).clicked() {
-            self.gps_open();
         }
         // --- Horloge et propagation, calée à droite
-        let cw = 470.0;
-        ui.add_space((ui.available_width() - cw - 22.0).max(0.0));
+        let used = ui.min_rect().width();
+        let cw = (total - used - 34.0).clamp(250.0, 640.0);
         block().show(ui, |ui| {
             ui.set_height(h);
             ui.set_width(cw);
@@ -342,7 +445,7 @@ impl super::App {
         });
     }
 
-    /// Horloge UTC, heure locale, locator et propagation, sur une ligne
+    /// Horloge UTC, heure locale, locator et propagation
     fn clock_strip(&mut self, ui: &mut egui::Ui) {
         let now = chrono::Utc::now();
         let grid = self.active_profile().map(|p| p.my_gridsquare.clone()).unwrap_or_default();
@@ -351,17 +454,19 @@ impl super::App {
             (st.solar.clone(), st.solar_msg.clone())
         };
         ui.horizontal(|ui| {
-            ui.vertical(|ui| {
+            ui.vertical_centered(|ui| {
+                ui.set_width(120.0);
                 ui.spacing_mut().item_spacing.y = 0.0;
                 plate(ui, "Horloge UTC");
-                ui.label(RichText::new(crate::i18n::tr(now.format("%H:%M:%S").to_string())).font(egui::FontId::monospace(26.0)).color(theme::CYAN()));
+                bold_text(ui, &now.format("%H:%M:%S").to_string(), 25.0, theme::AMBER());
+                ui.label(RichText::new(crate::i18n::tr(now.format("%Y-%m-%d").to_string())).small().color(theme::MUTED()));
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.set_max_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = 1.0;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(crate::i18n::tr(format!("Locale {}", chrono::Local::now().format("%H:%M")))).monospace().size(12.5));
-                    ui.label(RichText::new(crate::i18n::tr(now.format("%d/%m/%Y").to_string())).small().color(theme::MUTED()));
+                    ui.label(RichText::new(crate::i18n::tr(format!("Locale {}", chrono::Local::now().format("%H:%M")))).size(13.5));
                     if !grid.is_empty() {
                         ui.label(RichText::new(crate::i18n::tr(grid.to_uppercase())).monospace().strong().color(theme::AMBER()));
                     }
@@ -370,8 +475,8 @@ impl super::App {
                 match &solar {
                     Some(s) => {
                         let r = ui
-                            .horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 3.0;
+                            .horizontal_wrapped(|ui| {
+                                ui.spacing_mut().item_spacing = egui::vec2(3.0, 1.0);
                                 for (k, v) in [("SFI", &s.sfi), ("A", &s.a), ("K", &s.k), ("SN", &s.sn)] {
                                     ui.label(RichText::new(crate::i18n::tr(k)).small().color(theme::MUTED()));
                                     ui.label(RichText::new(crate::i18n::tr(v)).small().strong());

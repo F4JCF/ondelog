@@ -57,7 +57,7 @@ pub fn BG() -> Color32 {
     if night() {
         Color32::from_rgb(8, 2, 2)
     } else if graphite() {
-        Color32::from_rgb(19, 21, 24)
+        Color32::from_rgb(29, 35, 43)
     } else {
         Color32::from_rgb(5, 19, 42)
     }
@@ -71,7 +71,7 @@ pub fn PANEL() -> Color32 {
     if night() {
         Color32::from_rgb(14, 4, 4)
     } else if graphite() {
-        Color32::from_rgb(25, 28, 32)
+        Color32::from_rgb(33, 40, 49)
     } else {
         Color32::from_rgb(7, 26, 53)
     }
@@ -85,7 +85,7 @@ pub fn CARD() -> Color32 {
     if night() {
         Color32::from_rgb(24, 6, 6)
     } else if graphite() {
-        Color32::from_rgb(33, 37, 42)
+        Color32::from_rgb(40, 48, 58)
     } else {
         Color32::from_rgb(11, 40, 78)
     }
@@ -99,7 +99,7 @@ pub fn BORDER() -> Color32 {
     if night() {
         Color32::from_rgb(110, 20, 16)
     } else if graphite() {
-        Color32::from_rgb(62, 69, 78)
+        Color32::from_rgb(80, 92, 107)
     } else {
         Color32::from_rgb(31, 111, 194)
     }
@@ -113,7 +113,7 @@ pub fn TEXT() -> Color32 {
     if night() {
         Color32::from_rgb(230, 70, 55)
     } else if graphite() {
-        Color32::from_rgb(229, 231, 234)
+        Color32::from_rgb(236, 239, 242)
     } else {
         Color32::from_rgb(234, 244, 255)
     }
@@ -127,7 +127,7 @@ pub fn MUTED() -> Color32 {
     if night() {
         Color32::from_rgb(150, 50, 40)
     } else if graphite() {
-        Color32::from_rgb(152, 159, 168)
+        Color32::from_rgb(170, 180, 192)
     } else {
         Color32::from_rgb(160, 190, 225)
     }
@@ -141,7 +141,7 @@ pub fn ACCENT() -> Color32 {
     if night() {
         Color32::from_rgb(200, 45, 30)
     } else if graphite() {
-        Color32::from_rgb(86, 152, 226)
+        Color32::from_rgb(92, 156, 228)
     } else {
         Color32::from_rgb(29, 140, 240)
     }
@@ -155,7 +155,7 @@ pub fn CYAN() -> Color32 {
     if night() {
         Color32::from_rgb(240, 110, 80)
     } else if graphite() {
-        Color32::from_rgb(255, 196, 92)
+        Color32::from_rgb(247, 190, 92)
     } else {
         Color32::from_rgb(80, 220, 255)
     }
@@ -183,7 +183,7 @@ pub fn AMBER() -> Color32 {
     if night() {
         Color32::from_rgb(220, 120, 40)
     } else if graphite() {
-        Color32::from_rgb(246, 184, 60)
+        Color32::from_rgb(247, 190, 92)
     } else {
         Color32::from_rgb(240, 175, 40)
     }
@@ -197,7 +197,7 @@ pub fn ORANGE() -> Color32 {
     if night() {
         Color32::from_rgb(235, 90, 40)
     } else if graphite() {
-        Color32::from_rgb(245, 146, 30)
+        Color32::from_rgb(240, 150, 48)
     } else {
         Color32::from_rgb(242, 140, 15)
     }
@@ -336,17 +336,18 @@ pub fn apply_visuals(ctx: &egui::Context) {
         v.widgets.open.corner_radius = r;
         if graphite() && !night() {
             let c = |r, g, b| Color32::from_rgb(r, g, b);
-            v.faint_bg_color = c(29, 33, 38);
+            v.faint_bg_color = c(45, 54, 65);
             v.selection.bg_fill = Color32::from_rgba_unmultiplied(230, 160, 50, 90);
             v.selection.stroke = Stroke::new(1.0_f32, Color32::WHITE);
-            v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, c(52, 58, 66));
-            v.widgets.inactive.bg_fill = c(44, 49, 56);
-            v.widgets.inactive.weak_bg_fill = c(44, 49, 56);
-            v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, c(72, 79, 89));
-            v.widgets.hovered.bg_fill = c(58, 65, 74);
-            v.widgets.hovered.weak_bg_fill = c(58, 65, 74);
-            v.widgets.active.bg_fill = c(84, 94, 108);
-            v.widgets.active.weak_bg_fill = c(84, 94, 108);
+            v.extreme_bg_color = c(26, 32, 40);
+            v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, c(62, 72, 84));
+            v.widgets.inactive.bg_fill = c(52, 61, 72);
+            v.widgets.inactive.weak_bg_fill = c(52, 61, 72);
+            v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, c(84, 96, 110));
+            v.widgets.hovered.bg_fill = c(66, 77, 90);
+            v.widgets.hovered.weak_bg_fill = c(66, 77, 90);
+            v.widgets.active.bg_fill = c(90, 104, 120);
+            v.widgets.active.weak_bg_fill = c(90, 104, 120);
         }
         if night() {
             let t = Stroke::new(1.0_f32, TEXT());
@@ -369,6 +370,12 @@ pub fn card() -> egui::Frame {
 }
 
 pub fn primary(text: &str) -> egui::Button<'static> {
+    if graphite() && !night() && !sun() {
+        // bouton principal façon façade : texte et cadre ambre sur fond sombre
+        return egui::Button::new(egui::RichText::new(crate::i18n::tr(text.to_string()).to_uppercase()).strong().color(AMBER()))
+            .fill(Color32::from_rgb(64, 54, 30))
+            .stroke(Stroke::new(1.5_f32, AMBER()));
+    }
     egui::Button::new(
         egui::RichText::new(crate::i18n::tr(text.to_string()))
             .strong()
@@ -384,4 +391,76 @@ pub fn section(ui: &mut egui::Ui, text: &str) {
             .strong()
             .color(MUTED()),
     );
+}
+
+/// Bande de titre des panneaux (aspect graphite)
+#[allow(non_snake_case)]
+pub fn TITLEBAR() -> Color32 {
+    if sun() {
+        Color32::from_rgb(225, 225, 225)
+    } else if night() {
+        Color32::from_rgb(34, 8, 8)
+    } else if graphite() {
+        Color32::from_rgb(53, 63, 76)
+    } else {
+        Color32::from_rgb(14, 52, 98)
+    }
+}
+
+/// Fond des afficheurs (fréquence, waterfall, tension…)
+#[allow(non_snake_case)]
+pub fn INSET() -> Color32 {
+    if sun() {
+        Color32::from_rgb(245, 245, 245)
+    } else if night() {
+        Color32::from_rgb(10, 2, 2)
+    } else if graphite() {
+        Color32::from_rgb(22, 27, 33)
+    } else {
+        Color32::from_rgb(6, 22, 46)
+    }
+}
+
+/// Cadre sombre d'un afficheur
+pub fn inset() -> egui::Frame {
+    egui::Frame::new()
+        .fill(INSET())
+        .stroke(Stroke::new(1.0_f32, BORDER()))
+        .corner_radius(egui::CornerRadius::same(6))
+        .inner_margin(egui::Margin::symmetric(10, 6))
+}
+
+/// Panneau à bande de titre, comme sur une façade : « TITRE » puis le contenu.
+/// width : largeur imposée du contenu (None : toute la place disponible)
+pub fn titled<R>(ui: &mut egui::Ui, title: &str, width: Option<f32>, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    egui::Frame::new()
+        .fill(CARD())
+        .stroke(Stroke::new(1.0_f32, BORDER()))
+        .corner_radius(egui::CornerRadius::same(8))
+        .show(ui, |ui| ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let w = width.map(|w| w + 20.0).unwrap_or_else(|| ui.available_width());
+            let (r, _) = ui.allocate_exact_size(egui::vec2(w, 26.0), egui::Sense::hover());
+            let p = ui.painter();
+            p.rect_filled(r, egui::CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 }, TITLEBAR());
+            p.line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0_f32, BORDER()));
+            p.text(
+                r.left_center() + egui::vec2(12.0, 0.0),
+                egui::Align2::LEFT_CENTER,
+                crate::i18n::tr(title).to_uppercase(),
+                FontId::proportional(13.5),
+                TEXT(),
+            );
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(10, 8))
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 6.0;
+                    if let Some(w) = width {
+                        ui.set_width(w);
+                    }
+                    add(ui)
+                })
+                .inner
+        }).inner)
+        .inner
 }

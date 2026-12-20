@@ -1968,3 +1968,19 @@ Réessayer maintenant	Retry now
 Surveiller la connexion	Watch the connection
 Décochez si OndeLog se croit hors ligne alors que le réseau marche (pare-feu qui bloque les essais de connexion).	Uncheck if OndeLog thinks it is offline while the network works (firewall blocking the connection tests).
 Les envois manuels (menu QSL), le cluster DX, APRS-IS et WSPRnet reprennent aussi d'eux-mêmes au retour du réseau. La sauvegarde Nextcloud part à l'arrivée au domicile.	Manual uploads (QSL menu), the DX cluster, APRS-IS and WSPRnet also resume on their own when the network returns. The Nextcloud backup starts when you get home.
+Poste · fréquence et mesures	Radio · frequency and meters
+Audio / DSP	Audio / DSP
+Waterfall de l'audio du poste	Radio audio waterfall
+Waterfall : démarrage de l'audio…	Waterfall: starting audio…
+Tension (VD)	Voltage (VD)
+Courant (ID)	Current (ID)
+VFO A	VFO A
+VFO B	VFO B
+non lu par ce poste	not read from this radio
+{} · émission	{} · transmit
+{} · réception	{} · receive
+Opération / Nouveau QSO	Operation / New QSO
+Indicatif / saisie du QSO	Callsign / QSO entry
+Carnet de trafic des QSO	QSO traffic log
+EFFACER (ÉCHAP)	CLEAR (ESC)
+ENREGISTRER LES MODIFICATIONS	SAVE CHANGES
