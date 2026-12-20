@@ -146,6 +146,14 @@ impl App {
                     })
                     .filter(|s| mode_ok(&s.mode))
                     .collect();
+                // ordre d'arrivée : le spot le plus récent en haut
+                let mut rows = rows;
+                let now_min = {
+                    use chrono::Timelike;
+                    let n = chrono::Utc::now();
+                    (n.hour() * 60 + n.minute()) as i64
+                };
+                rows.sort_by_key(|s| crate::spots::age_min(&s.time, now_min));
                 // entités et îles qui manquent (mêmes règles que les alertes DX)
                 let rules = self.dx_rules();
                 let badges: Vec<Option<crate::dxalert::Why>> =

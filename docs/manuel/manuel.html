@@ -121,7 +121,7 @@
 <p>OndeLog s'ouvre à la taille de l'écran du PC, et la mise en page suit la taille de la fenêtre : les galvanomètres et les panneaux se réduisent sur un petit écran de portable (1366 × 768) et s'agrandissent sur un grand écran. De haut en bas et de gauche à droite :</p>
 <ul>
   <li><b>Menus</b> : Fichier, Station, Opération, QSL, Réseau, Trafic, Affichage, Paramètres, Mise à jour, Aide. À droite, le <b>profil actif</b>.</li>
-  <li><b>Bandeau du haut</b>, présenté comme la façade d'un poste :
+  <li><b>Bandeau du haut</b>, présenté comme la façade d'un poste. Ses vignettes ont toutes la même taille, calculée selon la largeur de l'écran ; un texte trop long est coupé, le détail reste au survol :
     <ul>
       <li><b>Opération en cours</b> (pendant une activation) : titre, indicatif, références, nombre de QSO et seuil de validation. En trafic courant : l'indicatif et le nom du profil.</li>
       <li><b>VFO A / VFO B</b> : la fréquence du VFO A (mode, réception ou émission) et celle du VFO B quand le poste la donne (Yaesu, Kenwood, Elecraft, Icom récents).</li>
@@ -420,7 +420,7 @@
 
 <h2 id="spots" class="pb">12. Spots et DX cluster</h2>
 <figure><img src="img/spots.jpg" alt=""><figcaption>Trafic › Spots, onglet DX cluster</figcaption></figure>
-<p><i>Trafic › Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…</i> ouvre la liste des stations signalées en ce moment.</p>
+<p><i>Trafic › Spots POTA, WWFF, SOTA, WWBOTA et DX cluster…</i> ouvre la liste des stations signalées en ce moment. Dans tous les onglets, les spots sont classés <b>par ordre d'arrivée, le plus récent en haut</b> (un spot de la veille, juste avant minuit UTC, reste bien en bas).</p>
 <ul>
   <li><b>Onglets POTA, WWFF, SOTA et WWBOTA</b> : les activateurs en cours, avec leur référence et le nom du site. La liste se met à jour toutes les minutes tant que la fenêtre est ouverte, ou tout de suite avec <b>Actualiser</b>.</li>
   <li><b>Onglet DX cluster</b> : choisissez un nœud dans la liste (par exemple <code>dxc.ve7cc.net:23</code>), puis <b>Connecter</b>. OndeLog s'identifie avec l'indicatif du profil actif, sans /P. Les 300 derniers spots sont gardés, un seul par station et par bande. Le champ <i>commande</i> envoie une commande au cluster (<code>sh/dx 30</code>, <code>set/filter</code>…).</li>

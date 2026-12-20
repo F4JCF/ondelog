@@ -260,7 +260,7 @@ pub fn parse_dx_line(line: &str) -> Option<Spot> {
     // l'heure « 2140Z » termine la ligne (parfois suivie d'un locator)
     let words: Vec<&str> = rest.split_whitespace().collect();
     let tpos = words.iter().rposition(|w| {
-        w.len() == 5 && w.ends_with('Z') && w[..4].chars().all(|c| c.is_ascii_digit())
+        w.len() == 5 && w.ends_with('Z') && w.get(..4).map(|d| d.chars().all(|c| c.is_ascii_digit())).unwrap_or(false)
     })?;
     let t = words[tpos];
     let comment = words[..tpos].join(" ");
@@ -270,7 +270,7 @@ pub fn parse_dx_line(line: &str) -> Option<Spot> {
     }
     Some(Spot {
         source: "DX",
-        time: format!("{}:{}", &t[..2], &t[2..4]),
+        time: format!("{}:{}", t.get(..2).unwrap_or("00"), t.get(2..4).unwrap_or("00")),
         call: call.to_uppercase(),
         hz,
         mode: guess_mode(hz, &comment),
@@ -642,5 +642,21 @@ mod tests {
         assert_eq!(rig_mode_for("SSB", 7_100_000).as_deref(), Some("LSB"));
         assert_eq!(rig_mode_for("SSB", 14_200_000).as_deref(), Some("USB"));
         assert_eq!(rig_mode_for("FT8", 14_074_000).as_deref(), Some("PKTUSB"));
+    }
+}
+
+/// Âge d'un spot en minutes d'après son heure « HH:MM » UTC (le passage de minuit est pris en compte)
+pub fn age_min(time: &str, now_min: i64) -> i64 {
+    let h: i64 = time.get(..2).and_then(|x| x.parse().ok()).unwrap_or(0);
+    let m: i64 = time.get(3..5).and_then(|x| x.parse().ok()).unwrap_or(0);
+    (now_min - (h * 60 + m)).rem_euclid(1440)
+}
+
+#[cfg(test)]
+mod tri {
+    #[test]
+    fn age() {
+        assert_eq!(super::age_min("23:58", 2), 4);
+        assert_eq!(super::age_min("21:05", 21 * 60 + 23), 18);
     }
 }

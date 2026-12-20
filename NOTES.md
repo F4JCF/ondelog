@@ -1,3 +1,11 @@
+## OndeLog 0.57.0
+
+**Spots dans l'ordre d'arrivée et bandeau du haut régulier**
+
+- Trafic › Spots : dans tous les onglets (POTA, WWFF, SOTA, WWBOTA, DX cluster), le spot le plus récent est en haut, les plus anciens en bas, y compris au passage de minuit UTC.
+- Bandeau du haut : les vignettes Opération, VFO A/B, GPS, Poste et Horloge ont toutes la même largeur et la même hauteur, calculées selon la largeur de l'écran ; un texte trop long est coupé au lieu d'agrandir la vignette.
+- Mode d'emploi mis à jour (chapitres 4 et 12).
+
 ## OndeLog 0.56.0
 
 **Export au format de chaque programme** (Opération › Exporter pour POTA / WWFF / SOTA)

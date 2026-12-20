@@ -11,6 +11,14 @@ pub fn plate(ui: &mut egui::Ui, text: &str) {
 }
 
 /// Cadre d'un bloc du bandeau
+/// Case de taille fixe : le contenu ne peut ni l'agrandir ni déborder (il est rogné)
+fn cell(ui: &mut egui::Ui, size: egui::Vec2, layout: egui::Layout, add: impl FnOnce(&mut egui::Ui)) {
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(layout));
+    child.set_clip_rect(rect.intersect(ui.clip_rect()));
+    add(&mut child);
+}
+
 fn block() -> egui::Frame {
     theme::card().corner_radius(8).inner_margin(egui::Margin::symmetric(12, 6))
 }
@@ -307,12 +315,14 @@ impl super::App {
 
     /// Bandeau du haut : opération (ou station), VFO A/B, GPS, poste, horloge et propagation
     fn facade_strip(&mut self, ui: &mut egui::Ui, rig: &Option<cat::RigState>, cfg: &Settings, total: f32) {
-        let h = 62.0;
+        let h = 58.0;
+        ui.spacing_mut().interact_size.y = 12.0;
+        // vignettes toutes de la même taille (5 sur un écran large, 4 sans « Poste » sinon)
+        let n = if total >= 1450.0 { 5.0 } else { 4.0 };
+        let bw = ((total - (n - 1.0) * 8.0 - 4.0) / n - 26.0).floor();
         // --- Opération en cours ou station
         block().show(ui, |ui| {
-            ui.set_height(h);
-            ui.set_min_width(280.0);
-            ui.vertical(|ui| {
+            cell(ui, egui::vec2(bw, h), egui::Layout::top_down(egui::Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 match self.active_op().cloned() {
                     Some(o) => {
@@ -320,7 +330,6 @@ impl super::App {
                         let thr = refs::program(&o.program).map(|p| p.threshold).unwrap_or(0) as usize;
                         plate(ui, "Opération en cours");
                         let title = if o.title.is_empty() { o.refs.clone() } else { o.title.clone() };
-                        ui.set_max_width(320.0);
                         ui.add(egui::Label::new(RichText::new(crate::i18n::tr(format!("{title} — {}", o.station_callsign.to_uppercase()))).size(14.5).strong().color(theme::TEXT())).truncate());
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
@@ -351,10 +360,11 @@ impl super::App {
         });
         // --- VFO A / VFO B
         block().show(ui, |ui| {
-            ui.set_height(h);
-            ui.horizontal(|ui| {
+            cell(ui, egui::vec2(bw, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let vw = ((bw - 1.0 - 2.0 * ui.spacing().item_spacing.x) / 2.0).floor();
                 let vfo = |ui: &mut egui::Ui, title: &str, f: Option<f64>, sub: &str, col: Color32| {
-                    ui.allocate_ui_with_layout(egui::vec2(100.0, h), egui::Layout::top_down(egui::Align::Center), |ui| {
+                    ui.allocate_ui_with_layout(egui::vec2(vw, h - 2.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+                        ui.set_width(vw);
                         ui.spacing_mut().item_spacing.y = 0.0;
                         plate(ui, title);
                         let t = f.map(|f| format!("{f:.3}")).unwrap_or_else(|| "—".into());
@@ -382,8 +392,7 @@ impl super::App {
         let gps_on = !cfg.gps_source.is_empty() && cfg.gps_source != "none";
         let r = block()
             .show(ui, |ui| {
-                ui.set_height(h);
-                ui.allocate_ui_with_layout(egui::vec2(100.0, h), egui::Layout::top_down(egui::Align::Center), |ui| {
+                cell(ui, egui::vec2(bw, h), egui::Layout::top_down(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
                     plate(ui, "GNSS / GPS");
                     let (c, t) = match (&fix, gps_on) {
@@ -407,9 +416,7 @@ impl super::App {
         }
         // --- Poste (écran large seulement : l'état du CAT est aussi sous le VFO A et dans la barre d'état)
         if total >= 1450.0 { block().show(ui, |ui| {
-            ui.set_height(h);
-            ui.set_min_width(170.0);
-            ui.vertical(|ui| {
+            cell(ui, egui::vec2(bw, h), egui::Layout::top_down(egui::Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 plate(ui, "Poste");
                 let name = match cfg.rig_backend.as_str() {
@@ -436,12 +443,8 @@ impl super::App {
         });
         }
         // --- Horloge et propagation, calée à droite
-        let used = ui.min_rect().width();
-        let cw = (total - used - 34.0).clamp(250.0, 640.0);
         block().show(ui, |ui| {
-            ui.set_height(h);
-            ui.set_width(cw);
-            self.clock_strip(ui);
+                        cell(ui, egui::vec2(bw, h), egui::Layout::left_to_right(egui::Align::Min), |ui| self.clock_strip(ui));
         });
     }
 
@@ -454,16 +457,15 @@ impl super::App {
             (st.solar.clone(), st.solar_msg.clone())
         };
         ui.horizontal(|ui| {
-            ui.vertical_centered(|ui| {
-                ui.set_width(120.0);
+            cell(ui, egui::vec2(104.0, 56.0), egui::Layout::top_down(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 plate(ui, "Horloge UTC");
-                bold_text(ui, &now.format("%H:%M:%S").to_string(), 25.0, theme::AMBER());
+                bold_text(ui, &now.format("%H:%M:%S").to_string(), 22.0, theme::AMBER());
                 ui.label(RichText::new(crate::i18n::tr(now.format("%Y-%m-%d").to_string())).small().color(theme::MUTED()));
             });
             ui.separator();
-            ui.vertical(|ui| {
-                ui.set_max_width(ui.available_width());
+            let rw = ui.available_width().max(60.0);
+            cell(ui, egui::vec2(rw, 56.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(crate::i18n::tr(format!("Locale {}", chrono::Local::now().format("%H:%M")))).size(13.5));
@@ -475,13 +477,15 @@ impl super::App {
                 match &solar {
                     Some(s) => {
                         let r = ui
-                            .horizontal_wrapped(|ui| {
+                            .vertical(|ui| {
                                 ui.spacing_mut().item_spacing = egui::vec2(3.0, 1.0);
+                                ui.horizontal(|ui| {
                                 for (k, v) in [("SFI", &s.sfi), ("A", &s.a), ("K", &s.k), ("SN", &s.sn)] {
                                     ui.label(RichText::new(crate::i18n::tr(k)).small().color(theme::MUTED()));
                                     ui.label(RichText::new(crate::i18n::tr(v)).small().strong());
                                 }
-                                ui.add_space(4.0);
+                                });
+                                ui.horizontal(|ui| {
                                 let when = if day { "day" } else { "night" };
                                 for g in crate::solar::BAND_GROUPS {
                                     let cond = s.bands.get(&(g.to_string(), when.to_string())).map(|x| x.as_str()).unwrap_or("");
@@ -494,7 +498,10 @@ impl super::App {
                                     ui.label(RichText::new(crate::i18n::tr(g.replace("m-", "-").replace('m', ""))).small());
                                     ui.label(RichText::new("●").small().color(col));
                                 }
-                                ui.label(RichText::new(crate::i18n::tr(if day { "(jour)" } else { "(nuit)" })).small().color(theme::MUTED()));
+                                if ui.available_width() > 34.0 {
+                                    ui.label(RichText::new(crate::i18n::tr(if day { "(jour)" } else { "(nuit)" })).small().color(theme::MUTED()));
+                                }
+                                });
                             })
                             .response;
                         let fr = |c: &str| match c {
