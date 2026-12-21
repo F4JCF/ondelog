@@ -17,6 +17,8 @@ pub struct Status {
     pub peers: HashMap<String, PeerInfo>,
     pub sync_msg: String,
     pub backup_msg: String,
+    /// résultat de la dernière synchro par Nextcloud
+    pub cloud_msg: String,
     pub at_home: Option<bool>,
     pub rig: Option<crate::cat::RigState>,
     pub rig_msg: String,

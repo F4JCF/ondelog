@@ -27,13 +27,13 @@ pub fn group_id(key: &str) -> String {
     hex::encode(&h[..8])
 }
 
-fn mac(key: &str, data: &str) -> String {
+pub(crate) fn mac(key: &str, data: &str) -> String {
     let mut m = HmacSha256::new_from_slice(key.as_bytes()).unwrap();
     m.update(data.as_bytes());
     hex::encode(m.finalize().into_bytes())
 }
 
-fn verify(key: &str, data: &str, given: &str) -> bool {
+pub(crate) fn verify(key: &str, data: &str, given: &str) -> bool {
     let Ok(bytes) = hex::decode(given) else {
         return false;
     };
@@ -474,4 +474,64 @@ mod tests {
         b.settings.write().unwrap().sync_key = "autre".into();
         assert!(sync_with(&a, addr).is_err());
     }
+
+    /// Banc d'essai avec l'appli Android (android/app/src/test/.../CoreTest.kt, test interopWithPc) :
+    /// ONDELOG_BANC=/tmp/banc cargo test --release -- --ignored banc_android
+    /// puis, dans android/ : ONDELOG_BANC=/tmp/banc ./gradlew testDebugUnitTest
+    #[test]
+    #[ignore]
+    fn banc_android() {
+        let dir = std::path::PathBuf::from(std::env::var("ONDELOG_BANC").unwrap_or("/tmp/banc".into()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let pc = mk("PC fixe", &dir);
+        pc.settings.write().unwrap().sync_key = "cle-banc".into();
+        let d = Db::open(&pc.db_path).unwrap();
+        let id = pc.settings().device_id;
+        let mut p = Profile { name: "Portable".into(), station_callsign: "F4JCF/P".into(), ..Default::default() };
+        d.save_profile(&mut p);
+        let mut q = qso("F5PC1");
+        q.extra.insert("MY_SIG".into(), "POTA".into());
+        d.save_local(&mut q, &id).unwrap();
+        let l = TcpListener::bind("127.0.0.1:47990").unwrap();
+        let s2 = pc.clone();
+        std::thread::spawn(move || {
+            for st in l.incoming().flatten() {
+                if let Err(e) = serve(&s2, st) {
+                    eprintln!("serve : {e}");
+                }
+            }
+        });
+        // attente du serveur du téléphone (après sa 1re synchro comme client)
+        let ready = dir.join("kotlin_ready");
+        let t0 = Instant::now();
+        while !ready.exists() {
+            assert!(t0.elapsed() < Duration::from_secs(300), "pas de téléphone");
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        let got: Vec<String> = d.all_active().iter().map(|q| q.call.clone()).collect();
+        assert!(got.contains(&"K1PHONE".to_string()), "{got:?}");
+        assert_eq!(d.operations(false).len(), 1);
+        assert_eq!(d.operations(false)[0].refs, "FR-0099");
+        let mut e = d.get(&q.uuid).unwrap();
+        e.name = "modifié sur le PC".into();
+        std::thread::sleep(Duration::from_millis(5));
+        d.save_local(&mut e, &id).unwrap();
+        let port: u16 = std::fs::read_to_string(&ready).unwrap().trim().parse().unwrap();
+        let (rx, tx) = sync_with(&pc, SocketAddr::from(([127, 0, 0, 1], port))).unwrap();
+        eprintln!("PC client : {rx} reçu(s), {tx} envoyé(s)");
+        // tx : la modif + au plus K1PHONE renvoyé une fois (déjà connu du téléphone, ignoré)
+        assert!(rx == 1 && (1..=2).contains(&tx), "{rx} {tx}");
+        let mut calls: Vec<String> = d.all_active().iter().map(|q| q.call.clone()).collect();
+        calls.sort();
+        assert_eq!(calls, ["F5PC1", "K1PHONE", "K2PHONE"]);
+        let k2 = d.all_active().into_iter().find(|q| q.call == "K2PHONE").unwrap();
+        assert_eq!(k2.mode, "CW");
+        let t0 = Instant::now();
+        while !dir.join("kotlin_done").exists() {
+            assert!(t0.elapsed() < Duration::from_secs(60), "le téléphone n'a pas fini");
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
+
 }

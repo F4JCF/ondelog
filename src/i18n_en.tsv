@@ -2024,3 +2024,10 @@ Remplacer le scan de la carte papier…	Replace the paper card scan…
 Image (JPEG, PNG) de la carte reçue : elle est copiée dans le dossier des données et le QSO est marqué QSL papier reçue	Image (JPEG, PNG) of the received card: it is copied to the data folder and the QSO is marked paper QSL received
 Carte QSL reçue	Received QSL card
 Ouvrir avec le visualiseur d'images	Open with the image viewer
+Synchro par Nextcloud (téléphone Android)	Sync through Nextcloud (Android phone)
+Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local	Also exchange QSOs through Nextcloud with the phone and devices outside the local network
+Toutes les (min)	Every (min)
+Renseignez d'abord une clé de synchro (onglet Synchro) : la même que sur le téléphone.	First enter a sync key (Sync tab): the same as on the phone.
+Utilise le même serveur, le même dossier et la même clé de synchro que le téléphone. Fonctionne même si le PC n'est pas au domicile, dès que le serveur répond.	Uses the same server, folder and sync key as the phone. Works even when the PC is away from home, as soon as the server answers.
+Synchro Nextcloud à {} : {} reçu(s), {} envoyé(s), {} autre(s) appareil(s)	Nextcloud sync at {}: {} received, {} sent, {} other device(s)
+Synchro Nextcloud échouée à {} : {}	Nextcloud sync failed at {}: {}
