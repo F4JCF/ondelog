@@ -125,12 +125,8 @@ pub fn gauge(
         p.line_segment([at(*fr, 0.88), at(*fr, 1.0)], Stroke::new(1.5_f32, c));
         p.text(at(*fr, 0.79), egui::Align2::CENTER_CENTER, *lab, egui::FontId::proportional(fsz), c);
     }
-    let big_sz = (r * 0.22).clamp(14.0, 26.0);
-    let bp = pivot - egui::vec2(0.0, r * 0.52);
-    let g = p.layout_no_wrap(big.to_string(), egui::FontId::proportional(big_sz), ink);
-    let gp = bp - g.size() / 2.0;
-    p.galley(gp + egui::vec2(0.7, 0.0), g.clone(), ink);
-    p.galley(gp, g, ink);
+    // pas de grand libellé au centre du cadran (retiré à sa demande) : le nom est sous le galvanomètre
+    let _ = big;
     if !sub.is_empty() {
         p.text(pivot - egui::vec2(0.0, r * 0.33), egui::Align2::CENTER_CENTER, sub, egui::FontId::proportional(fsz), ink);
     }

@@ -1,3 +1,7 @@
+## OndeLog 0.61.1
+
+- Galvanomètres S-mètre, ROS et puissance : les grands libellés « S », « ROS » et « PO » au centre des cadrans sont retirés ; le nom reste sous chaque cadran.
+
 ## OndeLog 0.61.0
 
 **QSL reçues visibles dans « Modifier le QSO »**
