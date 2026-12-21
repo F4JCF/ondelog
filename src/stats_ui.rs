@@ -153,7 +153,8 @@ impl super::App {
             .min_width(820.0)
             .min_height(420.0)
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.horizontal(|ui| {
                     for (i, t) in ["Général", "Mes chasseurs", "Activateurs chassés", "Diplômes"].iter().enumerate() {
                         ui.selectable_value(&mut st.tab, i, crate::i18n::tr(*t));

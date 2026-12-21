@@ -139,7 +139,8 @@ impl App {
         let mut stop = false;
         let mut set_call: Option<String> = None;
         let mut mem: Option<u8> = None;
-        egui::Window::new(crate::i18n::tr("📻 CW au clavier")).open(&mut open).default_size([560.0, 640.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("📻 CW au clavier")).open(&mut open).default_size([560.0, 640.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             egui::Grid::new("cwg").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label(crate::i18n::tr("Émission"));
                 egui::ComboBox::from_id_salt("cwm")

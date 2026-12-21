@@ -117,7 +117,8 @@ impl App {
         let mut call_to: Option<String> = None;
         let mut log_now = false;
         let mut set_call: Option<String> = None;
-        egui::Window::new(crate::i18n::tr("📡 VARA")).open(&mut open).default_size([720.0, 600.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("📡 VARA")).open(&mut open).default_size([720.0, 600.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             ui.set_min_width(640.0);
             let g = st.lock().unwrap();
             // état

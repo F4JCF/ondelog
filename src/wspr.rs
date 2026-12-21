@@ -84,7 +84,7 @@ fn pack_call(call: &str) -> Result<u32, String> {
 fn pack_grid_power(grid: &str, dbm: i32) -> Result<u32, String> {
     let g: Vec<char> = grid.trim().to_uppercase().chars().collect();
     if g.len() < 4 || !('A'..='R').contains(&g[0]) || !('A'..='R').contains(&g[1]) || !g[2].is_ascii_digit() || !g[3].is_ascii_digit() {
-        return Err("locator invalide (4 caractères, ex. JN33)".into());
+        return Err("locator invalide (4 caractères, ex. JN18)".into());
     }
     if !valid_dbm(dbm) {
         return Err("puissance invalide (0 à 60 dBm, finissant par 0, 3 ou 7)".into());

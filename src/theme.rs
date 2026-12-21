@@ -464,3 +464,16 @@ pub fn titled<R>(ui: &mut egui::Ui, title: &str, width: Option<f32>, add: impl F
         }).inner)
         .inner
 }
+
+/// Zone de l'écran du logiciel (mise à jour à chaque image) : les fenêtres d'outils s'ouvrent à cette taille
+static SCREEN: std::sync::Mutex<Option<egui::Rect>> = std::sync::Mutex::new(None);
+
+pub fn set_screen(r: egui::Rect) {
+    *SCREEN.lock().unwrap() = Some(r);
+}
+
+/// Rectangle d'une fenêtre ouverte « à la taille de l'écran » : sous la barre de menus, au-dessus de la barre d'état
+pub fn full_rect() -> egui::Rect {
+    let r = SCREEN.lock().unwrap().unwrap_or(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 760.0)));
+    egui::Rect::from_min_max(egui::pos2(r.left() + 8.0, r.top() + 30.0), egui::pos2(r.right() - 8.0, r.bottom() - 34.0))
+}

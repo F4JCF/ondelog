@@ -481,7 +481,7 @@ Un émetteur (mono ou multi-mono)	One transmitter (single or multi-single)
 WAE DX Contest BLU	WAE DX Contest SSB
 année de licence, ex. 98	license year, e.g. 98
 département, ex. 06	department, e.g. 06
-locator, ex. JN33MO	locator, e.g. JN33MO
+locator, ex. JN18EU	locator, e.g. JN18EU
 pays, ex. F	country, e.g. F
 puissance, ex. 100	power, e.g. 100
 zone CQ, ex. 14	CQ zone, e.g. 14
@@ -1595,7 +1595,7 @@ indiquez la nouvelle valeur (pour effacer le champ : « Vider le champ »)	enter
 indiquez le texte à chercher	enter the text to find
 bande inconnue : {}	unknown band: {}
 fréquence en MHz, par exemple 14.074	frequency in MHz, for example 14.074
-locator de 4, 6 ou 8 caractères, par exemple JN33 ou JN33MO	locator of 4, 6 or 8 characters, for example JN33 or JN33MO
+locator de 4, 6 ou 8 caractères, par exemple JN18 ou JN18EU	locator of 4, 6 or 8 characters, for example JN18 or JN18EU
 C4FM (Fusion)	C4FM (Fusion)
 Clé API du carnet	Logbook API key
 Tester la clé	Test the key
@@ -2024,6 +2024,24 @@ Remplacer le scan de la carte papier…	Replace the paper card scan…
 Image (JPEG, PNG) de la carte reçue : elle est copiée dans le dossier des données et le QSO est marqué QSL papier reçue	Image (JPEG, PNG) of the received card: it is copied to the data folder and the QSO is marked paper QSL received
 Carte QSL reçue	Received QSL card
 Ouvrir avec le visualiseur d'images	Open with the image viewer
+Clic : changer cette colonne pour tous les QSO sélectionnés (ou tous ceux affichés)	Click: change this column for all selected QSOs (or all displayed ones)
+✏ Modifier toute la colonne « {} »…	✏ Edit the whole "{}" column…
+QSO affichés dans le carnet ({})	QSOs displayed in the log ({})
+Recherche du nom : aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC (Paramètres › Recherche ; chaque PC a ses propres réglages)	Name lookup: no QRZ.com, HamQTH or QRZCQ login on this PC (Settings › Lookup; each PC has its own settings)
+Recherche du nom désactivée sur ce PC (Paramètres › Recherche, première case)	Name lookup is turned off on this PC (Settings › Lookup, first box)
+Batterie ext.	Ext. battery
+⚡ secteur ou en charge	⚡ mains or charging
+Tension au-dessus de 13,75 V : alimentation secteur ou batterie en charge.	Voltage above 13.75 V: mains supply or battery charging.
+Estimation d'après la tension au repos lue par le CAT, la capacité ({} Ah, {}) et une consommation moyenne de {} A (réception et part d'émission des 30 dernières minutes). Réglages : Paramètres › Général.	Estimate from the resting voltage read over CAT, the capacity ({} Ah, {}) and an average draw of {} A (receive and share of transmit over the last 30 minutes). Settings: Settings › General.
+autonomie {}	runtime {}
+Batterie extérieure : charge et autonomie estimées (Paramètres › Général)	External battery: estimated charge and runtime (Settings › General)
+Batterie extérieure du poste	Radio's external battery
+Afficher la charge et l'autonomie dans la vignette Station	Show charge and runtime in the Station tile
+Plomb (AGM, gel)	Lead-acid (AGM, gel)
+Capacité	Capacity
+Consommation : réception	Draw: receive
+Estimation d'après la tension au repos lue par le CAT. En émission, l'intensité lue par le poste remplace la valeur saisie. FT-991A à 100 W : environ 1,5 A en réception, 20 A en émission (10 A en BLU).	Estimate from the resting voltage read over CAT. While transmitting, the current read from the radio replaces the value entered. FT-991A at 100 W: about 1.5 A on receive, 20 A on transmit (10 A on SSB).
+plomb	lead-acid
 Synchro par Nextcloud (téléphone Android)	Sync through Nextcloud (Android phone)
 Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local	Also exchange QSOs through Nextcloud with the phone and devices outside the local network
 Toutes les (min)	Every (min)

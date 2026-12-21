@@ -125,12 +125,8 @@ pub fn gauge(
         p.line_segment([at(*fr, 0.88), at(*fr, 1.0)], Stroke::new(1.5_f32, c));
         p.text(at(*fr, 0.79), egui::Align2::CENTER_CENTER, *lab, egui::FontId::proportional(fsz), c);
     }
-    let big_sz = (r * 0.22).clamp(14.0, 26.0);
-    let bp = pivot - egui::vec2(0.0, r * 0.52);
-    let g = p.layout_no_wrap(big.to_string(), egui::FontId::proportional(big_sz), ink);
-    let gp = bp - g.size() / 2.0;
-    p.galley(gp + egui::vec2(0.7, 0.0), g.clone(), ink);
-    p.galley(gp, g, ink);
+    // pas de grand libellé au centre du cadran (retiré à sa demande) : le nom est sous le galvanomètre
+    let _ = big;
     if !sub.is_empty() {
         p.text(pivot - egui::vec2(0.0, r * 0.33), egui::Align2::CENTER_CENTER, sub, egui::FontId::proportional(fsz), ink);
     }
@@ -145,6 +141,48 @@ pub fn gauge(
 }
 
 /// Petit afficheur numérique (tension, courant)
+/// Vignette « Batterie ext. » : pourcentage, barre et autonomie estimée
+fn ext_battery_box(ui: &mut egui::Ui, e: &crate::battery::ExtBat, cfg: &Settings) {
+    use crate::battery::ExtBat;
+    ui.spacing_mut().item_spacing.y = 1.0;
+    plate(ui, "Batterie ext.");
+    let (txt, col) = crate::battery::ext_txt(e);
+    let tip = match e {
+        ExtBat::Mains => crate::i18n::tr("Tension au-dessus de 13,75 V : alimentation secteur ou batterie en charge."),
+        ExtBat::Est { amps, .. } => crate::i18n::tr(format!(
+            "Estimation d'après la tension au repos lue par le CAT, la capacité ({} Ah, {}) et une consommation moyenne de {} A (réception et part d'émission des 30 dernières minutes). Réglages : Paramètres › Général.",
+            format!("{:.0}", cfg.ext_bat_ah),
+            if cfg.ext_bat_chem == "plomb" { "plomb" } else { "LiFePO4" },
+            format!("{amps:.1}").replace('.', crate::i18n::comma())
+        )),
+    };
+    match e {
+        ExtBat::Mains => {
+            ui.label(RichText::new(txt).strong().color(col)).on_hover_text(tip);
+        }
+        ExtBat::Est { percent, .. } => {
+            let mut parts = txt.splitn(2, " · ");
+            let pc = parts.next().unwrap_or_default().to_string();
+            let rest = parts.next().unwrap_or_default().to_string();
+            let r = ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                ui.label(RichText::new(pc).size(14.5).strong().color(col));
+                let w = (ui.available_width() - 2.0).max(20.0);
+                let (bar, _) = ui.allocate_exact_size(egui::vec2(w, 9.0), egui::Sense::hover());
+                let p = ui.painter();
+                p.rect_stroke(bar, 2.0, Stroke::new(1.0_f32, theme::BORDER()), egui::StrokeKind::Inside);
+                let mut f = bar.shrink(2.0);
+                f.max.x = f.min.x + f.width() * (*percent as f32 / 100.0);
+                p.rect_filled(f, 1.0, col);
+            });
+            r.response.on_hover_text(tip.clone());
+            if !rest.is_empty() {
+                ui.label(RichText::new(crate::i18n::tr(format!("autonomie {rest}"))).small().color(theme::TEXT())).on_hover_text(tip);
+            }
+        }
+    }
+}
+
 fn readout(ui: &mut egui::Ui, w: f32, title: &str, val: &str, unit: &str, col: Color32, tip: &str) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
@@ -179,8 +217,9 @@ impl super::App {
                 ui.horizontal_top(|ui| {
                     // hauteur des galvanomètres : suit la hauteur de l'écran (petit portable : plus bas)
                     let sh = ui.ctx().screen_rect().height();
-                    let h = (150.0 + (sh - 768.0) * 0.16).clamp(150.0, 200.0);
-                    let audio_w = (total * 0.24).clamp(300.0, 380.0);
+                    let h = (150.0 + (sh - 768.0) * 0.4).clamp(118.0, 200.0);
+                    // panneau Audio / DSP plus large (à sa demande), sans rendre les galvanomètres trop petits
+                    let audio_w = (total * 0.33).min(total - 52.0 - 935.0).clamp(300.0, 560.0);
                     let main_w = (total - audio_w - 52.0).max(760.0);
                     theme::titled(ui, "Poste · fréquence et mesures", Some(main_w), |ui| {
                         ui.set_height(h);
@@ -320,9 +359,24 @@ impl super::App {
         // vignettes toutes de la même taille (4 sur un écran large, 3 sans « Poste » sinon)
         let n = if total >= 1450.0 { 4.0 } else { 3.0 };
         let bw = ((total - (n - 1.0) * 8.0 - 4.0) / n - 26.0).floor();
-        // --- Opération en cours ou station
+        // --- Opération en cours ou station (+ autonomie de la batterie extérieure, à droite)
+        let ext = self.ext_battery();
         block().show(ui, |ui| {
             cell(ui, egui::vec2(bw, h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                let full = ui.max_rect();
+                let mut left = full;
+                if let Some(e) = &ext {
+                    let bwid = 128.0_f32.min(full.width() * 0.4);
+                    left.max.x -= bwid + 8.0;
+                    let right = egui::Rect::from_min_max(egui::pos2(full.right() - bwid, full.top()), full.max);
+                    let sep = right.left() - 4.0;
+                    ui.painter().line_segment([egui::pos2(sep, full.top() + 4.0), egui::pos2(sep, full.bottom() - 4.0)], Stroke::new(1.0_f32, theme::BORDER()));
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(right).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
+                        ext_battery_box(ui, e, cfg);
+                    });
+                }
+                ui.scope_builder(egui::UiBuilder::new().max_rect(left).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
+                ui.set_clip_rect(left.intersect(ui.clip_rect()));
                 ui.spacing_mut().item_spacing.y = 1.0;
                 match self.active_op().cloned() {
                     Some(o) => {
@@ -356,6 +410,7 @@ impl super::App {
                         ui.label(RichText::new(crate::i18n::tr(format!("{name} · trafic courant"))).small().color(theme::MUTED()));
                     }
                 }
+                });
             });
         });
         // --- VFO A / VFO B

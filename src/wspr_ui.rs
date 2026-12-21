@@ -343,7 +343,8 @@ impl super::App {
             .open(&mut open)
             .default_size([900.0, 600.0])
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.wspr_ui.tab, 0, crate::i18n::tr("Balise (émission)"));
                     ui.selectable_value(&mut self.wspr_ui.tab, 2, crate::i18n::tr("Réception"));

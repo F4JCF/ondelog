@@ -381,7 +381,8 @@ impl super::App {
             .id(egui::Id::new("autospot_win"))
             .open(&mut open)
             .default_width(520.0)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.checkbox(&mut s.autospot_on, RichText::new(crate::i18n::tr("Annoncer mon activation automatiquement")).strong());
                 ui.label(
                     RichText::new(crate::i18n::tr("Au premier QSO de l'activation, puis à chaque changement de fréquence (plus de 1 kHz) ou de mode. Un spot = une petite requête, rien n'est envoyé entre deux QSO."))

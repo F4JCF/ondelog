@@ -264,7 +264,10 @@ impl App {
             .default_size([1000.0, 620.0])
             .min_width(560.0)
             .resizable(true)
-            .show(ctx, |ui| self.carte_ui(ui));
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
+            self.carte_ui(ui)
+        });
         self.carte.open = open;
     }
 

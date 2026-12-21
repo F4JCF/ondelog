@@ -68,7 +68,7 @@ pub const PRESETS: &[(&str, &str, bool, &str)] = &[
     ("UBA-DX-SSB", "UBA DX Contest BLU", true, ""),
     ("UBA-DX-CW", "UBA DX Contest CW", true, ""),
     ("HELVETIA", "Helvetia Contest", true, ""),
-    ("IARU-VHF", "IARU Région 1 VHF/UHF", true, "locator, ex. JN33MO"),
+    ("IARU-VHF", "IARU Région 1 VHF/UHF", true, "locator, ex. JN18EU"),
 ];
 
 pub const CAT_OPERATOR: &[(&str, &str)] = &[("SINGLE-OP", "Mono-opérateur"), ("MULTI-OP", "Multi-opérateur"), ("CHECKLOG", "Log de contrôle")];

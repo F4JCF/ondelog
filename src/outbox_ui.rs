@@ -61,7 +61,8 @@ impl super::App {
             .id(egui::Id::new("outbox_win"))
             .open(&mut open)
             .default_width(560.0)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 let since = chrono::DateTime::from_timestamp_millis(netstate::since_ms())
                     .map(|t| t.with_timezone(&chrono::Local).format("%H:%M").to_string())
                     .unwrap_or_default();

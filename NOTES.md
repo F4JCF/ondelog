@@ -1,4 +1,4 @@
-## OndeLog 0.62.0
+## OndeLog 0.65.0
 
 **Appli Android pour le terrain, synchronisée avec les PC**
 
@@ -6,6 +6,34 @@
 - Le téléphone se synchronise avec les PC sur le Wi-Fi de la maison, avec **la même clé de synchro** (rien à changer sur les PC).
 - **Synchro par Nextcloud** : nouvelle case dans *Paramètres › Nextcloud* « Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local ». Les QSO, profils et opérations passent par le dossier `synchro` du serveur, signés avec la clé de synchro ; fonctionne même hors du domicile dès que le serveur répond.
 - Mode d'emploi mis à jour (chapitre 25).
+## OndeLog 0.64.0
+
+- Autonomie de la batterie extérieure du poste dans la vignette Station (ou Opération en cours) : charge en %, barre et temps restant estimé d'après la tension lue par le CAT, la capacité, le type de batterie (LiFePO4 ou plomb) et la consommation réelle (part d'émission des 30 dernières minutes). Réglages dans Paramètres › Général.
+
+## OndeLog 0.63.1
+
+- Exemples de locator des messages et du mode d'emploi remplacés par un locator fictif (JN18EU).
+
+## OndeLog 0.63.0
+
+- Les fenêtres d'outils (Mémoires et scan, Spots, modes numériques FT8 / RTTY / SSTV, CW, Satellites, APRS, WSPR, Statistiques, Diplômes, cartes QSL, correction en lot…) s'ouvrent à la taille de l'écran.
+- Mode d'emploi : captures refaites avec le nouvel aspect, sur une station de démonstration (indicatif fictif F9DEMO) ; aucune donnée personnelle dans les images ni dans les exemples.
+
+## OndeLog 0.62.1
+
+- Recherche du nom : si aucun identifiant QRZ.com, HamQTH ou QRZCQ n'est renseigné sur ce PC (chaque PC a ses propres réglages), ou si la recherche est désactivée, la saisie le dit en orange au lieu de rester muette.
+- Fenêtre : agrandie à l'écran du PC au démarrage, même quand le gestionnaire de fenêtres Linux ignore la demande, et jamais plus grande que l'écran ; sur un petit écran (portable 1366×768), le panneau des galvanomètres est moins haut pour laisser plus de place au carnet.
+- Mode d'emploi mis à jour (chapitre 28).
+
+## OndeLog 0.62.0
+
+- Carnet : un clic sur le titre d'une colonne (Bande, Mode, Fréq., Nom, Locator, Station, Commentaire, reports, indicatif, date) ouvre la correction en lot de ce champ pour les QSO sélectionnés, ou pour tous les QSO affichés : toute la colonne change d'un coup, avec aperçu et annulation.
+- Panneau « Poste · fréquence et mesures » plus étroit, panneau « Audio / DSP » plus large.
+- Mode d'emploi mis à jour (chapitre 7).
+
+## OndeLog 0.61.1
+
+- Galvanomètres S-mètre, ROS et puissance : les grands libellés « S », « ROS » et « PO » au centre des cadrans sont retirés ; le nom reste sous chaque cadran.
 
 ## OndeLog 0.61.0
 

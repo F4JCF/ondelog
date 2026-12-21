@@ -195,7 +195,8 @@ impl super::App {
             .id(egui::Id::new("usb_win"))
             .open(&mut open)
             .default_width(620.0)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.label(crate::i18n::tr("À chaque QSO noté, modifié ou effacé, tout le carnet est recopié sur la clé : si le PC tombe en panne sur le terrain, rien n'est perdu."));
                 ui.add_space(6.0);
                 ui.checkbox(&mut s.usb_on, RichText::new(crate::i18n::tr("Sauvegarder automatiquement sur la clé USB")).strong());

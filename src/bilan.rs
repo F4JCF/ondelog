@@ -446,7 +446,8 @@ impl super::App {
             .open(&mut open)
             .default_size([760.0, 640.0])
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.horizontal(|ui| {
                     ui.label(crate::i18n::tr("Année"));
                     egui::ComboBox::from_id_salt("bilan_y").selected_text(&b.year).show_ui(ui, |ui| {

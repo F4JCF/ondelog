@@ -122,6 +122,7 @@
 <ul>
   <li><b>Menus</b> : Fichier, Station, Opération, QSL, Réseau, Trafic, Affichage, Paramètres, Mise à jour, Aide. À droite, le <b>profil actif</b>.</li>
   <li><b>Barre de menus</b> : dans chaque menu, les commandes sont classées par ordre alphabétique (sauf <i>Quitter</i>, toujours en bas du menu Fichier).</li>
+  <li><b>Fenêtres d'outils</b> (Spots, Mémoires et scan, modes numériques, Satellites, Statistiques, cartes QSL…) : elles s'ouvrent à la taille de l'écran, sous la barre de menus. Les petites fenêtres de confirmation gardent leur taille.</li>
   <li><b>Bandeau du haut</b>, présenté comme la façade d'un poste. Ses vignettes ont toutes la même taille, calculée selon la largeur de l'écran ; un texte trop long est coupé, le détail reste au survol :
     <ul>
       <li><b>Opération en cours</b> (pendant une activation) : titre, indicatif, références, nombre de QSO et seuil de validation. En trafic courant : l'indicatif et le nom du profil.</li>
@@ -168,6 +169,11 @@
 <p>La <b>tension d'alimentation du poste</b> est lue par le CAT toutes les 20 secondes et s'affiche à côté, par exemple <b>Poste 13,6 V</b>. Les Icom (IC-7300, IC-705, IC-7100, IC-9700, IC-7610…), les Yaesu FT-991/991A, FT-710, FTDX10 et FTDX101, et les postes pilotés par rigctld la donnent. Les autres (FT-817/818, FT-891, Kenwood, Elecraft) ne la donnent pas : OndeLog l'indique par « Poste : tension non disponible ».</p>
 <p>L'indicateur passe à l'orange à l'approche du seuil, puis au rouge, et une fenêtre <b>Batterie faible</b> s'ouvre une fois quand le seuil est franchi : PC sous 20 %, poste sous 11,8 V pendant plus de 30 secondes (en émission la tension baisse un instant, cela ne déclenche pas d'alerte). Réglez les seuils dans <i>Paramètres › Général</i> : 11,8 V convient à une batterie au plomb, 12,0 V à une LiFePO4 ; 0 supprime l'alerte.</p>
 <figure><img src="img/batterie.jpg" alt=""><figcaption>Alerte de batterie du poste et indicateur dans la barre d'état</figcaption></figure>
+<h4>Autonomie de la batterie extérieure</h4>
+<p>Quand le poste est alimenté par une batterie, la vignette <b>Station</b> (ou <b>Opération en cours</b>) en haut à gauche affiche à droite une case <b>Batterie ext.</b> : la charge en pourcentage, une barre (verte, orange sous 40 %, rouge sous 20 %) et l'<b>autonomie</b> estimée, par exemple <b>77 % · autonomie ≈ 6 h 04</b>. Le même texte suit la tension dans la barre d'état et en mode terrain. Au-dessus de 13,75 V, OndeLog considère que le poste est sur secteur ou que la batterie se charge et l'écrit.</p>
+<p>Le calcul part de la <b>tension au repos</b> lue par le CAT (médiane des 3 dernières minutes, en réception seulement, car la tension chute en émission), convertie en état de charge selon le type de batterie. La capacité restante est divisée par la <b>consommation moyenne</b> : celle de réception et celle d'émission, pondérées par le temps réellement passé en émission sur les 30 dernières minutes (10 % au début). En émission, l'intensité lue sur le galvanomètre ID du poste remplace la valeur saisie. Pour une batterie au plomb, l'autonomie s'arrête à 20 % de charge, pour ne pas l'abîmer.</p>
+<p>Réglez dans <i>Paramètres › Général</i>, ligne <i>Batterie extérieure du poste</i> : le type (<b>LiFePO4</b> ou <b>Plomb</b> AGM/gel), la <b>capacité</b> en Ah et la consommation en réception et en émission (FT-991A à 100 W : environ 1,5 A en réception, 20 A en émission, 10 A en moyenne en BLU). Décochez la case pour masquer l'indication. C'est une estimation : la tension d'une LiFePO4 varie très peu entre 30 et 90 %, l'affichage reste donc approximatif au milieu de la charge.</p>
+<figure><img src="img/batterie_ext.jpg" alt=""><figcaption>Charge et autonomie de la batterie extérieure dans la vignette du haut</figcaption></figure>
 
 <h3>Langue de l'interface (français ou anglais)</h3>
 <p>OndeLog s'affiche en français ou en anglais. Choisissez la langue dans <i>Affichage › Langue / Language</i>, ou dans <i>Paramètres › Général</i> (ligne <i>Langue / Language</i>). Le changement est immédiat, sans redémarrer, et il est gardé pour les sessions suivantes. Chaque PC a sa propre langue : un ami étranger peut utiliser OndeLog en anglais sur votre portable sans changer votre PC fixe.</p>
@@ -252,7 +258,7 @@
 <ul>
   <li><b>Reports</b> : le premier est le report envoyé, le second le report reçu (<code>57 55</code>, <code>599 5nn</code>, <code>-12 +03</code> en FT8).</li>
   <li><b>#numéro</b> : numéro reçu en concours (<code>#012</code>).</li>
-  <li><b>Locator</b> (<code>JN33mo</code>), <b>fréquence</b> en MHz (<code>14.074</code>) ou en kHz (<code>7032k</code>), <b>bande</b> (<code>40m</code>), <b>mode</b> (<code>CW</code>, <code>SSB</code>, <code>FT8</code>…), <b>puissance</b> (<code>5w</code>).</li>
+  <li><b>Locator</b> (<code>JN18eu</code>), <b>fréquence</b> en MHz (<code>14.074</code>) ou en kHz (<code>7032k</code>), <b>bande</b> (<code>40m</code>), <b>mode</b> (<code>CW</code>, <code>SSB</code>, <code>FT8</code>…), <b>puissance</b> (<code>5w</code>).</li>
   <li><b>Heure UTC</b> pour un QSO noté après coup : <code>1432z</code> ou <code>14h32</code>. Une heure plus tard que maintenant est comptée la veille.</li>
   <li><b>Référence</b> de la station contactée : POTA (<code>FR-0012</code>), WWFF (<code>FFF-0123</code>), SOTA (<code>F/AM-001</code>) ou IOTA (<code>EU-005</code>).</li>
   <li>Les <b>mots restants</b> : le premier est le prénom, la suite va dans le commentaire (<code>F4ABC 59 59 Jean antenne verticale</code>).</li>
@@ -284,6 +290,7 @@
 <h3 id="correction-lot">Rechercher et corriger en lot</h3>
 <figure><img src="img/correction_lot.jpg" alt=""><figcaption>Fichier › Rechercher et corriger en lot : les QSO en CW passent en SSB</figcaption></figure>
 <p><i>Fichier › Rechercher et corriger en lot…</i> (ou le bouton <b>Corriger en lot…</b> au-dessus du tableau quand des QSO sont sélectionnés) change un champ sur plusieurs QSO à la fois.</p>
+<p><b>Modifier toute une colonne</b> : cliquez sur le titre d'une colonne du carnet (Date, Indicatif, Bande, Fréq., Mode, Env., Reçu, Nom, Locator, Station, Commentaire), ou faites un clic droit dessus puis <i>Modifier toute la colonne</i>. La fenêtre s'ouvre avec ce champ déjà choisi, appliquée aux QSO sélectionnés ou, sans sélection, à tous les QSO affichés dans le carnet (selon la recherche et le filtre en cours). Tapez la nouvelle valeur, vérifiez l'aperçu, puis <i>Appliquer</i>.</p>
 <ol>
   <li><b>QSO à corriger</b> : ceux qui répondent aux critères (indicatif, bande, mode, dates, locator ou « sans locator », mon indicatif, commentaire), ou les QSO sélectionnés dans le tableau (clic, Maj+clic, Ctrl+clic).</li>
   <li><b>Correction</b> : choisissez le champ (bande, mode, fréquence, locator du correspondant, mon locator, mon indicatif, indicatif du correspondant, puissance, RST, nom, QTH, commentaire, ou n'importe quel autre champ ADIF comme <code>SIG_INFO</code>), puis <b>Remplacer par</b> une valeur, <b>Remplacer un morceau de texte</b> (par exemple « /P » par rien), ou <b>Vider le champ</b>. Pour la date et l'heure, indiquez un <b>décalage</b> en minutes (après une erreur de fuseau horaire). Une nouvelle fréquence remet la bande d'accord. Bandes et locators sont vérifiés avant d'appliquer.</li>
@@ -342,9 +349,9 @@
   <li><i>Opération › Exporter l'opération (ADIF)</i> crée un seul fichier ADIF avec tous les QSO de l'opération, par exemple <code>FR-2477-20261212.adi</code>.</li>
   <li><i>Opération › Exporter pour POTA / WWFF / SOTA (fichiers à envoyer)</i> prépare les fichiers <b>dans le format exact de chaque programme</b>. Choisissez un dossier : OndeLog y écrit les fichiers puis ouvre le dossier.
     <ul>
-      <li><b>POTA</b> : un fichier ADIF par parc et par jour UTC, nommé <code>F4JCF@FR-2477-20261220.adi</code> (une barre / de l'indicatif devient _). En activation multiple (n-fer), chaque parc a son propre fichier avec les mêmes QSO. Une activation qui passe minuit UTC donne deux fichiers, comme le demande POTA. À envoyer sur pota.app, <i>My Profile › Log Uploader</i>.</li>
-      <li><b>WWFF</b> : un fichier ADIF par référence, nommé <code>F4JCF@FFF-1234 20261220.adi</code>, avec MY_WWFF_REF. À envoyer au gestionnaire de logs WWFF de votre pays.</li>
-      <li><b>SOTA</b> : un fichier CSV « V2 » par jour, nommé <code>F4JCF_F_AM-001_20261220.csv</code>, avec bande, mode et sommet du correspondant (sommet à sommet). À envoyer sur sotadata.org.uk, <i>Upload › Activator CSV</i>.</li>
+      <li><b>POTA</b> : un fichier ADIF par parc et par jour UTC, nommé <code>F9DEMO@FR-2477-20261220.adi</code> (une barre / de l'indicatif devient _). En activation multiple (n-fer), chaque parc a son propre fichier avec les mêmes QSO. Une activation qui passe minuit UTC donne deux fichiers, comme le demande POTA. À envoyer sur pota.app, <i>My Profile › Log Uploader</i>.</li>
+      <li><b>WWFF</b> : un fichier ADIF par référence, nommé <code>F9DEMO@FFF-1234 20261220.adi</code>, avec MY_WWFF_REF. À envoyer au gestionnaire de logs WWFF de votre pays.</li>
+      <li><b>SOTA</b> : un fichier CSV « V2 » par jour, nommé <code>F9DEMO_F_AM-001_20261220.csv</code>, avec bande, mode et sommet du correspondant (sommet à sommet). À envoyer sur sotadata.org.uk, <i>Upload › Activator CSV</i>.</li>
     </ul></li>
   <li><i>Dupliquer</i> prépare une nouvelle opération avec les mêmes réglages, pratique pour revenir sur le même parc un autre jour.</li>
   <li><b>Activation sans internet</b> : les QSO sont saisis normalement, sans nom ni QTH. De retour à la maison, <i>Opération › Compléter les QSO de l'opération (recherche d'indicatif)</i> interroge QRZ.com, HamQTH ou QRZCQ pour chaque indicatif et remplit le nom, le QTH et le locator <b>seulement là où ils sont vides</b>. L'avancement s'affiche dans la barre d'état. Sans opération active, la commande agit sur la sélection ou sur la vue.</li>
@@ -484,7 +491,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 
 <h2 id="voix" class="pb">14. Messages vocaux</h2>
 <figure><img src="img/voix.jpg" alt=""><figcaption>Trafic › Messages vocaux</figcaption></figure>
-<p>Six messages parlés (« CQ CQ de F4JCF… ») enregistrés une fois au micro du PC, puis émis d'un clic. Pratique en activation POTA ou en concours pour ménager la voix. Le PTT passe par le CAT et le son part par la <b>sortie audio du poste</b>, la même que pour le FT8 (chapitre 17).</p>
+<p>Six messages parlés (« CQ CQ de F9DEMO… ») enregistrés une fois au micro du PC, puis émis d'un clic. Pratique en activation POTA ou en concours pour ménager la voix. Le PTT passe par le CAT et le son part par la <b>sortie audio du poste</b>, la même que pour le FT8 (chapitre 17).</p>
 <ul>
   <li><b>Enregistrer</b> : parlez dans le micro du PC, puis <b>Arrêter</b> (90 s au plus). Les silences du début et de la fin sont retirés et le niveau est égalisé. <b>WAV…</b> importe un fichier déjà enregistré.</li>
   <li><b>Écouter</b> : sur les haut-parleurs du PC, sans émettre. <b>Émettre</b> : le poste passe en émission le temps du message.</li>
@@ -923,6 +930,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <h2 id="recherche">28. Recherche d'indicatif</h2>
 <figure class="small"><img src="img/reglages_recherche.jpg" alt=""><figcaption>Paramètres › Recherche</figcaption></figure>
 <p>OndeLog interroge <b>QRZ.com</b>, <b>HamQTH.com</b> et <b>QRZCQ.com</b> dans l'ordre choisi : le premier qui répond remplit le nom, le QTH et le locator. QRZ.com demande un abonnement XML pour les données complètes. HamQTH est gratuit. Laissez vide un service que vous n'utilisez pas.</p>
+<div class="tip">Les identifiants de recherche sont propres à chaque PC (ils ne passent pas par la synchronisation). Sur un PC où rien n'est renseigné, la saisie affiche en orange « aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC » : recopiez-les dans <i>Paramètres › Recherche</i> de ce PC.</div>
 <p>Club Log et HRDLog.net ne donnent ni nom, ni QTH, ni locator d'un indicatif : ils ne figurent donc pas dans cette liste. Ils se règlent dans <i>Paramètres › QSL en ligne</i> pour l'envoi des QSO (chapitre 22).</p>
 <p>La case <b>Afficher la photo de la station</b> montre la photo de l'opérateur sous la saisie. Si le premier service qui répond n'en fournit pas (QRZ.com sans abonnement XML, par exemple), OndeLog la demande aux autres services configurés, dans l'ordre : HamQTH, QRZCQ… Renseignez donc aussi vos identifiants HamQTH (gratuit) pour avoir les photos.</p>
 

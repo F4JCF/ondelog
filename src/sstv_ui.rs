@@ -350,7 +350,8 @@ impl App {
         let mut use_rx: Option<PathBuf> = None;
         let mut goto: Option<f64> = None;
         let mut switch: Option<crate::dig_ui::DigTab> = None;
-        egui::Window::new(crate::i18n::tr("📶 Modes numériques — SSTV")).id(egui::Id::new(crate::dig_ui::WIN_ID)).open(&mut open).default_size([860.0, 700.0]).max_width(1100.0).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("📶 Modes numériques — SSTV")).id(egui::Id::new(crate::dig_ui::WIN_ID)).open(&mut open).default_size([860.0, 700.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             ui.set_min_width(720.0);
             switch = crate::dig_ui::digi_tabs(ui, crate::dig_ui::DigTab::Sstv);
             let g = st.lock().unwrap();

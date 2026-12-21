@@ -105,9 +105,9 @@ impl App {
             .open(&mut open)
             .collapsible(false)
             .default_size([900.0, 520.0])
-            .max_width(1050.0)
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.label(crate::i18n::tr(format!("Fichier : {}", plan.file)));
                 let nd = plan.dups.len();
                 ui.label(

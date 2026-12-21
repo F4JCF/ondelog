@@ -441,6 +441,8 @@ struct App {
     usb: usbbak::UsbBak,
     outbox: outbox_ui::Outbox,
     qslv: qslview::QslView,
+    /// images vues depuis le démarrage, pour caler la fenêtre sur l'écran du PC
+    fit_frames: u32,
     cat_drop_told: bool,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -615,6 +617,7 @@ impl App {
             usb: Default::default(),
             outbox: Default::default(),
             qslv: Default::default(),
+            fit_frames: 0,
             cat_drop_told: false,
             fill: Default::default(),
             vstate: Default::default(),
@@ -1187,6 +1190,7 @@ impl App {
                     if ui.button(crate::i18n::tr("🔎 Rechercher et corriger en lot…")).clicked() {
                         ui.close_menu();
                         self.batch.open = true;
+                        self.batch.use_view = false;
                         self.batch.use_sel = !self.selected.is_empty();
                     }
                     if ui.button(crate::i18n::tr("💾 Sauvegarde sur clé USB…")).clicked() {
@@ -1884,7 +1888,10 @@ impl App {
                             ui.label(RichText::new(crate::i18n::tr(format!("source : {}", i.source))).small().color(theme::MUTED()));
                         });
                     }
-                    Some(Err(e)) if !e.starts_with("aucun service") => {
+                    Some(Err(e)) if e.starts_with("aucun service") => {
+                        ui.label(RichText::new(crate::i18n::tr("Recherche du nom : aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC (Paramètres › Recherche ; chaque PC a ses propres réglages)")).small().color(theme::ORANGE()));
+                    }
+                    Some(Err(e)) => {
                         ui.label(RichText::new(crate::i18n::tr(format!("Recherche : {e}"))).small().color(theme::MUTED()));
                     }
                     _ if pending => {
@@ -1892,6 +1899,9 @@ impl App {
                             ui.spinner();
                             ui.label(RichText::new(crate::i18n::tr("Recherche de l'indicatif…")).small().color(theme::MUTED()));
                         });
+                    }
+                    _ if !cfg.lookup_enabled && !f.editing && quick::first_word(&f.q.call).len() >= 3 => {
+                        ui.label(RichText::new(crate::i18n::tr("Recherche du nom désactivée sur ce PC (Paramètres › Recherche, première case)")).small().color(theme::ORANGE()));
                     }
                     _ => {}
                 }
@@ -2209,6 +2219,7 @@ impl App {
                     }
                     if ui.small_button(crate::i18n::tr("Corriger en lot…")).clicked() {
                         self.batch.open = true;
+                        self.batch.use_view = false;
                         self.batch.use_sel = true;
                     }
                 }
@@ -2218,6 +2229,7 @@ impl App {
             let mut clicked: Option<(usize, bool)> = None;
             let mut dbl: Option<usize> = None;
             let mut play: Option<Qso> = None;
+            let mut col_edit: Option<&'static str> = None;
             let playing_uuid = self.qrec.playing.lock().unwrap().clone();
             let row_h = ui.text_style_height(&egui::TextStyle::Body) + 4.0;
             let view = &self.view;
@@ -2264,11 +2276,24 @@ impl App {
                         "Commentaire",
                     ] {
                         h.col(|ui| {
-                            if theme::graphite() && !theme::sun() {
+                            let r = if theme::graphite() && !theme::sun() {
                                 ui.painter().rect_filled(ui.max_rect().expand2(egui::vec2(4.0, 2.0)), 0.0, theme::TITLEBAR());
-                                ui.label(RichText::new(crate::i18n::tr(t).to_uppercase()).strong().size(13.0).color(theme::TEXT()));
+                                ui.add(egui::Label::new(RichText::new(crate::i18n::tr(t).to_uppercase()).strong().size(13.0).color(theme::TEXT())).sense(egui::Sense::click()))
                             } else {
-                                ui.strong(crate::i18n::tr(t));
+                                ui.add(egui::Label::new(RichText::new(crate::i18n::tr(t)).strong()).sense(egui::Sense::click()))
+                            };
+                            // colonne modifiable d'un coup : clic sur le titre -> correction en lot de ce champ
+                            if let Some(key) = batch_ui::column_field(t) {
+                                let r = r.on_hover_text(crate::i18n::tr("Clic : changer cette colonne pour tous les QSO sélectionnés (ou tous ceux affichés)"));
+                                if r.clicked() {
+                                    col_edit = Some(key);
+                                }
+                                r.context_menu(|ui| {
+                                    if ui.button(crate::i18n::tr(format!("✏ Modifier toute la colonne « {t} »…"))).clicked() {
+                                        col_edit = Some(key);
+                                        ui.close_menu();
+                                    }
+                                });
                             }
                         });
                     }
@@ -2362,6 +2387,9 @@ impl App {
 
             if let Some(q) = play.take() {
                 self.qrec_play(&q);
+            }
+            if let Some(key) = col_edit {
+                self.batch_column(key);
             }
             let mods = ctx.input(|i| i.modifiers);
             if let Some(vi) = dbl {
@@ -3077,6 +3105,26 @@ impl App {
                                 ui.label(RichText::new(crate::i18n::tr("12 V plomb : 11,8 V · LiFePO4 : 12,0 V · 0 : pas d'alerte")).small().color(theme::MUTED()));
                             });
                             ui.end_row();
+                            ui.label(crate::i18n::tr("Batterie extérieure du poste"));
+                            ui.vertical(|ui| {
+                                ui.checkbox(&mut s.ext_bat_on, crate::i18n::tr("Afficher la charge et l'autonomie dans la vignette Station"));
+                                ui.add_enabled_ui(s.ext_bat_on, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.radio_value(&mut s.ext_bat_chem, "lifepo4".to_string(), "LiFePO4");
+                                        ui.radio_value(&mut s.ext_bat_chem, "plomb".to_string(), crate::i18n::tr("Plomb (AGM, gel)"));
+                                        ui.label(crate::i18n::tr("Capacité"));
+                                        ui.add(egui::DragValue::new(&mut s.ext_bat_ah).range(1.0..=500.0).speed(1.0).fixed_decimals(0).suffix(" Ah"));
+                                    });
+                                    ui.horizontal(|ui| {
+                                        ui.label(crate::i18n::tr("Consommation : réception"));
+                                        ui.add(egui::DragValue::new(&mut s.ext_bat_rx_a).range(0.1..=10.0).speed(0.1).fixed_decimals(1).suffix(" A"));
+                                        ui.label(crate::i18n::tr("émission"));
+                                        ui.add(egui::DragValue::new(&mut s.ext_bat_tx_a).range(0.5..=40.0).speed(0.5).fixed_decimals(1).suffix(" A"));
+                                    });
+                                    ui.label(RichText::new(crate::i18n::tr("Estimation d'après la tension au repos lue par le CAT. En émission, l'intensité lue par le poste remplace la valeur saisie. FT-991A à 100 W : environ 1,5 A en réception, 20 A en émission (10 A en BLU).")).small().color(theme::MUTED()));
+                                });
+                            });
+                            ui.end_row();
                             ui.label("Langue / Language");
                             ui.horizontal(|ui| {
                                 for (code, name) in i18n::LANGS {
@@ -3734,6 +3782,8 @@ impl eframe::App for App {
             self.set_terrain(ctx, !cfg.terrain);
             return;
         }
+        self.fit_window(ctx, &cfg);
+        theme::set_screen(ctx.screen_rect());
         self.crash_window(ctx);
         self.battery_check(ctx);
         self.gps_tick();
@@ -3840,6 +3890,30 @@ mod ui_tests {
 }
 
 impl App {
+    /// Au démarrage : fenêtre agrandie à l'écran du PC, et jamais plus grande que lui
+    /// (certains gestionnaires de fenêtres Linux ignorent la demande d'agrandissement au lancement)
+    fn fit_window(&mut self, ctx: &egui::Context, cfg: &settings::Settings) {
+        if self.fit_frames > 60 || cfg.compact || cfg.terrain {
+            return;
+        }
+        self.fit_frames += 1;
+        if self.fit_frames != 8 && self.fit_frames != 40 {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            return;
+        }
+        let (mon, outer, maxi) = ctx.input(|i| (i.viewport().monitor_size, i.viewport().outer_rect, i.viewport().maximized));
+        if let (Some(m), Some(o)) = (mon, outer) {
+            if m.x > 100.0 && m.y > 100.0 && (o.width() > m.x + 2.0 || o.height() > m.y + 2.0 || o.left() < -2.0 || o.top() < -2.0) {
+                // trop grande pour l'écran : on la ramène dans l'écran (barre des tâches comprise)
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(0.0, 0.0)));
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(m.x - 10.0, m.y - 90.0)));
+            }
+        }
+        if maxi == Some(false) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
+    }
+
     /// Après un plantage : sa cause, à copier et à envoyer
     fn crash_window(&mut self, ctx: &egui::Context) {
         let Some(t) = self.crash.clone() else { return };

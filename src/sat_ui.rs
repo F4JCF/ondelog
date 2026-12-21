@@ -236,7 +236,8 @@ impl App {
         let mut reload = false;
         let mut open = true;
         let tracking = self.sat_ui.tracking.clone();
-        egui::Window::new(crate::i18n::tr("🚀 Satellites")).open(&mut open).default_size([720.0, 640.0]).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🚀 Satellites")).open(&mut open).default_size([720.0, 640.0]).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             if home.is_none() {
                 ui.colored_label(theme::ORANGE(), crate::i18n::tr("Indiquez le locator de la station (Station › Profils) pour calculer les passages."));
             }
