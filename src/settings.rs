@@ -61,6 +61,14 @@ pub struct Settings {
     /// seuils d'alerte batterie : PC en %, poste en volts (0 : pas d'alerte)
     pub bat_pc_low: u8,
     pub bat_rig_low: f32,
+    /// batterie extérieure du poste : autonomie estimée (tension CAT au repos, capacité, consommation)
+    pub ext_bat_on: bool,
+    /// lifepo4 ou plomb
+    pub ext_bat_chem: String,
+    pub ext_bat_ah: f32,
+    /// consommation en réception et en émission (A) ; en émission, l'intensité lue par le CAT l'emporte
+    pub ext_bat_rx_a: f32,
+    pub ext_bat_tx_a: f32,
     /// GPS : none, nmea (port série) ou gpsd ; locator mis à jour automatiquement
     pub gps_source: String,
     pub gps_port: String,
@@ -305,6 +313,11 @@ impl Default for Settings {
             terrain: false,
             bat_pc_low: 20,
             bat_rig_low: 11.8,
+            ext_bat_on: true,
+            ext_bat_chem: "lifepo4".into(),
+            ext_bat_ah: 20.0,
+            ext_bat_rx_a: 1.5,
+            ext_bat_tx_a: 12.0,
             gps_source: "none".into(),
             gps_port: String::new(),
             gps_baud: 9600,

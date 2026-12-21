@@ -2029,3 +2029,16 @@ Clic : changer cette colonne pour tous les QSO sélectionnés (ou tous ceux affi
 QSO affichés dans le carnet ({})	QSOs displayed in the log ({})
 Recherche du nom : aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC (Paramètres › Recherche ; chaque PC a ses propres réglages)	Name lookup: no QRZ.com, HamQTH or QRZCQ login on this PC (Settings › Lookup; each PC has its own settings)
 Recherche du nom désactivée sur ce PC (Paramètres › Recherche, première case)	Name lookup is turned off on this PC (Settings › Lookup, first box)
+Batterie ext.	Ext. battery
+⚡ secteur ou en charge	⚡ mains or charging
+Tension au-dessus de 13,75 V : alimentation secteur ou batterie en charge.	Voltage above 13.75 V: mains supply or battery charging.
+Estimation d'après la tension au repos lue par le CAT, la capacité ({} Ah, {}) et une consommation moyenne de {} A (réception et part d'émission des 30 dernières minutes). Réglages : Paramètres › Général.	Estimate from the resting voltage read over CAT, the capacity ({} Ah, {}) and an average draw of {} A (receive and share of transmit over the last 30 minutes). Settings: Settings › General.
+autonomie {}	runtime {}
+Batterie extérieure : charge et autonomie estimées (Paramètres › Général)	External battery: estimated charge and runtime (Settings › General)
+Batterie extérieure du poste	Radio's external battery
+Afficher la charge et l'autonomie dans la vignette Station	Show charge and runtime in the Station tile
+Plomb (AGM, gel)	Lead-acid (AGM, gel)
+Capacité	Capacity
+Consommation : réception	Draw: receive
+Estimation d'après la tension au repos lue par le CAT. En émission, l'intensité lue par le poste remplace la valeur saisie. FT-991A à 100 W : environ 1,5 A en réception, 20 A en émission (10 A en BLU).	Estimate from the resting voltage read over CAT. While transmitting, the current read from the radio replaces the value entered. FT-991A at 100 W: about 1.5 A on receive, 20 A on transmit (10 A on SSB).
+plomb	lead-acid

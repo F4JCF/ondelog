@@ -1,3 +1,7 @@
+## OndeLog 0.64.0
+
+- Autonomie de la batterie extérieure du poste dans la vignette Station (ou Opération en cours) : charge en %, barre et temps restant estimé d'après la tension lue par le CAT, la capacité, le type de batterie (LiFePO4 ou plomb) et la consommation réelle (part d'émission des 30 dernières minutes). Réglages dans Paramètres › Général.
+
 ## OndeLog 0.63.1
 
 - Exemples de locator des messages et du mode d'emploi remplacés par un locator fictif (JN18EU).

@@ -3101,6 +3101,26 @@ impl App {
                                 ui.label(RichText::new(crate::i18n::tr("12 V plomb : 11,8 V · LiFePO4 : 12,0 V · 0 : pas d'alerte")).small().color(theme::MUTED()));
                             });
                             ui.end_row();
+                            ui.label(crate::i18n::tr("Batterie extérieure du poste"));
+                            ui.vertical(|ui| {
+                                ui.checkbox(&mut s.ext_bat_on, crate::i18n::tr("Afficher la charge et l'autonomie dans la vignette Station"));
+                                ui.add_enabled_ui(s.ext_bat_on, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.radio_value(&mut s.ext_bat_chem, "lifepo4".to_string(), "LiFePO4");
+                                        ui.radio_value(&mut s.ext_bat_chem, "plomb".to_string(), crate::i18n::tr("Plomb (AGM, gel)"));
+                                        ui.label(crate::i18n::tr("Capacité"));
+                                        ui.add(egui::DragValue::new(&mut s.ext_bat_ah).range(1.0..=500.0).speed(1.0).fixed_decimals(0).suffix(" Ah"));
+                                    });
+                                    ui.horizontal(|ui| {
+                                        ui.label(crate::i18n::tr("Consommation : réception"));
+                                        ui.add(egui::DragValue::new(&mut s.ext_bat_rx_a).range(0.1..=10.0).speed(0.1).fixed_decimals(1).suffix(" A"));
+                                        ui.label(crate::i18n::tr("émission"));
+                                        ui.add(egui::DragValue::new(&mut s.ext_bat_tx_a).range(0.5..=40.0).speed(0.5).fixed_decimals(1).suffix(" A"));
+                                    });
+                                    ui.label(RichText::new(crate::i18n::tr("Estimation d'après la tension au repos lue par le CAT. En émission, l'intensité lue par le poste remplace la valeur saisie. FT-991A à 100 W : environ 1,5 A en réception, 20 A en émission (10 A en BLU).")).small().color(theme::MUTED()));
+                                });
+                            });
+                            ui.end_row();
                             ui.label("Langue / Language");
                             ui.horizontal(|ui| {
                                 for (code, name) in i18n::LANGS {
