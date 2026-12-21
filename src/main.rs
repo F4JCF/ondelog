@@ -440,6 +440,8 @@ struct App {
     usb: usbbak::UsbBak,
     outbox: outbox_ui::Outbox,
     qslv: qslview::QslView,
+    /// images vues depuis le démarrage, pour caler la fenêtre sur l'écran du PC
+    fit_frames: u32,
     cat_drop_told: bool,
     fill: lookup::Batch,
     vstate: view_ui::ViewState,
@@ -613,6 +615,7 @@ impl App {
             usb: Default::default(),
             outbox: Default::default(),
             qslv: Default::default(),
+            fit_frames: 0,
             cat_drop_told: false,
             fill: Default::default(),
             vstate: Default::default(),
@@ -1881,7 +1884,10 @@ impl App {
                             ui.label(RichText::new(crate::i18n::tr(format!("source : {}", i.source))).small().color(theme::MUTED()));
                         });
                     }
-                    Some(Err(e)) if !e.starts_with("aucun service") => {
+                    Some(Err(e)) if e.starts_with("aucun service") => {
+                        ui.label(RichText::new(crate::i18n::tr("Recherche du nom : aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC (Paramètres › Recherche ; chaque PC a ses propres réglages)")).small().color(theme::ORANGE()));
+                    }
+                    Some(Err(e)) => {
                         ui.label(RichText::new(crate::i18n::tr(format!("Recherche : {e}"))).small().color(theme::MUTED()));
                     }
                     _ if pending => {
@@ -1889,6 +1895,9 @@ impl App {
                             ui.spinner();
                             ui.label(RichText::new(crate::i18n::tr("Recherche de l'indicatif…")).small().color(theme::MUTED()));
                         });
+                    }
+                    _ if !cfg.lookup_enabled && !f.editing && quick::first_word(&f.q.call).len() >= 3 => {
+                        ui.label(RichText::new(crate::i18n::tr("Recherche du nom désactivée sur ce PC (Paramètres › Recherche, première case)")).small().color(theme::ORANGE()));
                     }
                     _ => {}
                 }
@@ -3734,6 +3743,7 @@ impl eframe::App for App {
             self.set_terrain(ctx, !cfg.terrain);
             return;
         }
+        self.fit_window(ctx, &cfg);
         self.crash_window(ctx);
         self.battery_check(ctx);
         self.gps_tick();
@@ -3840,6 +3850,30 @@ mod ui_tests {
 }
 
 impl App {
+    /// Au démarrage : fenêtre agrandie à l'écran du PC, et jamais plus grande que lui
+    /// (certains gestionnaires de fenêtres Linux ignorent la demande d'agrandissement au lancement)
+    fn fit_window(&mut self, ctx: &egui::Context, cfg: &settings::Settings) {
+        if self.fit_frames > 60 || cfg.compact || cfg.terrain {
+            return;
+        }
+        self.fit_frames += 1;
+        if self.fit_frames != 8 && self.fit_frames != 40 {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            return;
+        }
+        let (mon, outer, maxi) = ctx.input(|i| (i.viewport().monitor_size, i.viewport().outer_rect, i.viewport().maximized));
+        if let (Some(m), Some(o)) = (mon, outer) {
+            if m.x > 100.0 && m.y > 100.0 && (o.width() > m.x + 2.0 || o.height() > m.y + 2.0 || o.left() < -2.0 || o.top() < -2.0) {
+                // trop grande pour l'écran : on la ramène dans l'écran (barre des tâches comprise)
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(0.0, 0.0)));
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(m.x - 10.0, m.y - 90.0)));
+            }
+        }
+        if maxi == Some(false) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
+    }
+
     /// Après un plantage : sa cause, à copier et à envoyer
     fn crash_window(&mut self, ctx: &egui::Context) {
         let Some(t) = self.crash.clone() else { return };

@@ -1,3 +1,9 @@
+## OndeLog 0.62.1
+
+- Recherche du nom : si aucun identifiant QRZ.com, HamQTH ou QRZCQ n'est renseigné sur ce PC (chaque PC a ses propres réglages), ou si la recherche est désactivée, la saisie le dit en orange au lieu de rester muette.
+- Fenêtre : agrandie à l'écran du PC au démarrage, même quand le gestionnaire de fenêtres Linux ignore la demande, et jamais plus grande que l'écran ; sur un petit écran (portable 1366×768), le panneau des galvanomètres est moins haut pour laisser plus de place au carnet.
+- Mode d'emploi mis à jour (chapitre 28).
+
 ## OndeLog 0.62.0
 
 - Carnet : un clic sur le titre d'une colonne (Bande, Mode, Fréq., Nom, Locator, Station, Commentaire, reports, indicatif, date) ouvre la correction en lot de ce champ pour les QSO sélectionnés, ou pour tous les QSO affichés : toute la colonne change d'un coup, avec aperçu et annulation.

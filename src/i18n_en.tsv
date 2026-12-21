@@ -2027,3 +2027,5 @@ Ouvrir avec le visualiseur d'images	Open with the image viewer
 Clic : changer cette colonne pour tous les QSO sélectionnés (ou tous ceux affichés)	Click: change this column for all selected QSOs (or all displayed ones)
 ✏ Modifier toute la colonne « {} »…	✏ Edit the whole "{}" column…
 QSO affichés dans le carnet ({})	QSOs displayed in the log ({})
+Recherche du nom : aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC (Paramètres › Recherche ; chaque PC a ses propres réglages)	Name lookup: no QRZ.com, HamQTH or QRZCQ login on this PC (Settings › Lookup; each PC has its own settings)
+Recherche du nom désactivée sur ce PC (Paramètres › Recherche, première case)	Name lookup is turned off on this PC (Settings › Lookup, first box)

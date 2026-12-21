@@ -265,7 +265,10 @@ impl super::App {
                                 ui.label(RichText::new(place).size(20.0).color(theme::MUTED()));
                             }
                         }
-                        Some(Err(e)) if !e.starts_with("aucun service") => {
+                        Some(Err(e)) if e.starts_with("aucun service") => {
+                            ui.label(RichText::new(crate::i18n::tr("Recherche du nom : aucun identifiant QRZ.com, HamQTH ou QRZCQ sur ce PC (Paramètres › Recherche ; chaque PC a ses propres réglages)")).size(16.0).color(theme::ORANGE()));
+                        }
+                        Some(Err(e)) => {
                             ui.label(RichText::new(crate::i18n::tr(format!("Recherche : {e}"))).size(16.0).color(theme::MUTED()));
                         }
                         _ if pending && f.q.call.trim().len() >= 3 => {
