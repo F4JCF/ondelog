@@ -2,7 +2,7 @@
 
 **Appli Android pour le terrain, synchronisée avec les PC**
 
-- Nouvelle appli **OndeLog Android** (APK joint à la release « android-v0.1.0 », ou fourni à part) : saisie rapide en activation, locator GPS du téléphone, opération active avec compteur, spots POTA / SOTA / WWFF, carnet et export ADIF.
+- Nouvelle appli **OndeLog Android** (APK joint à la release « android-v0.1.1 », ou fourni à part) : saisie rapide en activation, locator GPS du téléphone, opération active avec compteur, spots POTA / SOTA / WWFF, carnet et export ADIF.
 - Le téléphone se synchronise avec les PC sur le Wi-Fi de la maison, avec **la même clé de synchro** (rien à changer sur les PC).
 - **Synchro par Nextcloud** : nouvelle case dans *Paramètres › Nextcloud* « Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local ». Les QSO, profils et opérations passent par le dossier `synchro` du serveur, signés avec la clé de synchro ; fonctionne même hors du domicile dès que le serveur répond.
 - Mode d'emploi mis à jour (chapitre 25).
