@@ -80,7 +80,7 @@ fun Root() {
     val pal = remember(pv) { palette(Model.prefs.theme) }
     val form = remember { FormState() }
     var tab by rememberSaveable { mutableStateOf(Tab.TRAFIC) }
-    val act = androidx.compose.ui.platform.LocalContext.current as? ComponentActivity
+    val act = androidx.activity.compose.LocalActivity.current as? ComponentActivity
     androidx.compose.runtime.LaunchedEffect(pal) {
         val st = if (pal.dark) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)

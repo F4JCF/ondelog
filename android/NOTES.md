@@ -1,3 +1,7 @@
+## OndeLog Android 0.1.1
+
+- Les réglages du téléphone (mot de passe Nextcloud, clé de synchro) sont exclus de la sauvegarde Android et du transfert vers un nouveau téléphone.
+
 ## OndeLog Android 0.1.0
 
 Première version de l'appli Android, pensée pour le terrain (POTA, SOTA, WWFF…).

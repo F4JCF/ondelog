@@ -331,7 +331,7 @@ fun SettingsScreen() {
     var gps by remember { mutableStateOf(pr.gpsLocator) }
     var screen by remember { mutableStateOf(pr.keepScreenOn) }
     val profiles = remember(ver) { Model.db.profiles() }
-    val act = LocalContext.current as? Activity
+    val act = androidx.activity.compose.LocalActivity.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
         Panel("Station") {
             Field("Mon indicatif", call, { call = it.uppercase(); pr.callsign = it }, Modifier.fillMaxWidth(), caps = true, mono = true)
