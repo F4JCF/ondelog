@@ -135,7 +135,8 @@ impl App {
                 .open(&mut open)
                 .default_size([720.0, 480.0])
                 .resizable(true)
-                .show(ctx, |ui| {
+                .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                     ui.checkbox(&mut s.dx_alert_on, RichText::new(crate::i18n::tr("Alerter quand un spot annonce ce qui me manque")).strong());
                     ui.add_enabled_ui(s.dx_alert_on, |ui| {
                         ui.horizontal_wrapped(|ui| {

@@ -390,7 +390,8 @@ impl super::App {
         }
         let Some(op) = self.active_op().cloned() else {
             let mut open = true;
-            egui::Window::new(crate::i18n::tr("📋 Fiche de préparation")).open(&mut open).show(ctx, |ui| {
+            egui::Window::new(crate::i18n::tr("📋 Fiche de préparation")).open(&mut open).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.label(crate::i18n::tr("Créez ou choisissez d'abord l'activation (menu Opération), puis rouvrez la fiche."));
             });
             self.prep.open = open;
@@ -457,7 +458,8 @@ impl super::App {
             .id(egui::Id::new("prep_win"))
             .open(&mut open)
             .default_size([860.0, 640.0])
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
               egui::ScrollArea::vertical().id_salt("prep_scroll").show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("{} {} — {}", op.program, op.refs, op.station_callsign.to_uppercase())).size(18.0).strong());

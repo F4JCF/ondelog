@@ -68,7 +68,8 @@ impl App {
         let rig_msg = self.shared.status(|x| x.rig_msg.clone());
         let mut open = true;
         let (ins, outs) = (self.remote_ui.ins.clone(), self.remote_ui.outs.clone());
-        egui::Window::new(crate::i18n::tr("🌐 Accès à distance")).open(&mut open).default_width(620.0).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🌐 Accès à distance")).open(&mut open).default_width(620.0).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             theme::section(ui, "Ce PC est relié au poste (station)");
             egui::Grid::new("remsrv").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
                 ui.label(crate::i18n::tr("Port TCP"));

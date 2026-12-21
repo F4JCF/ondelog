@@ -265,7 +265,8 @@ impl App {
         let mut do_apply = false;
         let mut do_undo = false;
         let sel_n = self.selected.len();
-        egui::Window::new(crate::i18n::tr("🔎 Rechercher et corriger en lot")).open(&mut open).default_size([900.0, 620.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🔎 Rechercher et corriger en lot")).open(&mut open).default_size([900.0, 620.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             let b = &mut self.batch;
             ui.label(RichText::new(crate::i18n::tr("1. QSO à corriger")).strong().color(theme::ORANGE()));
             ui.horizontal(|ui| {

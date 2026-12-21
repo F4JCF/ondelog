@@ -1,3 +1,8 @@
+## OndeLog 0.63.0
+
+- Les fenêtres d'outils (Mémoires et scan, Spots, modes numériques FT8 / RTTY / SSTV, CW, Satellites, APRS, WSPR, Statistiques, Diplômes, cartes QSL, correction en lot…) s'ouvrent à la taille de l'écran.
+- Mode d'emploi : captures refaites avec le nouvel aspect, sur une station de démonstration (indicatif fictif F9DEMO) ; aucune donnée personnelle dans les images ni dans les exemples.
+
 ## OndeLog 0.62.1
 
 - Recherche du nom : si aucun identifiant QRZ.com, HamQTH ou QRZCQ n'est renseigné sur ce PC (chaque PC a ses propres réglages), ou si la recherche est désactivée, la saisie le dit en orange au lieu de rester muette.

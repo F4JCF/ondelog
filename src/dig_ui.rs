@@ -431,9 +431,9 @@ impl App {
         let mut tune_click = false;
         let wf_tex = self.dig.wf_tex.clone();
         let mut rx_hz = self.dig.rx_hz;
-        egui::Window::new(crate::i18n::tr("📶 Modes numériques — FT8 / FT4")).id(egui::Id::new(WIN_ID)).open(&mut open).default_size([860.0, 700.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("📶 Modes numériques — FT8 / FT4")).id(egui::Id::new(WIN_ID)).open(&mut open).default_size([860.0, 700.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             ui.set_min_width(820.0);
-            ui.set_max_width(ui.available_width().min(1100.0));
             switch = digi_tabs(ui, DigTab::Ft8);
             let mut g = st.lock().unwrap();
             let ft4 = g.ft4;

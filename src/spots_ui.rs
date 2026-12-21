@@ -38,7 +38,8 @@ impl App {
             .open(&mut open)
             .default_size([860.0, 460.0])
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.set_min_size(egui::vec2(820.0, 400.0));
                 ui.horizontal(|ui| {
                     for (i, s) in spots::SOURCES.iter().enumerate() {

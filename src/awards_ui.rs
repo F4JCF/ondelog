@@ -88,7 +88,8 @@ impl super::App {
             .default_size([980.0, 520.0])
             .min_width(700.0)
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(crate::i18n::tr("Diplôme"));
                     egui::ComboBox::from_id_salt("aw_track")

@@ -960,7 +960,8 @@ impl Designer {
             .map(|c| c.as_slice())
             .unwrap_or(&demo);
 
-        egui::Window::new(crate::i18n::tr("Cartes QSL")).open(open).default_size([1180.0, 700.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Cartes QSL")).open(open).default_size([1180.0, 700.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             // --- Source
             ui.horizontal_wrapped(|ui| {
                 theme::section(ui, "QSO");

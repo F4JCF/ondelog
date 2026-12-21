@@ -122,6 +122,7 @@
 <ul>
   <li><b>Menus</b> : Fichier, Station, Opération, QSL, Réseau, Trafic, Affichage, Paramètres, Mise à jour, Aide. À droite, le <b>profil actif</b>.</li>
   <li><b>Barre de menus</b> : dans chaque menu, les commandes sont classées par ordre alphabétique (sauf <i>Quitter</i>, toujours en bas du menu Fichier).</li>
+  <li><b>Fenêtres d'outils</b> (Spots, Mémoires et scan, modes numériques, Satellites, Statistiques, cartes QSL…) : elles s'ouvrent à la taille de l'écran, sous la barre de menus. Les petites fenêtres de confirmation gardent leur taille.</li>
   <li><b>Bandeau du haut</b>, présenté comme la façade d'un poste. Ses vignettes ont toutes la même taille, calculée selon la largeur de l'écran ; un texte trop long est coupé, le détail reste au survol :
     <ul>
       <li><b>Opération en cours</b> (pendant une activation) : titre, indicatif, références, nombre de QSO et seuil de validation. En trafic courant : l'indicatif et le nom du profil.</li>
@@ -343,9 +344,9 @@
   <li><i>Opération › Exporter l'opération (ADIF)</i> crée un seul fichier ADIF avec tous les QSO de l'opération, par exemple <code>FR-2477-20261212.adi</code>.</li>
   <li><i>Opération › Exporter pour POTA / WWFF / SOTA (fichiers à envoyer)</i> prépare les fichiers <b>dans le format exact de chaque programme</b>. Choisissez un dossier : OndeLog y écrit les fichiers puis ouvre le dossier.
     <ul>
-      <li><b>POTA</b> : un fichier ADIF par parc et par jour UTC, nommé <code>F4JCF@FR-2477-20261220.adi</code> (une barre / de l'indicatif devient _). En activation multiple (n-fer), chaque parc a son propre fichier avec les mêmes QSO. Une activation qui passe minuit UTC donne deux fichiers, comme le demande POTA. À envoyer sur pota.app, <i>My Profile › Log Uploader</i>.</li>
-      <li><b>WWFF</b> : un fichier ADIF par référence, nommé <code>F4JCF@FFF-1234 20261220.adi</code>, avec MY_WWFF_REF. À envoyer au gestionnaire de logs WWFF de votre pays.</li>
-      <li><b>SOTA</b> : un fichier CSV « V2 » par jour, nommé <code>F4JCF_F_AM-001_20261220.csv</code>, avec bande, mode et sommet du correspondant (sommet à sommet). À envoyer sur sotadata.org.uk, <i>Upload › Activator CSV</i>.</li>
+      <li><b>POTA</b> : un fichier ADIF par parc et par jour UTC, nommé <code>F9DEMO@FR-2477-20261220.adi</code> (une barre / de l'indicatif devient _). En activation multiple (n-fer), chaque parc a son propre fichier avec les mêmes QSO. Une activation qui passe minuit UTC donne deux fichiers, comme le demande POTA. À envoyer sur pota.app, <i>My Profile › Log Uploader</i>.</li>
+      <li><b>WWFF</b> : un fichier ADIF par référence, nommé <code>F9DEMO@FFF-1234 20261220.adi</code>, avec MY_WWFF_REF. À envoyer au gestionnaire de logs WWFF de votre pays.</li>
+      <li><b>SOTA</b> : un fichier CSV « V2 » par jour, nommé <code>F9DEMO_F_AM-001_20261220.csv</code>, avec bande, mode et sommet du correspondant (sommet à sommet). À envoyer sur sotadata.org.uk, <i>Upload › Activator CSV</i>.</li>
     </ul></li>
   <li><i>Dupliquer</i> prépare une nouvelle opération avec les mêmes réglages, pratique pour revenir sur le même parc un autre jour.</li>
   <li><b>Activation sans internet</b> : les QSO sont saisis normalement, sans nom ni QTH. De retour à la maison, <i>Opération › Compléter les QSO de l'opération (recherche d'indicatif)</i> interroge QRZ.com, HamQTH ou QRZCQ pour chaque indicatif et remplit le nom, le QTH et le locator <b>seulement là où ils sont vides</b>. L'avancement s'affiche dans la barre d'état. Sans opération active, la commande agit sur la sélection ou sur la vue.</li>
@@ -485,7 +486,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 
 <h2 id="voix" class="pb">14. Messages vocaux</h2>
 <figure><img src="img/voix.jpg" alt=""><figcaption>Trafic › Messages vocaux</figcaption></figure>
-<p>Six messages parlés (« CQ CQ de F4JCF… ») enregistrés une fois au micro du PC, puis émis d'un clic. Pratique en activation POTA ou en concours pour ménager la voix. Le PTT passe par le CAT et le son part par la <b>sortie audio du poste</b>, la même que pour le FT8 (chapitre 17).</p>
+<p>Six messages parlés (« CQ CQ de F9DEMO… ») enregistrés une fois au micro du PC, puis émis d'un clic. Pratique en activation POTA ou en concours pour ménager la voix. Le PTT passe par le CAT et le son part par la <b>sortie audio du poste</b>, la même que pour le FT8 (chapitre 17).</p>
 <ul>
   <li><b>Enregistrer</b> : parlez dans le micro du PC, puis <b>Arrêter</b> (90 s au plus). Les silences du début et de la fin sont retirés et le niveau est égalisé. <b>WAV…</b> importe un fichier déjà enregistré.</li>
   <li><b>Écouter</b> : sur les haut-parleurs du PC, sans émettre. <b>Émettre</b> : le poste passe en émission le temps du message.</li>

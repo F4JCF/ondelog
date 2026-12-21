@@ -385,7 +385,8 @@ impl super::App {
             .open(&mut open)
             .default_size([940.0, 640.0])
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.set_min_height(520.0);
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut self.aprs_ui.tab, Tab::Carte, crate::i18n::tr("Carte"));

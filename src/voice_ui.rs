@@ -330,7 +330,8 @@ impl App {
         let mut ns = s.clone();
         let mut act: Option<(usize, u8)> = None; // 0 rec, 1 stop rec, 2 écouter, 3 émettre, 4 cq, 5 importer
         let mut stop_all = false;
-        egui::Window::new(crate::i18n::tr("🔊 Messages vocaux")).open(&mut open).default_size([720.0, 440.0]).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("🔊 Messages vocaux")).open(&mut open).default_size([720.0, 440.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             ui.label(RichText::new(crate::i18n::tr("Enregistrez vos appels au micro du PC, puis émettez-les sur le poste : le PTT passe par le CAT et le son par la sortie audio du poste (comme pour le FT8).")).color(theme::MUTED()));
             ui.add_space(4.0);
             egui::Grid::new("voix").num_columns(5).spacing([8.0, 6.0]).show(ui, |ui| {

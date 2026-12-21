@@ -42,7 +42,8 @@ impl super::App {
             .open(&mut open)
             .default_size([820.0, 560.0])
             .resizable(true)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.horizontal(|ui| {
                     for (i, t) in ["Matériel", "En service sur ce PC", "Comparer"].iter().enumerate() {
                         ui.selectable_value(&mut gu.tab, i as u8, crate::i18n::tr(*t));

@@ -98,7 +98,8 @@ impl super::App {
             .id(egui::Id::new("gps_win"))
             .open(&mut open)
             .default_width(560.0)
-            .show(ctx, |ui| {
+            .default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 theme::section(ui, "Récepteur");
                 ui.horizontal(|ui| {
                     ui.radio_value(&mut s.gps_source, "none".to_string(), crate::i18n::tr("Aucun"));

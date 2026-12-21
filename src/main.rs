@@ -3744,6 +3744,7 @@ impl eframe::App for App {
             return;
         }
         self.fit_window(ctx, &cfg);
+        theme::set_screen(ctx.screen_rect());
         self.crash_window(ctx);
         self.battery_check(ctx);
         self.gps_tick();

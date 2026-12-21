@@ -184,9 +184,11 @@ impl App {
         let mut open = true;
         let mut recall: Option<Mem> = None;
         let mut changed = false;
-        egui::Window::new(crate::i18n::tr("💾 Mémoires et scan")).open(&mut open).default_size([760.0, 620.0]).max_width(900.0).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("💾 Mémoires et scan")).open(&mut open).default_size([760.0, 620.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             ui.set_min_width(700.0);
-            let h = 260.0;
+            // le tableau prend la hauteur de la fenêtre, moins les boutons et le scan dessous
+            let h = (ui.available_height() - 300.0).max(260.0);
             let n = self.mem.list.len();
             let full_w = ui.available_width();
             ui.allocate_ui(egui::vec2(full_w, h + 26.0), |ui| {

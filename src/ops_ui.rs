@@ -944,7 +944,8 @@ impl App {
             }
             let parc_key = self.shared.settings().parc_key;
             let mut start: Vec<String> = vec![];
-            egui::Window::new(crate::i18n::tr("🌐 Données hors ligne")).open(&mut open).default_size([860.0, 560.0]).show(ctx, |ui| {
+            egui::Window::new(crate::i18n::tr("🌐 Données hors ligne")).open(&mut open).default_size([860.0, 560.0]).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
                 ui.label(crate::i18n::tr("Téléchargez les listes à la maison : elles servent ensuite sur le terrain, sans réseau."));
                 ui.label(crate::i18n::tr("POTA et WWFF changent souvent : une mise à jour par mois est conseillée."));
                 ui.label(crate::i18n::tr("DFCF, DMF, DPLF, IOTA, ARLHS et WCA ne publient pas de liste téléchargeable : saisissez la référence à la main, ou importez un fichier CSV (référence ; nom ; latitude ; longitude)."));

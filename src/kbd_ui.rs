@@ -324,7 +324,8 @@ impl App {
         };
         let previews: Vec<String> = macros.iter().map(|(_, t)| self.kbd_expand(t)).collect();
         let mut switch: Option<crate::dig_ui::DigTab> = None;
-        egui::Window::new(crate::i18n::tr("📶 Modes numériques — RTTY / PSK31")).id(egui::Id::new(crate::dig_ui::WIN_ID)).open(&mut open).default_size([860.0, 700.0]).max_width(1100.0).resizable(true).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("📶 Modes numériques — RTTY / PSK31")).id(egui::Id::new(crate::dig_ui::WIN_ID)).open(&mut open).default_size([860.0, 700.0]).resizable(true).default_rect(crate::theme::full_rect()).show(ctx, |ui| {
+            ui.set_min_height(crate::theme::full_rect().height() - 70.0);
             ui.set_min_width(700.0);
             switch = crate::dig_ui::digi_tabs(ui, crate::dig_ui::DigTab::Kbd);
             let mut g = st.lock().unwrap();
