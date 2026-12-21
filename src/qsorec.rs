@@ -19,8 +19,13 @@ pub fn rec_dir() -> PathBuf {
     crate::settings::data_dir().join("enregistrements")
 }
 
-pub fn path_of(rel: &str) -> PathBuf {
-    rec_dir().join(rel)
+/// Chemin d'un enregistrement ; None si le nom ne désigne pas un fichier WAV du dossier des enregistrements (le nom
+/// vient du QSO, donc parfois d'un fichier ADIF ou d'un autre appareil)
+pub fn path_of(rel: &str) -> Option<PathBuf> {
+    let ok = !rel.contains(['\\', ':'])
+        && rel.to_ascii_lowercase().ends_with(".wav")
+        && rel.split('/').all(|p| !p.is_empty() && p != "." && p != "..");
+    ok.then(|| rec_dir().join(rel))
 }
 
 #[derive(Default)]
@@ -152,7 +157,7 @@ pub fn file_name(q: &Qso) -> String {
 /// Écrit le fichier en arrière-plan ; rend son nom relatif
 pub fn save(q: &Qso, x: Vec<f32>) -> String {
     let rel = file_name(q);
-    let path = path_of(&rel);
+    let Some(path) = path_of(&rel) else { return rel };
     // normalisation douce : crête à 0,9 si le niveau est faible, sans saturer
     let peak = x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
     let g = if peak > 0.0 { (0.9 / peak).min(8.0) } else { 1.0 };
@@ -201,6 +206,14 @@ pub fn usage() -> (u64, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chemins_refuses() {
+        assert!(path_of("2026-12/2026-12-19_2225_W1AW_40m_SSB.wav").is_some());
+        for p in ["", "/etc/passwd", "/tmp/a.wav", "../settings.json", "../a.wav", "2026-12/../../a.wav", "C:\\a.wav", "C:a.wav", "\\\\pc\\x\\a.wav", "//pc/x/a.wav", "a.exe"] {
+            assert!(path_of(p).is_none(), "{p}");
+        }
+    }
 
     #[test]
     fn nom_et_tampon() {

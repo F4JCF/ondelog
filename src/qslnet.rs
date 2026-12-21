@@ -101,6 +101,17 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
+/// Erreur réseau à montrer à l'écran, sans l'adresse demandée : LoTW et eQSL y mettent l'identifiant et le mot de passe
+pub fn net_err(e: ureq::Error) -> String {
+    match e {
+        ureq::Error::Status(c, _) => format!("le serveur a répondu {c}"),
+        ureq::Error::Transport(t) => match t.message() {
+            Some(m) => format!("{} ({m})", t.kind()),
+            None => t.kind().to_string(),
+        },
+    }
+}
+
 fn enc(s: &str) -> String {
     let mut o = String::new();
     for b in s.bytes() {
@@ -133,7 +144,7 @@ fn post_multipart(url: &str, fields: &[(&str, &str)], file_field: &str, adif: &s
     match agent().post(url).set("Content-Type", &ct).send_bytes(&body) {
         Ok(r) => r.into_string().map_err(|e| e.to_string()),
         Err(ureq::Error::Status(code, r)) => Err(format!("{code} {}", r.into_string().unwrap_or_default().trim())),
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(net_err(e)),
     }
 }
 
@@ -211,7 +222,7 @@ pub fn eqsl_download(cfg: &Settings, since: &str) -> Result<Vec<BTreeMap<String,
         url.push_str(&format!("&QTHNickname={}", enc(cfg.eqsl_nick.trim())));
     }
     let a = agent();
-    let html = a.get(&url).call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
+    let html = a.get(&url).call().map_err(net_err)?.into_string().map_err(|e| e.to_string())?;
     let Some(link) = eqsl_link(&html) else {
         let t = strip_html(&html);
         if t.contains("You have no log entries") || t.contains("no QSLs") {
@@ -219,7 +230,7 @@ pub fn eqsl_download(cfg: &Settings, since: &str) -> Result<Vec<BTreeMap<String,
         }
         return Err(t.find("Error:").map(|p| t[p..].chars().take(160).collect()).unwrap_or_else(|| "réponse inattendue d'eQSL".into()));
     };
-    let adi = a.get(&link).call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
+    let adi = a.get(&link).call().map_err(net_err)?.into_string().map_err(|e| e.to_string())?;
     Ok(crate::adif::parse(&adi))
 }
 
@@ -235,7 +246,7 @@ pub fn lotw_download(cfg: &Settings, since: &str) -> Result<Vec<BTreeMap<String,
     if !since.is_empty() {
         url.push_str(&format!("&qso_qslsince={since}"));
     }
-    let txt = agent().get(&url).call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
+    let txt = agent().get(&url).call().map_err(net_err)?.into_string().map_err(|e| e.to_string())?;
     if !txt.to_uppercase().contains("<EOH>") {
         return Err(if txt.to_lowercase().contains("password") {
             "identifiant ou mot de passe LoTW refusé".into()
@@ -316,7 +327,7 @@ pub fn clublog_upload(cfg: &Settings, adif: &str) -> Result<String, String> {
                 c => format!("Club Log a répondu {c} {m}"),
             });
         }
-        Err(e) => return Err(e.to_string()),
+        Err(e) => return Err(net_err(e)),
     };
     // l'import se fait en file d'attente : on suit son avancement un moment
     let id = j["upload_id"].as_str().map(|s| s.to_string()).or_else(|| j["upload_id"].as_i64().map(|n| n.to_string()));
@@ -386,7 +397,7 @@ fn qrz_call(key: &str, action: &str, adif: Option<&str>) -> Result<BTreeMap<Stri
         .send_string(&body)
         .map_err(|e| match e {
             ureq::Error::Status(c, _) => format!("QRZ Logbook a répondu {c}"),
-            e => format!("QRZ Logbook injoignable : {e}"),
+            e => format!("QRZ Logbook injoignable : {}", net_err(e)),
         })?;
     Ok(qrz_parse(&r.into_string().unwrap_or_default()))
 }
@@ -475,7 +486,7 @@ fn hrdlog_post(page: &str, form: &[(&str, &str)]) -> Result<String, String> {
         .send_string(&body)
         .map_err(|e| match e {
             ureq::Error::Status(c, _) => format!("HRDLog.net a répondu {c}"),
-            e => format!("HRDLog.net injoignable : {e}"),
+            e => format!("HRDLog.net injoignable : {}", net_err(e)),
         })?;
     Ok(r.into_string().unwrap_or_default())
 }
@@ -641,6 +652,25 @@ pub fn find_match<'a>(qsos: &'a [Qso], rec: &BTreeMap<String, String>) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn erreur_sans_mot_de_passe() {
+        let u = "http://127.0.0.1:9/a?login=F0TEST&password=SECRET";
+        let e = net_err(agent().get(u).call().unwrap_err());
+        assert!(!e.contains("SECRET") && !e.contains("F0TEST"), "{e}");
+        // réponse d'erreur du serveur
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let u = format!("http://{}/a?password=SECRET", l.local_addr().unwrap());
+        let t = std::thread::spawn(move || {
+            use std::io::{Read, Write};
+            let (mut c, _) = l.accept().unwrap();
+            let _ = c.read(&mut [0u8; 1024]);
+            let _ = c.write_all(b"HTTP/1.1 503 Non\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        });
+        let e = net_err(agent().get(&u).call().unwrap_err());
+        t.join().unwrap();
+        assert_eq!(e, "le serveur a répondu 503");
+    }
 
     #[test]
     fn reponse_hrdlog() {

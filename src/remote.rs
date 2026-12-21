@@ -5,7 +5,8 @@
 //! Protocole repris de CAT Pilot (F4JCF) : trames = 1 octet de type + 4 octets de longueur (gros-boutiste) + données.
 //!   J : message JSON (ordres, état du poste) ; A : audio de réception (station -> distant), µ-law 8 kHz, 20 ms ;
 //!   T : audio d'émission (distant -> station).
-//! Sécurité : PTT coupé si le distant se déconnecte, ou si son audio s'interrompt plus de 3 s pendant l'émission.
+//! Sécurité : PTT coupé si le distant se déconnecte, s'il ne donne plus signe de vie pendant 3 s (« ping » chaque
+//! seconde ; 2 min pour un distant d'une ancienne version, sans « ping »), ou si son audio s'interrompt plus de 3 s.
 use crate::cat::{RigCmd, RigState};
 use crate::shared::Shared;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -22,6 +23,9 @@ use std::time::{Duration, Instant};
 pub const PORT: u16 = 4540;
 const RATE: f64 = 8000.0;
 const FRAME: usize = 160; // 20 ms à 8 kHz
+/// Silence toléré du distant pendant l'émission ; sans « ping » (version d'avant 0.64.1, CAT Pilot), plus long
+const SILENCE: Duration = Duration::from_secs(3);
+const SILENCE_ANCIEN: Duration = Duration::from_secs(120);
 
 // ------------------------------------------------------------------ audio µ-law (formule de CAT Pilot)
 
@@ -361,6 +365,8 @@ struct Srv {
     clients: Mutex<Vec<Client>>,
     owner: Mutex<Option<u64>>,
     last_tx_audio: Mutex<Instant>,
+    /// dernier signe de vie de celui qui émet, et silence toléré
+    last_seen: Mutex<(Instant, Duration)>,
     player: Mutex<Option<Player>>,
     gen: AtomicU32,
     fails: Mutex<HashMap<String, (u32, Instant)>>,
@@ -455,15 +461,23 @@ fn client_thread(srv: Arc<Srv>, s: TcpStream, addr: SocketAddr, gen: u32) {
     srv.clients.lock().unwrap().push(Client { id, ip: ip.clone(), w: w.clone() });
     srv.refresh();
     srv.note(format!("Opérateur distant connecté depuis {ip}"));
+    let mut pings = false;
     loop {
         if srv.gen.load(Ordering::SeqCst) != gen {
             break;
         }
-        match recv_frame(&mut r) {
+        let fr = recv_frame(&mut r);
+        if fr.is_ok() && *srv.owner.lock().unwrap() == Some(id) {
+            srv.last_seen.lock().unwrap().0 = Instant::now();
+        }
+        match fr {
             Ok((b'J', d)) => {
                 let Ok(m) = serde_json::from_slice::<Value>(&d) else { continue };
-                if let Some(c) = json_to_cmd(&m) {
+                if m.get("op").and_then(|x| x.as_str()) == Some("ping") {
+                    pings = true;
+                } else if let Some(c) = json_to_cmd(&m) {
                     if let RigCmd::Ptt(on) = c {
+                        *srv.last_seen.lock().unwrap() = (Instant::now(), if pings { SILENCE } else { SILENCE_ANCIEN });
                         *srv.owner.lock().unwrap() = on.then_some(id);
                         *srv.last_tx_audio.lock().unwrap() = Instant::now();
                     }
@@ -501,6 +515,7 @@ pub fn start(sh: Arc<Shared>) -> Server {
         clients: Default::default(),
         owner: Default::default(),
         last_tx_audio: Mutex::new(Instant::now()),
+        last_seen: Mutex::new((Instant::now(), SILENCE)),
         player: Default::default(),
         gen: AtomicU32::new(0),
         fails: Default::default(),
@@ -605,6 +620,12 @@ pub fn start(sh: Arc<Shared>) -> Server {
                     }
                 }
             }
+            // garde-fou : le distant ne donne plus signe de vie (liaison figée sans être fermée)
+            let owner = *srv.owner.lock().unwrap();
+            let (seen, max) = *srv.last_seen.lock().unwrap();
+            if owner.is_some() && seen.elapsed() > max {
+                srv.ptt_off("Émission distante coupée : liaison perdue");
+            }
             // garde-fou : plus d'audio du distant pendant l'émission
             let owner = *srv.owner.lock().unwrap();
             if owner.is_some() && srv.player.lock().unwrap().is_some() && srv.last_tx_audio.lock().unwrap().elapsed() > Duration::from_secs(3) {
@@ -696,6 +717,16 @@ impl RemoteRig {
                 }
             });
         }
+        // signe de vie chaque seconde : la station coupe le PTT si la liaison se fige
+        {
+            let (w, alive) = (w.clone(), alive.clone());
+            std::thread::spawn(move || {
+                while alive.load(Ordering::SeqCst) {
+                    let _ = send_frame(&w, b'J', br#"{"op":"ping"}"#);
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+            });
+        }
         let mic = if c.remote_mic_off {
             None
         } else {
@@ -750,6 +781,53 @@ impl Drop for RemoteRig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Station + distant fait à la main ; rend les ordres PTT reçus par le poste
+    fn ptt_apres(ping: bool, pendant: Duration, puis: Duration) -> Vec<bool> {
+        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let mut s = crate::settings::Settings::default();
+        s.remote_srv_on = true;
+        s.remote_srv_pass = "motdepasse".into();
+        s.remote_srv_port = port;
+        let sh = crate::shared::for_test(s);
+        let _srv = start(sh.clone());
+        std::thread::sleep(Duration::from_millis(400));
+        let mut r = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let w = Mutex::new(r.try_clone().unwrap());
+        let v: Value = serde_json::from_slice(&recv_frame(&mut r).unwrap().1).unwrap();
+        let n = hex::decode(v["nonce"].as_str().unwrap()).unwrap();
+        let j = |v: Value| send_frame(&w, b'J', v.to_string().as_bytes()).unwrap();
+        j(json!({"op": "auth", "auth": auth_hex("motdepasse", &n)}));
+        recv_frame(&mut r).unwrap();
+        if ping {
+            j(json!({"op": "ping"}));
+        }
+        j(json!({"op": "set_ptt", "v": true}));
+        let t0 = Instant::now();
+        while t0.elapsed() < pendant {
+            j(json!({"op": "ping"}));
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        // liaison figée : la connexion reste ouverte, plus rien n'est envoyé
+        std::thread::sleep(puis);
+        let g = sh.rig_cmds.lock().unwrap();
+        g.iter().filter_map(|c| if let RigCmd::Ptt(b) = c { Some(*b) } else { None }).collect()
+    }
+
+    #[test]
+    fn liaison_figee_coupe_le_ptt() {
+        assert_eq!(ptt_apres(true, Duration::ZERO, Duration::from_secs(5)), [true, false]);
+    }
+
+    #[test]
+    fn liaison_vivante_garde_le_ptt() {
+        assert_eq!(ptt_apres(true, Duration::from_secs(6), Duration::ZERO), [true]);
+    }
+
+    #[test]
+    fn distant_ancien_pas_coupe_tout_de_suite() {
+        assert_eq!(ptt_apres(false, Duration::ZERO, Duration::from_secs(5)), [true]);
+    }
 
     #[test]
     fn ulaw_et_reechantillonnage() {

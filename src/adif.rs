@@ -45,7 +45,8 @@ pub fn parse(text: &str) -> Vec<BTreeMap<String, String>> {
             .next()
             .and_then(|l| l.trim().parse().ok())
             .unwrap_or(0);
-        let mut end = (i + len).min(b.len());
+        // une longueur absurde dans le fichier ne doit pas faire déborder le calcul
+        let mut end = i.saturating_add(len).min(b.len());
         // ne pas couper un caractère UTF-8 en deux
         while end < b.len() && !text.is_char_boundary(end) {
             end += 1;
@@ -184,6 +185,14 @@ pub fn export(qsos: &[Qso]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn longueur_absurde() {
+        let r = parse("<call:18446744073709551615>F4ABC<eor>");
+        assert!(r.is_empty());
+        let r = parse("<call:5>F4ABC<name:99999999999999999999999>x<eor>");
+        assert_eq!(r[0]["CALL"], "F4ABC");
+    }
+
     #[test]
     fn roundtrip() {
         let mut q = Qso {
