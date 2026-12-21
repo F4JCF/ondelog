@@ -2024,3 +2024,6 @@ Remplacer le scan de la carte papier…	Replace the paper card scan…
 Image (JPEG, PNG) de la carte reçue : elle est copiée dans le dossier des données et le QSO est marqué QSL papier reçue	Image (JPEG, PNG) of the received card: it is copied to the data folder and the QSO is marked paper QSL received
 Carte QSL reçue	Received QSL card
 Ouvrir avec le visualiseur d'images	Open with the image viewer
+Clic : changer cette colonne pour tous les QSO sélectionnés (ou tous ceux affichés)	Click: change this column for all selected QSOs (or all displayed ones)
+✏ Modifier toute la colonne « {} »…	✏ Edit the whole "{}" column…
+QSO affichés dans le carnet ({})	QSOs displayed in the log ({})

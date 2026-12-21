@@ -1185,6 +1185,7 @@ impl App {
                     if ui.button(crate::i18n::tr("🔎 Rechercher et corriger en lot…")).clicked() {
                         ui.close_menu();
                         self.batch.open = true;
+                        self.batch.use_view = false;
                         self.batch.use_sel = !self.selected.is_empty();
                     }
                     if ui.button(crate::i18n::tr("💾 Sauvegarde sur clé USB…")).clicked() {
@@ -2205,6 +2206,7 @@ impl App {
                     }
                     if ui.small_button(crate::i18n::tr("Corriger en lot…")).clicked() {
                         self.batch.open = true;
+                        self.batch.use_view = false;
                         self.batch.use_sel = true;
                     }
                 }
@@ -2214,6 +2216,7 @@ impl App {
             let mut clicked: Option<(usize, bool)> = None;
             let mut dbl: Option<usize> = None;
             let mut play: Option<Qso> = None;
+            let mut col_edit: Option<&'static str> = None;
             let playing_uuid = self.qrec.playing.lock().unwrap().clone();
             let row_h = ui.text_style_height(&egui::TextStyle::Body) + 4.0;
             let view = &self.view;
@@ -2260,11 +2263,24 @@ impl App {
                         "Commentaire",
                     ] {
                         h.col(|ui| {
-                            if theme::graphite() && !theme::sun() {
+                            let r = if theme::graphite() && !theme::sun() {
                                 ui.painter().rect_filled(ui.max_rect().expand2(egui::vec2(4.0, 2.0)), 0.0, theme::TITLEBAR());
-                                ui.label(RichText::new(crate::i18n::tr(t).to_uppercase()).strong().size(13.0).color(theme::TEXT()));
+                                ui.add(egui::Label::new(RichText::new(crate::i18n::tr(t).to_uppercase()).strong().size(13.0).color(theme::TEXT())).sense(egui::Sense::click()))
                             } else {
-                                ui.strong(crate::i18n::tr(t));
+                                ui.add(egui::Label::new(RichText::new(crate::i18n::tr(t)).strong()).sense(egui::Sense::click()))
+                            };
+                            // colonne modifiable d'un coup : clic sur le titre -> correction en lot de ce champ
+                            if let Some(key) = batch_ui::column_field(t) {
+                                let r = r.on_hover_text(crate::i18n::tr("Clic : changer cette colonne pour tous les QSO sélectionnés (ou tous ceux affichés)"));
+                                if r.clicked() {
+                                    col_edit = Some(key);
+                                }
+                                r.context_menu(|ui| {
+                                    if ui.button(crate::i18n::tr(format!("✏ Modifier toute la colonne « {t} »…"))).clicked() {
+                                        col_edit = Some(key);
+                                        ui.close_menu();
+                                    }
+                                });
                             }
                         });
                     }
@@ -2358,6 +2374,9 @@ impl App {
 
             if let Some(q) = play.take() {
                 self.qrec_play(&q);
+            }
+            if let Some(key) = col_edit {
+                self.batch_column(key);
             }
             let mods = ctx.input(|i| i.modifiers);
             if let Some(vi) = dbl {

@@ -176,7 +176,8 @@ impl super::App {
                     // hauteur des galvanomètres : suit la hauteur de l'écran (petit portable : plus bas)
                     let sh = ui.ctx().screen_rect().height();
                     let h = (150.0 + (sh - 768.0) * 0.16).clamp(150.0, 200.0);
-                    let audio_w = (total * 0.24).clamp(300.0, 380.0);
+                    // panneau Audio / DSP plus large (à sa demande), sans rendre les galvanomètres trop petits
+                    let audio_w = (total * 0.33).min(total - 52.0 - 935.0).clamp(300.0, 560.0);
                     let main_w = (total - audio_w - 52.0).max(760.0);
                     theme::titled(ui, "Poste · fréquence et mesures", Some(main_w), |ui| {
                         ui.set_height(h);

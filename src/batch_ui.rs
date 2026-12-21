@@ -59,6 +59,9 @@ pub struct BatchUi {
     pub find: String,
     pub minutes: i64,
     pub confirm: bool,
+    /// QSO affichés dans le carnet au moment d'ouvrir la fenêtre par le titre d'une colonne
+    pub view: Vec<String>,
+    pub use_view: bool,
     /// QSO tels qu'ils étaient avant la dernière correction
     pub undo: Vec<Qso>,
 }
@@ -178,6 +181,24 @@ pub fn apply(b: &BatchUi, q: &Qso) -> Qso {
 }
 
 /// Le QSO répond-il aux critères ?
+/// Champ modifiable derrière le titre d'une colonne du carnet
+pub fn column_field(title: &str) -> Option<&'static str> {
+    Some(match title {
+        "Date UTC" => "TIME",
+        "Indicatif" => "CALL",
+        "Bande" => "BAND",
+        "Fréq." => "FREQ",
+        "Mode" => "MODE",
+        "Env." => "RST_SENT",
+        "Reçu" => "RST_RCVD",
+        "Nom" => "NAME",
+        "Locator" => "GRIDSQUARE",
+        "Station" => "STATION_CALLSIGN",
+        "Commentaire" => "COMMENT",
+        _ => return None,
+    })
+}
+
 pub fn matches(b: &BatchUi, q: &Qso) -> bool {
     let up = |s: &str| s.trim().to_uppercase();
     let has = |hay: &str, n: &str| n.trim().is_empty() || hay.to_uppercase().contains(&up(n));
@@ -193,13 +214,32 @@ pub fn matches(b: &BatchUi, q: &Qso) -> bool {
 }
 
 impl App {
+    /// Titre de colonne cliqué : correction en lot de ce champ, sur la sélection ou sur les QSO affichés
+    pub(crate) fn batch_column(&mut self, key: &str) {
+        let b = &mut self.batch;
+        b.open = true;
+        b.field = FIELDS.iter().position(|f| f.0 == key).unwrap_or(0);
+        b.action = Action::Set;
+        b.value.clear();
+        b.find.clear();
+        b.minutes = 0;
+        b.confirm = false;
+        b.use_sel = !self.selected.is_empty();
+        b.view = self.view.iter().filter_map(|&i| self.qsos.get(i)).map(|q| q.uuid.clone()).collect();
+        b.use_view = !b.use_sel;
+    }
+
     pub(crate) fn batch_window(&mut self, ctx: &egui::Context) {
         if !self.batch.open {
             return;
         }
         let use_sel = self.batch.use_sel && !self.selected.is_empty();
+        let use_view = !use_sel && self.batch.use_view && !self.batch.view.is_empty();
         let found: Vec<Qso> = if use_sel {
             self.qsos.iter().filter(|q| self.selected.contains(&q.uuid)).cloned().collect()
+        } else if use_view {
+            let set: std::collections::HashSet<&String> = self.batch.view.iter().collect();
+            self.qsos.iter().filter(|q| set.contains(&q.uuid)).cloned().collect()
         } else {
             self.qsos.iter().filter(|q| matches(&self.batch, q)).cloned().collect()
         };
@@ -229,12 +269,22 @@ impl App {
             let b = &mut self.batch;
             ui.label(RichText::new(crate::i18n::tr("1. QSO à corriger")).strong().color(theme::ORANGE()));
             ui.horizontal(|ui| {
-                ui.radio_value(&mut b.use_sel, false, crate::i18n::tr("QSO qui répondent aux critères"));
+                if ui.radio(!b.use_sel && !(b.use_view && !b.view.is_empty()), crate::i18n::tr("QSO qui répondent aux critères")).clicked() {
+                    b.use_sel = false;
+                    b.use_view = false;
+                }
                 ui.add_enabled_ui(sel_n > 0, |ui| {
-                    ui.radio_value(&mut b.use_sel, true, crate::i18n::tr(format!("QSO sélectionnés dans le tableau ({sel_n})")));
+                    if ui.radio(b.use_sel && sel_n > 0, crate::i18n::tr(format!("QSO sélectionnés dans le tableau ({sel_n})"))).clicked() {
+                        b.use_sel = true;
+                        b.use_view = false;
+                    }
                 });
+                if !b.view.is_empty() && ui.radio(!b.use_sel && b.use_view, crate::i18n::tr(format!("QSO affichés dans le carnet ({})", b.view.len()))).clicked() {
+                    b.use_sel = false;
+                    b.use_view = true;
+                }
             });
-            ui.add_enabled_ui(!use_sel, |ui| {
+            ui.add_enabled_ui(!use_sel && !use_view, |ui| {
                 egui::Grid::new("batch_crit").num_columns(6).spacing([10.0, 6.0]).show(ui, |ui| {
                     ui.label(crate::i18n::tr("Indicatif contient"));
                     ui.add_sized([120.0, 20.0], egui::TextEdit::singleline(&mut b.call));

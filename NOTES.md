@@ -1,3 +1,9 @@
+## OndeLog 0.62.0
+
+- Carnet : un clic sur le titre d'une colonne (Bande, Mode, Fréq., Nom, Locator, Station, Commentaire, reports, indicatif, date) ouvre la correction en lot de ce champ pour les QSO sélectionnés, ou pour tous les QSO affichés : toute la colonne change d'un coup, avec aperçu et annulation.
+- Panneau « Poste · fréquence et mesures » plus étroit, panneau « Audio / DSP » plus large.
+- Mode d'emploi mis à jour (chapitre 7).
+
 ## OndeLog 0.61.1
 
 - Galvanomètres S-mètre, ROS et puissance : les grands libellés « S », « ROS » et « PO » au centre des cadrans sont retirés ; le nom reste sous chaque cadran.
