@@ -1,3 +1,7 @@
+## OndeLog 0.63.1
+
+- Exemples de locator des messages et du mode d'emploi remplacés par un locator fictif (JN18EU).
+
 ## OndeLog 0.63.0
 
 - Les fenêtres d'outils (Mémoires et scan, Spots, modes numériques FT8 / RTTY / SSTV, CW, Satellites, APRS, WSPR, Statistiques, Diplômes, cartes QSL, correction en lot…) s'ouvrent à la taille de l'écran.

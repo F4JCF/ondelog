@@ -481,7 +481,7 @@ Un émetteur (mono ou multi-mono)	One transmitter (single or multi-single)
 WAE DX Contest BLU	WAE DX Contest SSB
 année de licence, ex. 98	license year, e.g. 98
 département, ex. 06	department, e.g. 06
-locator, ex. JN33MO	locator, e.g. JN33MO
+locator, ex. JN18EU	locator, e.g. JN18EU
 pays, ex. F	country, e.g. F
 puissance, ex. 100	power, e.g. 100
 zone CQ, ex. 14	CQ zone, e.g. 14
@@ -1595,7 +1595,7 @@ indiquez la nouvelle valeur (pour effacer le champ : « Vider le champ »)	enter
 indiquez le texte à chercher	enter the text to find
 bande inconnue : {}	unknown band: {}
 fréquence en MHz, par exemple 14.074	frequency in MHz, for example 14.074
-locator de 4, 6 ou 8 caractères, par exemple JN33 ou JN33MO	locator of 4, 6 or 8 characters, for example JN33 or JN33MO
+locator de 4, 6 ou 8 caractères, par exemple JN18 ou JN18EU	locator of 4, 6 or 8 characters, for example JN18 or JN18EU
 C4FM (Fusion)	C4FM (Fusion)
 Clé API du carnet	Logbook API key
 Tester la clé	Test the key

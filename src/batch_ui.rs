@@ -112,7 +112,7 @@ pub fn check(key: &str, v: &str) -> Result<(), String> {
     match key {
         "BAND" if !v.is_empty() && !crate::bands::BANDS.iter().any(|b| b.0.eq_ignore_ascii_case(v)) => Err(format!("bande inconnue : {v}")),
         "FREQ" if !v.is_empty() && v.replace(',', ".").parse::<f64>().map(|f| f <= 0.0).unwrap_or(true) => Err("fréquence en MHz, par exemple 14.074".into()),
-        "GRIDSQUARE" | "MY_GRIDSQUARE" if !v.is_empty() && !grid_ok(v) => Err("locator de 4, 6 ou 8 caractères, par exemple JN33 ou JN33MO".into()),
+        "GRIDSQUARE" | "MY_GRIDSQUARE" if !v.is_empty() && !grid_ok(v) => Err("locator de 4, 6 ou 8 caractères, par exemple JN18 ou JN18EU".into()),
         _ => Ok(()),
     }
 }
