@@ -83,9 +83,10 @@ mod updater;
 mod vara;
 mod vara_ui;
 mod view_ui;
+mod qo100;
 mod quick;
 /// Aide de la saisie rapide sur une ligne (bulle de la case Indicatif)
-const QUICK_HELP: &str = "Saisie rapide : tout le QSO sur une ligne, puis Entrée. Exemple : F4ABC 57 55 #012 Jean. Reconnus dans n'importe quel ordre : reports (envoyé puis reçu), #numéro reçu en concours, locator, fréquence (14.074 ou 7074k), bande (40m), mode (CW, SSB, FT8…), puissance (5w), heure UTC (1432z), référence POTA, WWFF, SOTA ou IOTA. Le premier mot restant est le prénom, la suite va dans le commentaire.";
+const QUICK_HELP: &str = "Saisie rapide : tout le QSO sur une ligne, puis Entrée. Exemple : F4ABC 57 55 #012 Jean. Reconnus dans n'importe quel ordre : reports (envoyé puis reçu), #numéro reçu en concours, locator, fréquence (14.074 ou 7074k), bande (40m), mode (CW, SSB, FT8…), QO-100, puissance (5w), heure UTC (1432z), référence POTA, WWFF, SOTA ou IOTA. Le premier mot restant est le prénom, la suite va dans le commentaire.";
 mod voice_ui;
 mod wsjtx;
 
@@ -459,6 +460,8 @@ struct App {
     /// référence d'activation remplie d'après les spots : (indicatif, programme, référence, heure du spot)
     p2p_auto: (String, String, String, String),
     spot_req: Option<Instant>,
+    /// trafic en cours par le satellite QO-100
+    qo100: bool,
 }
 
 impl App {
@@ -634,6 +637,7 @@ impl App {
             photo_tex: None,
             p2p_auto: Default::default(),
             spot_req: None,
+            qo100: false,
         };
         updater::cleanup();
         updater::start_background(app.shared.clone(), app.upd.clone());
@@ -970,7 +974,11 @@ impl App {
                 }
             }
         }
-        if !self.form.editing {
+        let by_qo100 = if self.form.editing { qo100::is(&q) } else { self.qo100 };
+        if by_qo100 {
+            q.freq = parse_freq_input(&self.form.freq).unwrap_or(0.0);
+            qo100::fill(&mut q, self.shared.settings().qo100_lo);
+        } else if !self.form.editing {
             self.sat_fill(&mut q);
         }
         if let Some(e) = dxcc::lookup(&q.call) {
@@ -1029,6 +1037,9 @@ impl App {
 
     /// QSO venu d'un autre programme (WSJT-X…) : complété par le profil, l'opération et le pays, sauf doublon
     fn log_external(&mut self, mut q: Qso, source: &str) {
+        if self.qo100 {
+            qo100::fill(&mut q, self.shared.settings().qo100_lo);
+        }
         let minute = |s: &str| s.get(..16).unwrap_or(s).to_string();
         let dup = self.qsos.iter().any(|x| {
             !x.deleted && x.call == q.call && x.band.eq_ignore_ascii_case(&q.band) && x.mode == q.mode && minute(&x.start) == minute(&q.start)
@@ -1651,8 +1662,15 @@ impl App {
         if rig != self.last_rig || left_editing {
             if let Some((f, m)) = &rig {
                 if !self.form.editing {
-                    self.form.freq = format!("{f:.4}");
-                    self.form.q.band = bands::band_for(*f).unwrap_or("").to_string();
+                    if self.qo100 {
+                        // sans transverter connu, la fréquence du poste ne dit rien : on garde celle tapée à la main
+                        if let Some(up) = qo100::from_rig(*f, self.shared.settings().qo100_lo) {
+                            self.form.freq = format!("{up:.4}");
+                        }
+                    } else {
+                        self.form.freq = format!("{f:.4}");
+                        self.form.q.band = bands::band_for(*f).unwrap_or("").to_string();
+                    }
                     let digital = matches!(
                         self.form.q.mode.as_str(),
                         "FT8"
@@ -1676,6 +1694,10 @@ impl App {
                 }
             }
             self.last_rig = rig;
+        }
+
+        if self.qo100 && !self.form.editing {
+            self.form.q.band = "13cm".into();
         }
 
         // Recherche automatique de l'indicatif (QRZ.com / HamQTH / QRZCQ) après une courte pause de frappe
@@ -1821,6 +1843,8 @@ impl App {
         let rig_on = self.last_rig.is_some();
         let mut qsy_to: Option<f64> = None;
         let mut open_gear = false;
+        let (qo_home, mut qo_on, mut qo_lo) = (self.carte_home(), self.qo100, cfg.qo100_lo);
+        let qo_was = qo_on;
         egui::SidePanel::left("entry").resizable(true).default_width(430.0).min_width(320.0).frame(egui::Frame::new().fill(theme::BG()).inner_margin(egui::Margin { left: 8, right: 4, top: 0, bottom: 8 })).show(ctx, |ui| {
             let title = if self.form.editing { "Modifier le QSO" } else { "Opération / Nouveau QSO" };
             theme::titled(ui, title, None, |ui| {
@@ -1843,6 +1867,7 @@ impl App {
                 });
                 ui.add_space(4.0);
                 let f = &mut self.form;
+                let by_qo100 = if f.editing { qo100::is(&f.q) } else { qo_on };
                 let mut save = false;
 
                 let call = ui.add(
@@ -1940,9 +1965,9 @@ impl App {
                             }
                         }
                         enter(r, ui);
-                        if rig_on && ui.small_button(crate::i18n::tr("QSY")).on_hover_text(crate::i18n::tr("Placer le poste sur cette fréquence")).clicked() {
+                        if rig_on && (!by_qo100 || qo_lo != 0.0) && ui.small_button(crate::i18n::tr("QSY")).on_hover_text(crate::i18n::tr("Placer le poste sur cette fréquence")).clicked() {
                             if let Some(v) = parse_freq_input(&f.freq) {
-                                qsy_to = Some(v);
+                                qsy_to = if by_qo100 { qo100::uplink(v).and_then(|up| qo100::to_rig(up, qo_lo)) } else { Some(v) };
                             }
                         }
                         egui::ComboBox::from_id_salt("band")
@@ -1954,7 +1979,7 @@ impl App {
                                 }
                             });
                         if let Some(v) = parse_freq_input(&f.freq) {
-                            if v > 0.0 && bandplan::band_at((v * 1e6).round() as u64).is_none() {
+                            if v > 0.0 && !by_qo100 && bandplan::band_at((v * 1e6).round() as u64).is_none() {
                                 ui.label(RichText::new(crate::i18n::tr("⚠ hors bande")).color(theme::RED()))
                                     .on_hover_text(crate::i18n::tr(format!("Fréquence hors des bandes amateurs de la Région {} (plan IARU)", bandplan::region())));
                             }
@@ -1974,6 +1999,8 @@ impl App {
                         f.q.rst_rcvd = bands::default_rst(&f.q.mode).into();
                     }
                     ui.end_row();
+
+                    qo100::form_row(ui, f, &mut qo_on, &mut qo_lo, qo_home);
 
                     ui.label(crate::i18n::tr("RST envoyé / reçu"));
                     ui.horizontal(|ui| {
@@ -2182,6 +2209,16 @@ impl App {
             ns.save();
             *self.shared.settings.write().unwrap() = ns;
         }
+        if qo_lo != cfg.qo100_lo {
+            let mut ns = self.shared.settings();
+            ns.qo100_lo = qo_lo;
+            ns.save();
+            *self.shared.settings.write().unwrap() = ns;
+            self.last_rig = None;
+        }
+        if qo_on != qo_was {
+            self.qo100_set(qo_on);
+        }
         if let Some(v) = qsy_to {
             self.shared.rig_cmd(cat::RigCmd::Freq(v));
         }
@@ -2329,7 +2366,11 @@ impl App {
                             }
                         });
                         row.col(|ui| {
-                            ui.label(crate::i18n::tr(&q.band));
+                            if qo100::is(q) {
+                                ui.label(RichText::new(qo100::NAME).small().color(theme::CYAN())).on_hover_text(crate::i18n::tr("Contact par le satellite QO-100 : montée 13 cm, descente 3 cm"));
+                            } else {
+                                ui.label(crate::i18n::tr(&q.band));
+                            }
                         });
                         row.col(|ui| {
                             if q.freq > 0.0 {
