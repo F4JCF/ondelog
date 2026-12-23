@@ -87,6 +87,9 @@ impl super::App {
                 (Some(i), false) => i.saturating_sub(1),
                 (None, _) => 4,
             };
+            if self.qo100 {
+                self.qo100_set(false);
+            }
             self.terrain_band(BANDS[n]);
         }
 
@@ -115,6 +118,7 @@ impl super::App {
         let mut quit = false;
         let mut band_click: Option<&str> = None;
         let mut mode_click: Option<&str> = None;
+        let mut qo_click = false;
 
         egui::TopBottomPanel::top("terrain_top")
             .frame(egui::Frame::default().fill(theme::PANEL()).inner_margin(egui::Margin::symmetric(14, 8)))
@@ -196,6 +200,9 @@ impl super::App {
                             band_click = Some(b);
                         }
                     }
+                    if ui.add(egui::Button::new(RichText::new(crate::qo100::NAME).strong()).selected(self.qo100).min_size(egui::vec2(92.0, 46.0))).clicked() {
+                        qo_click = true;
+                    }
                 });
                 ui.horizontal(|ui| {
                     for m in MODES {
@@ -206,6 +213,13 @@ impl super::App {
                     }
                     ui.label(RichText::new(crate::i18n::tr("F2 mode · F3 / F4 bande")).size(16.0).color(theme::MUTED()));
                 });
+                if self.qo100 {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(crate::i18n::tr("Fréquence (MHz)")).size(20.0));
+                        ui.add(egui::TextEdit::singleline(&mut self.form.freq).font(egui::FontId::monospace(24.0)).desired_width(170.0));
+                        self.qo100_info(ui, 18.0);
+                    });
+                }
                 ui.add_space(8.0);
                 ui.separator();
 
@@ -347,7 +361,14 @@ impl super::App {
                 );
             });
 
+        if qo_click {
+            let on = !self.qo100;
+            self.qo100_set(on);
+        }
         if let Some(b) = band_click {
+            if self.qo100 {
+                self.qo100_set(false);
+            }
             self.terrain_band(b);
         }
         if let Some(m) = mode_click {

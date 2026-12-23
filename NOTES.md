@@ -1,3 +1,8 @@
+## OndeLog 0.65.0
+
+- **Trafic par QO-100** : nouvelle ligne Transmission dans la saisie (Directe ou QO-100), bouton QO-100 en mode terrain, mot « qo-100 » en saisie rapide. Le QSO est noté comme LoTW le demande (PROP_MODE = SAT, SAT_NAME = QO-100, 13cm / 3cm) avec les fréquences de montée et de descente.
+- Fréquence tapée en montée (2400 MHz) ou en descente (10489 MHz), avec la partie du plan de bande AMSAT-DL ; réglage du transverter pour la reprendre du poste ; azimut et élévation de l'antenne.
+
 ## OndeLog 0.64.0
 
 - Autonomie de la batterie extérieure du poste dans la vignette Station (ou Opération en cours) : charge en %, barre et temps restant estimé d'après la tension lue par le CAT, la capacité, le type de batterie (LiFePO4 ou plomb) et la consommation réelle (part d'émission des 30 dernières minutes). Réglages dans Paramètres › Général.

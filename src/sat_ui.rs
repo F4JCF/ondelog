@@ -74,6 +74,11 @@ impl App {
     }
 
     fn sat_start(&mut self, norad: u64, t: Tx) {
+        if norad == crate::qo100::NORAD {
+            // géostationnaire : ni passage ni Doppler à suivre
+            self.sat_ui.status = "QO-100 est fixe dans le ciel : choisissez Transmission › QO-100 dans la saisie du QSO".into();
+            return;
+        }
         if !self.shared.status(|s| s.rig.is_some()) {
             self.sat_ui.status = "Connectez d'abord le poste (Paramètres › Poste)".into();
             return;

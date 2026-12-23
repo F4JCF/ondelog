@@ -23,6 +23,8 @@ pub struct Quick {
     pub time: Option<String>,
     /// (programme, référence)
     pub reference: Option<(String, String)>,
+    /// contact par le satellite QO-100
+    pub qo100: bool,
     pub name: Option<String>,
     pub comment: Option<String>,
 }
@@ -158,6 +160,10 @@ pub fn parse(line: &str) -> Quick {
     q.call = words.next().unwrap_or("").to_uppercase();
     let mut rest: Vec<&str> = vec![];
     for w in words {
+        if !q.qo100 && (w.eq_ignore_ascii_case("QO-100") || w.eq_ignore_ascii_case("QO100")) {
+            q.qo100 = true;
+            continue;
+        }
         if let Some(n) = w.strip_prefix('#') {
             if !n.is_empty() {
                 q.srx = Some(n.to_uppercase());
@@ -210,6 +216,9 @@ pub fn summary(q: &Quick) -> String {
     if let Some(x) = &q.mode {
         v.push(x.clone());
     }
+    if q.qo100 {
+        v.push(crate::qo100::NAME.into());
+    }
     if let Some(x) = q.freq {
         v.push(format!("{x:.4} MHz").replace('.', crate::i18n::comma()));
     }
@@ -241,6 +250,17 @@ impl crate::App {
     /// Remplit le formulaire d'après une ligne de saisie rapide (appelé à l'enregistrement)
     pub(crate) fn quick_apply(&mut self) {
         let p = parse(&self.form.q.call);
+        if p.qo100 && self.form.editing {
+            self.form.q.extra.insert("SAT_NAME".into(), crate::qo100::NAME.into());
+        } else if p.qo100 && !self.qo100 {
+            self.qo100_set(true);
+            // fréquence du poste à travers le transverter, s'il y en a un
+            let lo = self.shared.settings().qo100_lo;
+            let rig = self.shared.status(|s| s.rig.as_ref().map(|r| r.freq));
+            if let Some(up) = rig.and_then(|f| crate::qo100::from_rig(f, lo)) {
+                self.form.freq = format!("{up:.4}");
+            }
+        }
         let f = &mut self.form;
         f.q.call = p.call;
         if let Some(m) = p.mode {
@@ -334,6 +354,14 @@ mod tests {
         assert_eq!(q.pwr.as_deref(), Some("5"));
         assert_eq!(q.name.as_deref(), Some("Paco"));
         assert_eq!(q.comment.as_deref(), Some("antenne verticale"));
+    }
+
+    #[test]
+    fn qo100() {
+        let q = parse("F4ABC 59 57 qo-100 10489.68 Jean");
+        assert!(q.qo100 && !parse("F4ABC 59 57 Jean").qo100);
+        assert_eq!((q.freq, q.name.as_deref()), (Some(10489.68), Some("Jean")));
+        assert_eq!(q.reference, None);
     }
 
     #[test]
