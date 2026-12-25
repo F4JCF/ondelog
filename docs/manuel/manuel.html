@@ -950,10 +950,19 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <ul>
   <li><code>log.sqlite</code> : votre carnet, vos profils et vos opérations ;</li>
   <li><code>references.sqlite</code> : les listes de références hors ligne ;</li>
-  <li><code>settings.json</code> : les réglages de ce PC ;</li>
+  <li><code>settings.json</code> : les réglages de ce PC (les mots de passe y sont chiffrés, voir ci-dessous) ;</li>
   <li><code>qsl_modele.json</code> : votre modèle de carte QSL.</li>
 </ul>
 <p><b>Mode portable</b> : créez un dossier <code>data</code> à côté du programme, sur une clé USB par exemple. OndeLog y range alors toutes ses données.</p>
+
+<h3 id="mots-de-passe">Protection des mots de passe</h3>
+<p>Les mots de passe et les clés que vous enregistrez (QRZ.com, HamQTH, QRZCQ, LoTW, eQSL, Club Log, HRDLog, SOTA, Nextcloud, accès à distance, synchro) sont <b>chiffrés</b> dans <code>settings.json</code>. La clé est gardée par le système : <b>votre session Windows</b>, ou le <b>trousseau de clés</b> sous Linux. Une copie de <code>settings.json</code> sur un autre PC ne permet donc pas de les lire. Il n'y a rien à régler : les mots de passe déjà enregistrés sont chiffrés au premier lancement.</p>
+<p>Une ligne en haut des onglets de <i>Paramètres</i> qui contiennent des mots de passe le confirme en vert. En cas de souci, « ⚠ Mots de passe » s'affiche en orange dans la barre d'état ; survolez-le pour lire la raison :</p>
+<ul>
+  <li><b>« protégés sur un autre PC »</b> : la clé USB du mode portable est branchée sur un nouveau PC, ou Windows ou Linux a été réinstallé. Saisissez vos mots de passe une fois sur ce PC. Ceux du premier PC restent valables sur celui-ci.</li>
+  <li><b>« coffre du système indisponible »</b> : le trousseau de Linux est absent ou resté verrouillé. OndeLog fonctionne, mais les mots de passe que vous tapez restent en clair ; ils seront chiffrés au prochain lancement avec le trousseau ouvert. Linux Mint Cinnamon fournit ce trousseau (GNOME Keyring).</li>
+</ul>
+<div class="note"><b>À savoir</b> : cette protection vaut contre la copie du fichier, pas contre un programme malveillant qui tournerait dans votre propre session. Si vous revenez à une version d'OndeLog antérieure à la 0.65.2, il faudra ressaisir les mots de passe.</div>
 
 <h2 id="depannage">32. Dépannage</h2>
 <table>

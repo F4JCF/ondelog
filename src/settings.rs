@@ -515,11 +515,12 @@ impl Settings {
         data_dir().join("settings.json")
     }
     pub fn load() -> Settings {
-        let s: Settings = std::fs::read_to_string(Self::path())
+        let mut v: serde_json::Map<String, serde_json::Value> = std::fs::read_to_string(Self::path())
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
-        let mut s = s;
+        crate::vault::load(&mut v);
+        let mut s: Settings = serde_json::from_value(v.into()).unwrap_or_default();
         if s.rig_enabled && s.rig_backend == "none" {
             s.rig_backend = "rigctld".into(); // reprise des réglages de la version 0.1
             s.rig_enabled = false;
@@ -527,12 +528,30 @@ impl Settings {
         s.save();
         s
     }
+    /// Écrit settings.json ; les mots de passe y sont chiffrés (vault.rs)
     pub fn save(&self) {
-        if let Ok(t) = serde_json::to_string_pretty(self) {
+        // une écriture à la fois : plusieurs fils enregistrent les réglages dans le même fichier provisoire
+        static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _g = WRITE.lock().unwrap();
+        let Ok(serde_json::Value::Object(mut v)) = serde_json::to_value(self) else { return };
+        crate::vault::save(&mut v);
+        if let Ok(t) = serde_json::to_string_pretty(&v) {
             let tmp = Self::path().with_extension("tmp");
-            if std::fs::write(&tmp, t).is_ok() {
+            if write_private(&tmp, t.as_bytes()).is_ok() {
                 let _ = std::fs::rename(tmp, Self::path());
             }
         }
     }
+}
+
+/// Fichier lisible par l'utilisateur seul (sous Windows, le dossier des données l'est déjà)
+fn write_private(p: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let _ = std::fs::remove_file(p);
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    let mut f = o.open(p)?;
+    f.write_all(data)
 }

@@ -1,3 +1,11 @@
+## OndeLog 0.65.2
+
+- **Mots de passe chiffrés** : les mots de passe et les clés des réglages (QRZ.com, LoTW, eQSL, Club Log, Nextcloud, accès à distance, synchro…) sont chiffrés dans `settings.json`. La clé est gardée par la session Windows, ou par le trousseau de clés sous Linux. Ceux déjà enregistrés sont chiffrés au premier lancement, sans rien à faire.
+- Mode portable (clé USB) : les mots de passe sont à saisir une fois sur chaque PC.
+- Si le trousseau de Linux est absent ou verrouillé, OndeLog le signale en orange dans la barre d'état et continue de fonctionner.
+- Retour à une version plus ancienne : les mots de passe seront à ressaisir.
+- Mode d'emploi mis à jour (chapitre 31).
+
 ## OndeLog 0.65.1
 
 Version de sécurité, conseillée à tous.
