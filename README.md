@@ -202,4 +202,5 @@ cargo test                                             # tests (ADIF, synchro, C
 
 OndeLog est un logiciel libre sous licence **GNU GPL v3 ou ultérieure** (voir `LICENSE`).
 Les licences des bibliothèques, polices, drapeaux et données utilisés sont dans `THIRD_PARTY_LICENSES.md`
-(et dans le logiciel : *Aide › À propos et licences*).
+(et dans le logiciel : *Aide › À propos et licences*). Après l'ajout ou la mise à jour d'une bibliothèque, ce fichier
+se régénère avec `tools/licences.sh`.
