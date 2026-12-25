@@ -110,6 +110,13 @@ pub fn extract(text: &str) -> Vec<(Qso, String)> {
         .collect()
 }
 
+/// Requête HTTP (« POST /… ») : elle vient d'un navigateur, jamais d'un logiciel de trafic. Sans ce refus, une page
+/// web ouverte sur ce PC pourrait écrire dans le carnet.
+fn is_http(b: &[u8]) -> bool {
+    let n = b.iter().take_while(|c| c.is_ascii_uppercase()).count();
+    n >= 3 && b.get(n) == Some(&b' ') && matches!(b.get(n + 1), Some(b'/' | b'*'))
+}
+
 fn deliver(sh: &Arc<Shared>, st: &Arc<Mutex<State>>, text: &str) {
     let list = extract(text);
     if list.is_empty() {
@@ -182,11 +189,18 @@ pub fn start(sh: Arc<Shared>) -> Arc<Mutex<State>> {
                     let _ = c.set_read_timeout(Some(Duration::from_secs(2)));
                     let mut acc: Vec<u8> = Vec::new();
                     let mut b = [0u8; 8192];
+                    let mut checked = false;
                     loop {
                         match c.read(&mut b) {
                             Ok(0) => break,
                             Ok(n) => {
                                 acc.extend_from_slice(&b[..n]);
+                                if !checked && acc.len() >= 12 {
+                                    checked = true;
+                                    if is_http(&acc) {
+                                        return;
+                                    }
+                                }
                                 // enregistrement complet : on le traite sans attendre la fin de la connexion
                                 let txt = String::from_utf8_lossy(&acc).to_ascii_lowercase();
                                 let end = txt.rfind("<eor>").map(|p| p + 5).or_else(|| txt.rfind("</contactinfo>").map(|p| p + 14));
@@ -201,7 +215,7 @@ pub fn start(sh: Arc<Shared>) -> Arc<Mutex<State>> {
                             Err(_) => break,
                         }
                     }
-                    if !acc.is_empty() {
+                    if !acc.is_empty() && (checked || !is_http(&acc)) {
                         deliver(&sh, &st, &String::from_utf8_lossy(&acc));
                     }
                 });
@@ -214,6 +228,40 @@ pub fn start(sh: Arc<Shared>) -> Arc<Mutex<State>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn navigateur_refuse() {
+        assert!(is_http(b"POST / HTTP/1.1\r\n"));
+        assert!(is_http(b"GET /?a=1 HTTP/1.1\r\n"));
+        assert!(is_http(b"OPTIONS * HTTP/1.1\r\n"));
+        assert!(!is_http(b"<call:5>F1ABC<eor>"));
+        assert!(!is_http(b"ADIF Export\n<EOH>"));
+        assert!(!is_http(b"<?xml version=\"1.0\"?>"));
+    }
+
+    #[test]
+    fn tcp_carnet_et_navigateur() {
+        use std::io::Write;
+        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let mut s = crate::settings::Settings::default();
+        s.logrx_port = port;
+        let st = start(crate::shared::for_test(s));
+        std::thread::sleep(Duration::from_millis(500));
+        let rec = |c: &str| format!("<call:5>{c}<qso_date:8>20261221<time_on:4>1200<band:3>20m<mode:3>SSB<eor>");
+        let send = |parts: &[String]| {
+            let mut c = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+            for p in parts {
+                let _ = c.write_all(p.as_bytes());
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        };
+        send(&[format!("POST / HTTP/1.1\r\nHost: x\r\n\r\n<EOH>{}", rec("F1WEB"))]);
+        send(&["POST / HTTP/1.1\r\nHost: x\r\n\r\n".into(), format!("<EOH>{}", rec("F2WEB"))]);
+        send(&[rec("F1ABC"), rec("F2ABC")]);
+        std::thread::sleep(Duration::from_millis(800));
+        let calls: Vec<String> = st.lock().unwrap().logged.iter().map(|x| x.0.call.clone()).collect();
+        assert_eq!(calls, ["F1ABC", "F2ABC"]);
+    }
 
     #[test]
     fn formats() {

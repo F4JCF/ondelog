@@ -236,7 +236,7 @@
   <li><b>Audio vers le poste</b> : la sortie audio reliée au poste (codec USB), pour la phonie du distant.</li>
 </ul>
 <p><b>Sur le PC distant</b> : indiquez l'adresse de la station (par exemple 192.168.1.20, ou adresse:port), le mot de passe, le micro et les haut-parleurs de ce PC, puis <b>Se connecter à la station</b>. OndeLog utilise alors le poste de la station comme s'il était branché ici : fréquence, mode, PTT, CW du keyer, mémoires vocales, satellites. La vignette Fréquence et le S-mètre suivent le poste à distance. <b>Se déconnecter de la station</b> revient au réglage d'avant. Le même choix existe dans Paramètres › Poste : <i>Station OndeLog distante</i>.</p>
-<p class="note"><b>Sécurité</b> : le mot de passe ne circule jamais (défi-réponse HMAC-SHA256) et une adresse qui se trompe 5 fois est bloquée 10 minutes. Le <b>PTT est coupé</b> si le distant se déconnecte, ou si son audio s'arrête plus de 3 secondes pendant l'émission. Les échanges ne sont pas chiffrés : pour passer par Internet, utilisez un VPN (WireGuard, Tailscale) plutôt qu'une redirection de port sur la box. Pare-feu : autorisez OndeLog sous Windows ; sous Linux, <code>sudo ufw allow 4540</code>.</p>
+<p class="note"><b>Sécurité</b> : le mot de passe ne circule jamais (défi-réponse HMAC-SHA256) et une adresse qui se trompe 5 fois est bloquée 10 minutes. Le <b>PTT est coupé</b> si le distant se déconnecte, si la liaison se fige plus de 3 secondes, ou si son audio s'arrête plus de 3 secondes pendant l'émission. Mettez à jour les deux PC : avec un distant d'avant la version 0.65.1, une liaison figée n'est coupée qu'au bout de 2 minutes. Les échanges ne sont pas chiffrés : pour passer par Internet, utilisez un VPN (WireGuard, Tailscale) plutôt qu'une redirection de port sur la box. Pare-feu : autorisez OndeLog sous Windows ; sous Linux, <code>sudo ufw allow 4540</code>.</p>
 
 <h2 id="saisie">6. Saisir un QSO</h2>
 <ul>
@@ -737,7 +737,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 </ul>
 <h3 id="varac">QSO notés dans VarAC</h3>
 <figure><img src="img/varac.png" alt=""><figcaption>Paramètres › WSJT-X, VarAC : réception des QSO de VarAC</figcaption></figure>
-<p><b>VarAC</b> (logiciel de conversation en VARA) sait envoyer chaque QSO qu'il note à un carnet. OndeLog les reçoit sur le port <b>2333</b>, en UDP et en TCP, et comprend les formats que VarAC propose : ADIF (choix « Log4OM »), N1MM, DXKeeper et WSJT-X (choix « HRD »). La même réception sert pour d'autres logiciels qui envoient de l'ADIF par le réseau (JS8Call, Fldigi, JTAlert…).</p>
+<p><b>VarAC</b> (logiciel de conversation en VARA) sait envoyer chaque QSO qu'il note à un carnet. OndeLog les reçoit sur le port <b>2333</b>, en UDP et en TCP, et comprend les formats que VarAC propose : ADIF (choix « Log4OM »), N1MM, DXKeeper et WSJT-X (choix « HRD »). Les demandes venant d'un navigateur web sont refusées. La même réception sert pour d'autres logiciels qui envoient de l'ADIF par le réseau (JS8Call, Fldigi, JTAlert…).</p>
 <p><b>1. Dans OndeLog</b> : <i>Paramètres › WSJT-X, VarAC</i>, rubrique <b>Réception des QSO de VarAC et d'autres logiciels</b> : la case <b>Recevoir les QSO envoyés par VarAC…</b> est cochée d'origine, port 2333. Cochez <b>Accepter aussi les QSO venant d'un autre PC</b> seulement si VarAC tourne sur un autre PC. L'état doit indiquer « à l'écoute sur le port 2333 ».</p>
 <p><b>2. Dans VarAC</b> : menu <b>Settings</b>, rubrique <b>Logging</b> :</p>
 <ul>

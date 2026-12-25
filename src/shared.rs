@@ -102,3 +102,21 @@ impl Shared {
         r
     }
 }
+
+/// État partagé minimal pour les tests
+#[cfg(test)]
+pub fn for_test(s: Settings) -> std::sync::Arc<Shared> {
+    std::sync::Arc::new(Shared {
+        settings: std::sync::RwLock::new(s),
+        status: Default::default(),
+        data_version: Default::default(),
+        local_change: Default::default(),
+        sync_now: Default::default(),
+        backup_now: Default::default(),
+        cat_pause: Default::default(),
+        rig_cmds: Default::default(),
+        cat_port: Default::default(),
+        ctx: Default::default(),
+        db_path: std::env::temp_dir().join("ondelog-test-partage.sqlite"),
+    })
+}
