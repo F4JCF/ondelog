@@ -2067,3 +2067,10 @@ urgence	emergency
 tous modes, concours	mixed modes, contests
 Contact par le satellite QO-100 : montée 13 cm, descente 3 cm	Contact via the QO-100 satellite: uplink 13 cm, downlink 3 cm
 QO-100 est fixe dans le ciel : choisissez Transmission › QO-100 dans la saisie du QSO	QO-100 is fixed in the sky: choose Path › QO-100 in the QSO entry
+Synchro par Nextcloud (téléphone Android)	Sync through Nextcloud (Android phone)
+Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local	Also exchange QSOs through Nextcloud with the phone and devices outside the local network
+Toutes les (min)	Every (min)
+Renseignez d'abord une clé de synchro (onglet Synchro) : la même que sur le téléphone.	First enter a sync key (Sync tab): the same as on the phone.
+Utilise le même serveur, le même dossier et la même clé de synchro que le téléphone. Fonctionne même si le PC n'est pas au domicile, dès que le serveur répond.	Uses the same server, folder and sync key as the phone. Works even when the PC is away from home, as soon as the server answers.
+Synchro Nextcloud à {} : {} reçu(s), {} envoyé(s), {} autre(s) appareil(s)	Nextcloud sync at {}: {} received, {} sent, {} other device(s)
+Synchro Nextcloud échouée à {} : {}	Nextcloud sync failed at {}: {}

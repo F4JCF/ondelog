@@ -71,7 +71,7 @@
   <li><a href="#qsl">Gestion des QSL</a></li>
   <li><a href="#cartes">Cartes QSL personnalisées</a></li>
   <li><a href="#statistiques">Statistiques, classements et diplômes</a></li>
-  <li><a href="#synchro">Synchronisation entre PC</a></li>
+  <li><a href="#synchro">Synchronisation entre PC et avec le téléphone</a></li>
   <li><a href="#nextcloud">Sauvegardes (Nextcloud et clé USB)</a></li>
   <li><a href="#cat">Réglage du CAT</a></li>
   <li><a href="#recherche">Recherche d'indicatif</a></li>
@@ -875,7 +875,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li><b>Enregistrer le PDF</b> : un A4 de deux pages. Page 1 : les chiffres clés, un histogramme des QSO par mois, les bandes et les modes, les records. Page 2 : la carte du monde des contacts de l'année (un point par QSO, couleur de la bande, votre station en rouge), les pays et les stations les plus contactés, les nouveaux pays et la liste des activations.</li>
 </ul>
 
-<h2 id="synchro">25. Synchronisation entre PC</h2>
+<h2 id="synchro">25. Synchronisation entre PC et avec le téléphone</h2>
 <figure class="small"><img src="img/reglages_synchro.jpg" alt=""><figcaption>Paramètres › Synchro</figcaption></figure>
 <ol>
   <li>Sur le premier PC : <i>Générer</i>, puis <i>Copier</i> la clé.</li>
@@ -884,6 +884,24 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 </ol>
 <p>Si le même QSO est modifié sur les deux PC, la modification la plus récente l'emporte. Les suppressions, les profils et les opérations sont aussi synchronisés. Un PC qui n'a pas la clé ne peut ni lire ni modifier votre carnet.</p>
 <div class="note"><b>Pare-feu</b> : sous Windows, autorisez OndeLog pour les réseaux <b>privés</b> et vérifiez que votre réseau domestique est déclaré « privé ». Sous Linux Mint, si le pare-feu est actif, ouvrez le port 47821 : <code>sudo ufw allow 47821</code>.</div>
+
+<h3 id="android">Avec le téléphone : OndeLog Android</h3>
+<figure class="small"><img src="img/android_trafic.jpg" alt=""><figcaption>OndeLog Android, onglet Trafic</figcaption></figure>
+<p>L'appli Android sert au <b>terrain</b> : on note les QSO sur le téléphone pendant l'activation, et ils arrivent tout seuls dans le carnet des PC au retour. Elle s'installe à partir du fichier <code>OndeLog-android-….apk</code> (autorisez l'installation depuis cette source quand Android le demande).</p>
+<ol>
+  <li>Sur le téléphone, onglet <i>Réglages</i> : votre indicatif (et le profil de station, qui arrive du PC après la première synchro).</li>
+  <li>Onglet <i>Synchro</i> : collez la <b>même clé de synchro</b> que sur les PC (<i>Paramètres › Synchro › Copier</i>) (les réglages sont gardés dès la saisie).</li>
+  <li>Sur le Wi-Fi de la maison, le téléphone et les PC se trouvent seuls (port 47821) : les QSO, les profils et les opérations passent dans les deux sens. Le téléphone apparaît dans la barre du bas des PC comme un PC de plus.</li>
+</ol>
+<p>Sur le terrain, l'onglet <i>Trafic</i> reprend l'essentiel du mode terrain : opération active (choisie parmi celles du PC, ou créée sur le téléphone) avec le compteur « 7 / 10 QSO », locator donné par le GPS du téléphone, gros champ indicatif (la touche Entrée enregistre), boutons de bande et de mode, RST par défaut, référence contactée pour un point à point, alerte DOUBLON et rappel des contacts déjà faits avec la station. L'onglet <i>Spots</i> affiche POTA, SOTA et WWFF (toucher un spot remplit la saisie) et permet de se spotter sur POTA. L'onglet <i>Carnet</i> permet de corriger, supprimer et exporter en ADIF.</p>
+
+<h3 id="synchro-nextcloud">Par Nextcloud (PC éteints ou loin)</h3>
+<p>Quand le téléphone et les PC ne sont pas sur le même réseau, ils peuvent s'échanger les QSO par votre serveur Nextcloud :</p>
+<ol>
+  <li>Sur chaque PC : <i>Paramètres › Nextcloud</i>, cochez <b>Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local</b> (serveur, utilisateur et mot de passe d'application déjà remplis pour la sauvegarde).</li>
+  <li>Sur le téléphone : onglet <i>Synchro</i>, activez <b>Échanger les QSO par Nextcloud</b> et entrez le même serveur, le même utilisateur, un mot de passe d'application et le même dossier distant.</li>
+</ol>
+<p>Chaque appareil dépose ses nouveautés dans le dossier <code>synchro</code> du dossier distant et lit celles des autres, quelques secondes après une saisie puis toutes les 5 minutes. Les fichiers sont signés avec la clé de synchro : un appareil qui n'a pas la clé les ignore. Si votre Nextcloud n'est joignable qu'à la maison (adresse en 192.168…), l'échange se fait au retour ; pour qu'il se fasse depuis le terrain, le serveur doit être joignable depuis Internet.</p>
 
 <h2 id="nextcloud">26. Sauvegardes (Nextcloud et clé USB)</h2>
 <h3>Nextcloud (au domicile)</h3>

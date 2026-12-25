@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 et avant : même exclusion des réglages -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="ondelog.xml" />
+</full-backup-content>
