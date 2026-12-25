@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 pub const PORT: u16 = 4540;
 const RATE: f64 = 8000.0;
 const FRAME: usize = 160; // 20 ms à 8 kHz
-/// Silence toléré du distant pendant l'émission ; sans « ping » (version d'avant 0.64.1, CAT Pilot), plus long
+/// Silence toléré du distant pendant l'émission ; sans « ping » (version d'avant 0.65.1, CAT Pilot), plus long
 const SILENCE: Duration = Duration::from_secs(3);
 const SILENCE_ANCIEN: Duration = Duration::from_secs(120);
 

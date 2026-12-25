@@ -2004,7 +2004,7 @@ l'opération n'a pas de référence	the operation has no reference
 à envoyer sur pota.app, My Profile › Log Uploader	to upload on pota.app, My Profile › Log Uploader
 à envoyer au gestionnaire de logs WWFF de votre pays	to send to your country's WWFF log manager
 à envoyer sur sotadata.org.uk, Upload › Activator CSV	to upload on sotadata.org.uk, Upload › Activator CSV
-Saisie rapide : tout le QSO sur une ligne, puis Entrée. Exemple : F4ABC 57 55 #012 Jean. Reconnus dans n'importe quel ordre : reports (envoyé puis reçu), #numéro reçu en concours, locator, fréquence (14.074 ou 7074k), bande (40m), mode (CW, SSB, FT8…), puissance (5w), heure UTC (1432z), référence POTA, WWFF, SOTA ou IOTA. Le premier mot restant est le prénom, la suite va dans le commentaire.	Quick entry: the whole QSO on one line, then Enter. Example: F4ABC 57 55 #012 John. Recognised in any order: reports (sent then received), #received number in a contest, locator, frequency (14.074 or 7074k), band (40m), mode (CW, SSB, FT8…), power (5w), UTC time (1432z), POTA, WWFF, SOTA or IOTA reference. The first remaining word is the first name, the rest goes into the comment.
+Saisie rapide : tout le QSO sur une ligne, puis Entrée. Exemple : F4ABC 57 55 #012 Jean. Reconnus dans n'importe quel ordre : reports (envoyé puis reçu), #numéro reçu en concours, locator, fréquence (14.074 ou 7074k), bande (40m), mode (CW, SSB, FT8…), QO-100, puissance (5w), heure UTC (1432z), référence POTA, WWFF, SOTA ou IOTA. Le premier mot restant est le prénom, la suite va dans le commentaire.	Quick entry: the whole QSO on one line, then Enter. Example: F4ABC 57 55 #012 John. Recognised in any order: reports (sent then received), #received number in a contest, locator, frequency (14.074 or 7074k), band (40m), mode (CW, SSB, FT8…), QO-100, power (5w), UTC time (1432z), POTA, WWFF, SOTA or IOTA reference. The first remaining word is the first name, the rest goes into the comment.
 Entrée notera : {}	Enter will log: {}
 Indicatif du carnet	Logbook callsign
 Code d'envoi (Upload code)	Upload code
@@ -2043,3 +2043,27 @@ Capacité	Capacity
 Consommation : réception	Draw: receive
 Estimation d'après la tension au repos lue par le CAT. En émission, l'intensité lue par le poste remplace la valeur saisie. FT-991A à 100 W : environ 1,5 A en réception, 20 A en émission (10 A en BLU).	Estimate from the resting voltage read over CAT. While transmitting, the current read from the radio replaces the value entered. FT-991A at 100 W: about 1.5 A on receive, 20 A on transmit (10 A on SSB).
 plomb	lead-acid
+Transmission	Path
+Directe	Direct
+Transverter et pointage de l'antenne	Transverter and antenna pointing
+Transverter relié au poste	Transverter connected to the radio
+Aucun (saisie à la main)	None (typed by hand)
+Émission 28 → 2400 MHz	Transmit 28 → 2400 MHz
+Émission 144 → 2400 MHz	Transmit 144 → 2400 MHz
+Émission 432 → 2400 MHz	Transmit 432 → 2400 MHz
+Réception LNB 9750 (739 MHz)	Receive LNB 9750 (739 MHz)
+Décalage ajouté à la fréquence du poste	Offset added to the radio's frequency
+Antenne vers QO-100 : azimut {}° (nord vrai), élévation {}°	Antenna to QO-100: azimuth {}° (true north), elevation {}°
+QO-100 est sous l'horizon depuis votre locator	QO-100 is below the horizon from your locator
+Descente {} MHz · {}	Downlink {} MHz · {}
+Tapez la fréquence de montée (2400,…) ou de descente (10489,…), sinon le QSO est noté sans fréquence	Type the uplink (2400.…) or downlink (10489.…) frequency, otherwise the QSO is logged without a frequency
+balise, ne pas émettre	beacon, do not transmit
+balises, ne pas émettre	beacons, do not transmit
+numérique étroit (500 Hz)	narrow digital (500 Hz)
+numérique (2,7 kHz)	digital (2.7 kHz)
+BLU	SSB
+bulletins	bulletins
+urgence	emergency
+tous modes, concours	mixed modes, contests
+Contact par le satellite QO-100 : montée 13 cm, descente 3 cm	Contact via the QO-100 satellite: uplink 13 cm, downlink 3 cm
+QO-100 est fixe dans le ciel : choisissez Transmission › QO-100 dans la saisie du QSO	QO-100 is fixed in the sky: choose Path › QO-100 in the QSO entry

@@ -367,6 +367,8 @@ pub fn adif_name(name: &str) -> String {
     let n = name.split(" (").next().unwrap_or(name).trim().to_uppercase();
     if n == "ISS" || n.starts_with("ISS ") {
         "ARISS".into()
+    } else if n.starts_with("ES'HAIL") || n.starts_with("ESHAIL") || n.starts_with("QO-100") {
+        crate::qo100::NAME.into()
     } else {
         n
     }

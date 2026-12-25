@@ -191,6 +191,8 @@ pub struct Settings {
     pub sat_last: u64,
     pub sat_min_el: u32,
     pub sat_rotor: bool,
+    /// QO-100 : décalage du transverter, ajouté à la fréquence du poste (MHz) ; 0 = aucun
+    pub qo100_lo: f64,
     /// Dernière fréquence (MHz) et dernier mode utilisés sur chaque bande, pour y revenir
     pub band_mem: std::collections::BTreeMap<String, (f64, String)>,
 
@@ -417,6 +419,7 @@ impl Default for Settings {
             sat_last: 0,
             sat_min_el: 10,
             sat_rotor: true,
+            qo100_lo: 0.0,
             band_mem: Default::default(),
             lookup_enabled: true,
             lookup_photo: true,

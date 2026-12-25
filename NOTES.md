@@ -1,4 +1,4 @@
-## OndeLog 0.64.1
+## OndeLog 0.65.1
 
 Version de sécurité, conseillée à tous.
 
@@ -9,6 +9,11 @@ Version de sécurité, conseillée à tous.
 - Import ADIF : un fichier mal formé ne ferme plus le logiciel.
 - Synchro locale : les messages trop gros sont refusés tant que la clé n'est pas vérifiée.
 - Mode d'emploi mis à jour (chapitre 5 et réception de VarAC).
+
+## OndeLog 0.65.0
+
+- **Trafic par QO-100** : nouvelle ligne Transmission dans la saisie (Directe ou QO-100), bouton QO-100 en mode terrain, mot « qo-100 » en saisie rapide. Le QSO est noté comme LoTW le demande (PROP_MODE = SAT, SAT_NAME = QO-100, 13cm / 3cm) avec les fréquences de montée et de descente.
+- Fréquence tapée en montée (2400 MHz) ou en descente (10489 MHz), avec la partie du plan de bande AMSAT-DL ; réglage du transverter pour la reprendre du poste ; azimut et élévation de l'antenne.
 
 ## OndeLog 0.64.0
 
