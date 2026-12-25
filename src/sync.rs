@@ -21,6 +21,8 @@ use std::time::{Duration, Instant};
 
 type HmacSha256 = Hmac<Sha256>;
 const MAX_MSG: u64 = 512 * 1024 * 1024;
+/// Messages courts (présentation, authentification) : tant que l'autre n'a pas prouvé qu'il a la clé, rien de plus gros
+const MAX_HELLO: u64 = 64 * 1024;
 
 pub fn group_id(key: &str) -> String {
     let h = Sha256::digest(format!("ondelog-group:{key}").as_bytes());
@@ -77,9 +79,12 @@ impl Conn {
         self.writer.flush()
     }
     fn recv(&mut self) -> Result<Value, String> {
+        self.recv_max(MAX_MSG)
+    }
+    fn recv_max(&mut self, max: u64) -> Result<Value, String> {
         let mut line = String::new();
         (&mut self.reader)
-            .take(MAX_MSG)
+            .take(max)
             .read_line(&mut line)
             .map_err(|e| e.to_string())?;
         if line.is_empty() {
@@ -282,7 +287,7 @@ fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
     let n1 = nonce();
     c.send(&json!({"t":"hello","device":cfg.device_id,"name":cfg.device_name,"nonce":n1}))
         .map_err(|e| e.to_string())?;
-    let h = c.recv()?;
+    let h = c.recv_max(MAX_HELLO)?;
     let (sdev, sname, n2) = (s(&h, "device"), s(&h, "name"), s(&h, "nonce"));
     if !verify(&key, &format!("S|{n1}|{n2}|{sdev}"), &s(&h, "mac")) {
         return Err("clé de synchro différente sur l'autre PC".into());
@@ -338,7 +343,7 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
     }
     let key = cfg.sync_key.clone();
     let mut c = Conn::new(stream).map_err(|e| e.to_string())?;
-    let h = c.recv()?;
+    let h = c.recv_max(MAX_HELLO)?;
     let (cdev, cname, n1) = (s(&h, "device"), s(&h, "name"), s(&h, "nonce"));
     let n2 = nonce();
     c.send(
@@ -346,7 +351,7 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
         "mac":mac(&key, &format!("S|{n1}|{n2}|{}", cfg.device_id))}),
     )
     .map_err(|e| e.to_string())?;
-    let a = c.recv()?;
+    let a = c.recv_max(MAX_HELLO)?;
     if !verify(&key, &format!("C|{n1}|{n2}|{cdev}"), &s(&a, "mac")) {
         return Err("authentification refusée".into());
     }
@@ -407,6 +412,24 @@ mod tests {
             mode: "SSB".into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn message_trop_gros_avant_la_cle() {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let a = l.local_addr().unwrap();
+        let dir = std::env::temp_dir();
+        let sh = mk("gros", &dir);
+        let h = std::thread::spawn(move || serve(&sh, l.accept().unwrap().0));
+        let mut c = TcpStream::connect(a).unwrap();
+        let bloc = vec![b'a'; 1 << 20];
+        // le serveur coupe avant d'avoir tout pris
+        let mut n = 0;
+        while n < 64 && c.write_all(&bloc).is_ok() {
+            n += 1;
+        }
+        assert!(n < 64, "{n} Mo acceptés");
+        assert!(h.join().unwrap().is_err());
     }
 
     #[test]

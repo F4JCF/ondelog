@@ -40,9 +40,15 @@ pub fn dir() -> PathBuf {
     crate::settings::data_dir().join("qsl_recues")
 }
 
+/// Identifiant du QSO utilisable dans un nom de fichier (il peut venir d'un fichier ADIF)
+fn file_id(uuid: &str) -> String {
+    uuid.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
+}
+
 /// Images déjà présentes pour ce QSO : (« eQSL » ou « Papier », chemin)
 pub fn images(uuid: &str) -> Vec<(&'static str, PathBuf)> {
     let mut v = vec![];
+    let uuid = file_id(uuid);
     for (kind, pre) in [("eQSL", "eqsl"), ("Papier", "papier")] {
         for ext in ["jpg", "png", "jpeg", "gif", "webp"] {
             let p = dir().join(format!("{pre}_{uuid}.{ext}"));
@@ -116,17 +122,17 @@ pub fn eqsl_img_src(html: &str) -> Result<String, String> {
 
 fn eqsl_fetch(cfg: &Settings, q: &Qso) -> Result<PathBuf, String> {
     let agent = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(60)).user_agent(crate::lookup::AGENT).build();
-    let html = agent.get(&eqsl_page(cfg, q)).call().map_err(|e| format!("eQSL injoignable : {e}"))?.into_string().unwrap_or_default();
+    let html = agent.get(&eqsl_page(cfg, q)).call().map_err(|e| format!("eQSL injoignable : {}", crate::qslnet::net_err(e)))?.into_string().unwrap_or_default();
     let src = eqsl_img_src(&html)?;
     let base = std::env::var("ONDELOG_EQSL_URL").unwrap_or_else(|_| "https://www.eQSL.cc".into());
     let url = if src.starts_with("http") { src.clone() } else { format!("{}/{}", base.trim_end_matches('/'), src.trim_start_matches('/')) };
     let mut bytes = vec![];
     use std::io::Read;
-    agent.get(&url).call().map_err(|e| format!("image eQSL : {e}"))?.into_reader().take(20_000_000).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    agent.get(&url).call().map_err(|e| format!("image eQSL : {}", crate::qslnet::net_err(e)))?.into_reader().take(20_000_000).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     let fmt = image::guess_format(&bytes).map_err(|_| "l'image eQSL est illisible".to_string())?;
     let ext = fmt.extensions_str().first().copied().unwrap_or("jpg");
     std::fs::create_dir_all(dir()).map_err(|e| e.to_string())?;
-    let p = dir().join(format!("eqsl_{}.{ext}", q.uuid));
+    let p = dir().join(format!("eqsl_{}.{ext}", file_id(&q.uuid)));
     std::fs::write(&p, &bytes).map_err(|e| e.to_string())?;
     Ok(p)
 }
@@ -232,7 +238,7 @@ impl crate::App {
                             self.qslv.tex.remove(p);
                         }
                     }
-                    let dst = dir().join(format!("papier_{}.{ext}", q.uuid));
+                    let dst = dir().join(format!("papier_{}.{ext}", file_id(&q.uuid)));
                     match std::fs::create_dir_all(dir()).and_then(|_| std::fs::copy(&src, &dst)) {
                         Ok(_) => {
                             self.qslv.tex.remove(&dst);
@@ -282,6 +288,12 @@ impl crate::App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn identifiant_de_fichier() {
+        assert_eq!(file_id("3f2a9c1e-5b7d"), "3f2a9c1e-5b7d");
+        assert_eq!(file_id("../../a\\b"), "______a_b");
+    }
 
     #[test]
     fn page_eqsl() {

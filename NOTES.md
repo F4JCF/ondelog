@@ -1,3 +1,15 @@
+## OndeLog 0.65.1
+
+Version de sécurité, conseillée à tous.
+
+- Réception des QSO d'autres logiciels (port 2333) : les demandes venant d'un navigateur web sont refusées.
+- LoTW, eQSL et autres services en ligne : les messages d'erreur ne montrent plus l'adresse demandée, qui pouvait contenir l'identifiant et le mot de passe.
+- Accès à distance : le PTT est coupé après 3 secondes si la liaison se fige, même sans sortie audio vers le poste. Mettez à jour la station et le PC distant : avec un distant d'une version plus ancienne, la coupure se fait au bout de 2 minutes.
+- Enregistrements audio et images de QSL : seuls les fichiers des dossiers d'OndeLog peuvent être ouverts ou effacés depuis un QSO.
+- Import ADIF : un fichier mal formé ne ferme plus le logiciel.
+- Synchro locale : les messages trop gros sont refusés tant que la clé n'est pas vérifiée.
+- Mode d'emploi mis à jour (chapitre 5 et réception de VarAC).
+
 ## OndeLog 0.65.0
 
 - **Trafic par QO-100** : nouvelle ligne Transmission dans la saisie (Directe ou QO-100), bouton QO-100 en mode terrain, mot « qo-100 » en saisie rapide. Le QSO est noté comme LoTW le demande (PROP_MODE = SAT, SAT_NAME = QO-100, 13cm / 3cm) avec les fréquences de montée et de descente.

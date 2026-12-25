@@ -889,6 +889,7 @@ vers {}°{}	to {}°{}
 Écoute de l'émission (moniteur)	Transmit monitor
 Égaliseur micro	Mic equalizer
 Émission distante coupée : plus d'audio reçu	Remote transmit stopped: no more audio received
+Émission distante coupée : liaison perdue	Remote transmit stopped: link lost
 à choisir	to choose
 à faire depuis le PC de la station	to be done from the station PC
 à l'écoute sur {}:{}	listening on {}:{}
