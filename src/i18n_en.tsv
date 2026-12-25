@@ -226,7 +226,6 @@ Largeur affichée (Hz)	Displayed width (Hz)
 Le poste est relié à un autre PC qui fait tourner OndeLog. Adresse, mot de passe et audio : menu Réseau › Accès à distance.	The radio is connected to another PC running OndeLog. Address, password and audio: Network › Remote access menu.
 Lecture impossible : {}	Cannot read: {}
 Les profils de station (fixe, portable, étranger) se règlent dans le menu Station.	Station profiles (home, portable, abroad) are set in the Station menu.
-Licences des composants et des données	Licenses of components and data
 Lien avec WSJT-X, JTDX, MSHV ou JS8Call	Link with WSJT-X, JTDX, MSHV or JS8Call
 Lignes RTS / DTR	RTS / DTR lines
 Liste des opérations (activations)	List of operations (activations)
@@ -2066,3 +2065,10 @@ urgence	emergency
 tous modes, concours	mixed modes, contests
 Contact par le satellite QO-100 : montée 13 cm, descente 3 cm	Contact via the QO-100 satellite: uplink 13 cm, downlink 3 cm
 QO-100 est fixe dans le ciel : choisissez Transmission › QO-100 dans la saisie du QSO	QO-100 is fixed in the sky: choose Path › QO-100 in the QSO entry
+Licence d'OndeLog (GPL)	OndeLog license (GPL)
+Données, polices, FT8	Data, fonts, FT8
+Bibliothèques Rust	Rust libraries
+Enregistrer les licences…	Save the licenses…
+Aucune bibliothèque de ce nom.	No library with that name.
+Licences enregistrées : {}	Licenses saved: {}
+Licences non enregistrées : {}	Licenses not saved: {}

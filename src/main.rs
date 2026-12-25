@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about_ui;
 mod adif;
 mod audio;
 mod backup;
@@ -374,6 +375,7 @@ struct App {
     upd_win: bool,
     upd_notified: bool,
     about_win: bool,
+    about: about_ui::AboutUi,
     logo: egui::TextureHandle,
     qsl_win: Option<qsl::Designer>,
     ops: Vec<db::Operation>,
@@ -554,6 +556,7 @@ impl App {
             upd_win: false,
             upd_notified: false,
             about_win: false,
+            about: Default::default(),
             logo,
             qsl_win: None,
             ops: vec![],
@@ -2936,33 +2939,7 @@ impl App {
                 self.qsl_win = Some(d);
             }
         }
-        if self.about_win {
-            let mut open = true;
-            egui::Window::new(crate::i18n::tr("À propos d'OndeLog")).open(&mut open).collapsible(false).default_size([620.0, 520.0]).show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.add(egui::Image::new(egui::load::SizedTexture::new(self.logo.id(), egui::vec2(96.0, 96.0))));
-                    ui.add_space(8.0);
-                    ui.vertical(|ui| {
-                        ui.add_space(10.0);
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(crate::i18n::tr("OndeLog")).strong().size(26.0).color(theme::CYAN()));
-                            ui.label(RichText::new(crate::i18n::tr(format!("version {}", updater::VERSION))).color(theme::MUTED()));
-                        });
-                        ui.label(crate::i18n::tr("Carnet de trafic radioamateur — F4JCF"));
-                        ui.hyperlink_to("github.com/F4JCF/ondelog", "https://github.com/F4JCF/ondelog");
-                    });
-                });
-                ui.add_space(6.0);
-                ui.label(crate::i18n::tr("Logiciel libre sous licence GNU GPL version 3 ou ultérieure : vous pouvez l'utiliser, le copier, le modifier et le redistribuer selon ses termes. Il est fourni sans aucune garantie."));
-                ui.separator();
-                theme::section(ui, "Licences des composants et des données");
-                egui::ScrollArea::vertical().max_height(330.0).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(RichText::new(crate::i18n::tr(include_str!("../THIRD_PARTY_LICENSES.md"))).monospace().size(11.0));
-                });
-            });
-            self.about_win = open;
-        }
+        self.about_window(ctx);
 
         if self.confirm_delete {
             egui::Window::new(crate::i18n::tr("Confirmer la suppression"))

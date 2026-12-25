@@ -1,3 +1,8 @@
+## OndeLog 0.67.0
+
+- **Licences** : Aide › À propos et licences montre maintenant le texte complet de la licence d'OndeLog (GPL v3), celles des données, des polices et du décodeur FT8, et celles des bibliothèques, avec une recherche par nom. Un bouton les enregistre dans un fichier texte.
+- Textes de licence manquants ajoutés : drapeaux (flag-icons), polices Inter et JetBrains Mono ; sources des données téléchargées (OpenStreetMap, SatNOGS, CelesTrak) citées.
+
 ## OndeLog 0.65.0
 
 - **Trafic par QO-100** : nouvelle ligne Transmission dans la saisie (Directe ou QO-100), bouton QO-100 en mode terrain, mot « qo-100 » en saisie rapide. Le QSO est noté comme LoTW le demande (PROP_MODE = SAT, SAT_NAME = QO-100, 13cm / 3cm) avec les fréquences de montée et de descente.
