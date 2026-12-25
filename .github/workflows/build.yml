@@ -2,6 +2,9 @@ name: Construire OndeLog (Windows et Linux)
 on:
   push:
     branches: [main]
+  # avant fusion : compile et teste sous Windows et Linux, sans rien publier
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:

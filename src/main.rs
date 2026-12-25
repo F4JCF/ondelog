@@ -79,6 +79,7 @@ mod gps_ui;
 mod terrain_ui;
 mod theme;
 mod updater;
+mod vault;
 mod vara;
 mod vara_ui;
 mod view_ui;
@@ -1497,6 +1498,10 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 ui.label(crate::i18n::tr(format!("{} QSO", self.qsos.len())));
                 ui.separator();
+                if let Some((t, _)) = vault::notice().filter(|n| n.1) {
+                    ui.colored_label(theme::ORANGE(), crate::i18n::tr("⚠ Mots de passe")).on_hover_text(crate::i18n::tr(t));
+                    ui.separator();
+                }
                 if self.bat.pc.is_some() || rig.is_some() {
                     self.battery_widgets(ui, false);
                     ui.separator();
@@ -3120,7 +3125,11 @@ impl App {
                     }
                 });
                 ui.separator();
-                egui::ScrollArea::vertical().max_height(400.0).auto_shrink([false, false]).show(ui, |ui| match self.settings_tab {
+                // onglets qui contiennent des mots de passe
+                if let Some((t, warn)) = vault::notice().filter(|n| n.1 || matches!(self.settings_tab, 1 | 2 | 4 | 7)) {
+                    ui.label(RichText::new(crate::i18n::tr(t)).small().color(if warn { theme::ORANGE() } else { theme::GREEN() }));
+                }
+                egui::ScrollArea::vertical().max_height(380.0).auto_shrink([false, false]).show(ui, |ui| match self.settings_tab {
                     0 => {
                         theme::section(ui, "Ce PC");
                         egui::Grid::new("g0").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
@@ -3982,13 +3991,13 @@ fn main() -> eframe::Result {
         let _ = std::fs::write(crash_file(), &t);
         eprintln!("{t}");
     }));
-    let settings = Settings::load();
-    // Import en ligne de commande : ondelog --import carnet.adi  (pratique pour reprendre un carnet existant)
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version") {
         println!("OndeLog {}", updater::VERSION);
         return Ok(());
     }
+    let settings = Settings::load();
+    // Import en ligne de commande : ondelog --import carnet.adi  (pratique pour reprendre un carnet existant)
     // ondelog --import-refs POTA all_parks_ext.csv : charge une liste de références déjà téléchargée
     if let Some(i) = args.iter().position(|a| a == "--import-refs") {
         let (prog, path) = (

@@ -2067,3 +2067,8 @@ urgence	emergency
 tous modes, concours	mixed modes, contests
 Contact par le satellite QO-100 : montée 13 cm, descente 3 cm	Contact via the QO-100 satellite: uplink 13 cm, downlink 3 cm
 QO-100 est fixe dans le ciel : choisissez Transmission › QO-100 dans la saisie du QSO	QO-100 is fixed in the sky: choose Path › QO-100 in the QSO entry
+🔒 Mots de passe chiffrés, protégés par votre session Windows	🔒 Passwords encrypted, protected by your Windows session
+🔒 Mots de passe chiffrés, protégés par le trousseau de clés de Linux	🔒 Passwords encrypted, protected by the Linux keyring
+Mots de passe protégés sur un autre PC : à saisir une fois sur celui-ci	Passwords protected on another PC: enter them once on this one
+Mots de passe non chiffrés, coffre du système indisponible : {}	Passwords not encrypted, system keyring unavailable: {}
+⚠ Mots de passe	⚠ Passwords
