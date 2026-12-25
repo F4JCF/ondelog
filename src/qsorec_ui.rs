@@ -44,10 +44,9 @@ impl super::App {
             std::thread::sleep(std::time::Duration::from_millis(150));
         }
         let Some(rel) = q.extra.get(FIELD) else { return };
-        let path = qsorec::path_of(rel);
-        let data = match std::fs::read(&path) {
-            Ok(d) => d,
-            Err(_) => {
+        let data = match qsorec::path_of(rel).and_then(|p| std::fs::read(p).ok()) {
+            Some(d) => d,
+            None => {
                 self.toast(format!("Enregistrement introuvable sur ce PC ({rel}) : il a peut-être été fait sur un autre PC"));
                 return;
             }
@@ -82,21 +81,21 @@ impl super::App {
         let q = self.form.q.clone();
         let Some(rel) = q.extra.get(FIELD).cloned() else { return };
         let playing = self.qrec.playing.lock().unwrap().as_deref() == Some(q.uuid.as_str());
-        let exists = qsorec::path_of(&rel).exists();
+        let path = qsorec::path_of(&rel).filter(|p| p.exists());
         ui.horizontal(|ui| {
             ui.label(RichText::new(crate::i18n::tr("Enregistrement")).color(theme::MUTED()));
-            if !exists {
+            let Some(path) = &path else {
                 ui.label(RichText::new(crate::i18n::tr("fait sur un autre PC")).small().color(theme::MUTED()));
                 return;
-            }
+            };
             if ui.button(crate::i18n::tr(if playing { "⏹ Arrêter" } else { "▶ Écouter" })).clicked() {
                 self.qrec_play(&q);
             }
             if ui.button(crate::i18n::tr("📂 Ouvrir")).on_hover_text(crate::i18n::tr("Ouvre le fichier WAV avec le lecteur du système")).clicked() {
-                crate::qsl::open_file(&qsorec::path_of(&rel));
+                crate::qsl::open_file(path);
             }
             if ui.button(crate::i18n::tr("🗑")).on_hover_text(crate::i18n::tr("Effacer cet enregistrement (le QSO reste)")).clicked() {
-                let _ = std::fs::remove_file(qsorec::path_of(&rel));
+                let _ = std::fs::remove_file(path);
                 self.form.q.extra.remove(FIELD);
                 self.toast("Enregistrement effacé : enregistrez le QSO pour le retirer de sa ligne");
             }
