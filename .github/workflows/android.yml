@@ -1,0 +1,52 @@
+name: Construire OndeLog Android
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Clé de signature (secrets du dépôt, facultatifs)
+        env:
+          KS: ${{ secrets.ONDELOG_KEYSTORE_B64 }}
+          KSP: ${{ secrets.ONDELOG_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/ondelog.jks"
+            printf "storeFile=%s\nstorePassword=%s\nkeyAlias=ondelog\nkeyPassword=%s\n" "$RUNNER_TEMP/ondelog.jks" "$KSP" "$KSP" > keystore.properties
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          fi
+      - name: Tests
+        run: ./gradlew testDebugUnitTest --console=plain
+      - name: APK
+        run: |
+          ./gradlew assembleRelease --console=plain
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "AV=$V" >> "$GITHUB_ENV"
+          mkdir -p ../dist && cp app/build/outputs/apk/release/app-release.apk "../dist/OndeLog-android-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+      - name: Release android-vX.Y.Z (seulement avec la clé de signature)
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "android-v$AV" > /dev/null 2>&1; then
+            gh release create "android-v$AV" ../dist/*.apk --title "OndeLog Android $AV" --notes-file NOTES.md --latest=false
+          fi

@@ -2073,3 +2073,10 @@ Enregistrer les licences…	Save the licenses…
 Aucune bibliothèque de ce nom.	No library with that name.
 Licences enregistrées : {}	Licenses saved: {}
 Licences non enregistrées : {}	Licenses not saved: {}
+Synchro par Nextcloud (téléphone Android)	Sync through Nextcloud (Android phone)
+Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local	Also exchange QSOs through Nextcloud with the phone and devices outside the local network
+Toutes les (min)	Every (min)
+Renseignez d'abord une clé de synchro (onglet Synchro) : la même que sur le téléphone.	First enter a sync key (Sync tab): the same as on the phone.
+Utilise le même serveur, le même dossier et la même clé de synchro que le téléphone. Fonctionne même si le PC n'est pas au domicile, dès que le serveur répond.	Uses the same server, folder and sync key as the phone. Works even when the PC is away from home, as soon as the server answers.
+Synchro Nextcloud à {} : {} reçu(s), {} envoyé(s), {} autre(s) appareil(s)	Nextcloud sync at {}: {} received, {} sent, {} other device(s)
+Synchro Nextcloud échouée à {} : {}	Nextcloud sync failed at {}: {}

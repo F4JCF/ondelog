@@ -74,7 +74,7 @@ fn enc(s: &str) -> String {
     o
 }
 
-struct Dav {
+pub(crate) struct Dav {
     agent: ureq::Agent,
     auth: String,
     user_root: String,
@@ -82,12 +82,14 @@ struct Dav {
 }
 
 impl Dav {
-    fn new(cfg: &Settings) -> Dav {
+    pub(crate) fn new(cfg: &Settings) -> Dav {
+        Dav::with_sub(cfg, "")
+    }
+    /// Dossier distant de la sauvegarde, ou un de ses sous-dossiers (« synchro/appareil »)
+    pub(crate) fn with_sub(cfg: &Settings, sub: &str) -> Dav {
         let base = cfg.nc_url.trim().trim_end_matches('/');
         let user_root = format!("{base}/remote.php/dav/files/{}/", enc(cfg.nc_user.trim()));
-        let folder = cfg
-            .nc_folder
-            .trim()
+        let folder = format!("{}/{}", cfg.nc_folder.trim(), sub)
             .trim_matches('/')
             .split('/')
             .filter(|p| !p.is_empty())
@@ -126,7 +128,7 @@ impl Dav {
         }
     }
     /// Teste que le serveur répond et que les identifiants sont bons
-    fn check(&self) -> Result<(), String> {
+    pub(crate) fn check(&self) -> Result<(), String> {
         match self
             .req("PROPFIND", &self.user_root)
             .set("Depth", "0")
@@ -138,7 +140,7 @@ impl Dav {
             Err(e) => Err(format!("serveur injoignable ({})", e.kind())),
         }
     }
-    fn ensure_folder(&self) -> Result<(), String> {
+    pub(crate) fn ensure_folder(&self) -> Result<(), String> {
         let mut url = self.user_root.clone();
         for part in self.folder.split('/').filter(|p| !p.is_empty()) {
             url.push_str(part);
@@ -150,14 +152,14 @@ impl Dav {
         }
         Ok(())
     }
-    fn put(&self, name: &str, data: &[u8]) -> Result<(), String> {
+    pub(crate) fn put(&self, name: &str, data: &[u8]) -> Result<(), String> {
         let url = format!("{}{}", self.folder_url(), enc(name));
         self.req("PUT", &url)
             .send_bytes(data)
             .map(|_| ())
             .map_err(|e| format!("envoi {name} : {e}"))
     }
-    fn list(&self) -> Vec<String> {
+    pub(crate) fn list(&self) -> Vec<String> {
         let Ok(r) = self
             .req("PROPFIND", &self.folder_url())
             .set("Depth", "1")
@@ -180,7 +182,18 @@ impl Dav {
         }
         names
     }
-    fn delete(&self, name: &str) {
+    /// Contenu d'un fichier du dossier
+    pub(crate) fn get(&self, name: &str) -> Result<Vec<u8>, String> {
+        let r = self
+            .req("GET", &format!("{}{}", self.folder_url(), enc(name)))
+            .call()
+            .map_err(|e| format!("lecture {name} : {e}"))?;
+        let mut v = vec![];
+        std::io::Read::read_to_end(&mut std::io::Read::take(r.into_reader(), 256 * 1024 * 1024), &mut v)
+            .map_err(|e| e.to_string())?;
+        Ok(v)
+    }
+    pub(crate) fn delete(&self, name: &str) {
         let _ = self
             .req("DELETE", &format!("{}{}", self.folder_url(), name))
             .call();
