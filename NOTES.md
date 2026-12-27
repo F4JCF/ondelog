@@ -1,3 +1,9 @@
+## OndeLog 0.69.0
+
+- **Signature des versions, première étape** : l'auteur peut créer sa clé et signer une version (Mise à jour › Signer une version). La clé secrète reste sur son PC, protégée par un mot de passe.
+- OndeLog sait vérifier la signature d'une nouvelle version. Elle sera exigée dès que la clé publique sera inscrite dans le logiciel ; rien ne change pour les mises à jour d'ici là.
+- Mode d'emploi mis à jour (chapitre 2).
+
 ## OndeLog 0.68.0
 
 - **Mots de passe chiffrés** : les mots de passe et les clés des réglages (QRZ.com, LoTW, eQSL, Club Log, Nextcloud, accès à distance, synchro…) sont chiffrés dans `settings.json`. La clé est gardée par la session Windows, ou par le trousseau de clés sous Linux. Ceux déjà enregistrés sont chiffrés au premier lancement, sans rien à faire.
