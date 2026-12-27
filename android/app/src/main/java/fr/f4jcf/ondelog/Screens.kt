@@ -331,6 +331,7 @@ fun SettingsScreen() {
     var gps by remember { mutableStateOf(pr.gpsLocator) }
     var screen by remember { mutableStateOf(pr.keepScreenOn) }
     val profiles = remember(ver) { Model.db.profiles() }
+    var licences by remember { mutableStateOf(false) }
     val act = androidx.activity.compose.LocalActivity.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
         Panel("Station") {
@@ -371,7 +372,9 @@ fun SettingsScreen() {
         Panel("À propos") {
             Text("OndeLog Android ${BuildConfig.VERSION_NAME}", color = p.text)
             Muted("Logiciel libre GPL-3.0 · F4JCF · github.com/F4JCF/ondelog")
+            OutlinedButton({ licences = true }) { Text("Licences") }
         }
         Spacer(Modifier.height(24.dp))
     }
+    if (licences) LicencesDialog { licences = false }
 }
