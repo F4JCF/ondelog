@@ -105,6 +105,15 @@
 <p>Décompressez <code>OndeLog-linux-x64.tar.gz</code>, puis lancez <code>./install.sh</code> dans le dossier obtenu. OndeLog apparaît dans le menu des applications. Pour le CAT, ajoutez une fois votre utilisateur au groupe <code>dialout</code> : <code>sudo usermod -aG dialout $USER</code>, puis fermez et rouvrez la session.</p>
 <h3>Mises à jour automatiques</h3>
 <p>OndeLog vérifie au démarrage, puis toutes les 6 heures, s'il existe une nouvelle version. Quand c'est le cas, le menu <b>Mise à jour</b> passe en orange. <i>Installer la nouvelle version</i> télécharge le fichier, vérifie son empreinte, remplace le logiciel et le relance. Vos QSO et vos réglages sont conservés.</p>
+<h3 id="signature">Signature des versions (pour l'auteur d'OndeLog)</h3>
+<p>La signature permettra à OndeLog de refuser une version falsifiée, même si le compte GitHub est piraté. Elle sera exigée à partir de la version qui contiendra la clé publique ; d'ici là, les mises à jour fonctionnent comme avant.</p>
+<p>Tout se passe dans <i>Mise à jour › Signer une version (auteur)…</i>, toujours sur le même PC :</p>
+<ol>
+  <li><b>Une seule fois</b> : choisissez un mot de passe d'au moins 12 caractères et cliquez sur <b>Créer la clé</b>. Faites une <b>Copie de secours…</b> sur une clé USB rangée à part. <i>Copier</i> donne la clé publique, qui n'est pas secrète.</li>
+  <li><b>À chaque version publiée</b> : cliquez sur <b>Chercher la dernière version</b>, vérifiez le numéro et la date, tapez le mot de passe puis <b>Signer cette version</b>.</li>
+  <li>Cliquez sur <i>Page de la version sur GitHub</i>, déposez-y le fichier <code>OndeLog-signature.json</code>, puis cliquez sur <i>Update release</i>.</li>
+</ol>
+<div class="note"><b>À savoir</b> : ne signez jamais une version que vous n'avez pas demandée. Ne donnez à personne le fichier <code>signature.cle</code> ni son mot de passe. Si l'un des deux est perdu, il faudra réinstaller OndeLog à la main sur chaque PC, avec une nouvelle clé.</div>
 
 <h2 id="premiers-pas">3. Premiers pas</h2>
 <p>Le menu <b>Paramètres</b> contient <i>Paramètres du logiciel…</i> (la fenêtre à onglets Poste, Recherche, Synchro, Nextcloud…, notée ci-dessous <i>Paramètres › onglet</i>), <i>Réglages du poste…</i> et <i>Mémoires du poste et scan…</i>.</p>

@@ -67,6 +67,8 @@ mod import_ui;
 mod rigctl;
 mod rig_ui;
 mod settings;
+mod sign;
+mod sign_ui;
 mod shared;
 mod solar;
 mod spots;
@@ -377,6 +379,7 @@ struct App {
     upd_win: bool,
     upd_notified: bool,
     about_win: bool,
+    sign: sign_ui::SignUi,
     about: about_ui::AboutUi,
     logo: egui::TextureHandle,
     qsl_win: Option<qsl::Designer>,
@@ -559,6 +562,7 @@ impl App {
             upd_win: false,
             upd_notified: false,
             about_win: false,
+            sign: Default::default(),
             about: Default::default(),
             logo,
             qsl_win: None,
@@ -1441,6 +1445,10 @@ impl App {
                         self.upd_win = true;
                     }
                     ui.hyperlink_to(crate::i18n::tr("Page des versions sur GitHub"), updater::PAGE);
+                    if ui.button(crate::i18n::tr("Signer une version (auteur)…")).clicked() {
+                        ui.close_menu();
+                        self.sign.open = true;
+                    }
                     ui.label(RichText::new(crate::i18n::tr(format!("Version installée : {}", updater::VERSION))).small().color(theme::MUTED()));
                 });
                 ui.menu_button(crate::i18n::tr("Aide"), |ui| {
@@ -2890,6 +2898,9 @@ impl App {
                         ui.hyperlink_to(crate::i18n::tr("Voir la page"), &r.page);
                     });
                     ui.label(RichText::new(crate::i18n::tr("OndeLog télécharge le nouveau fichier, vérifie son empreinte, le remplace puis redémarre. Vos QSO et réglages sont conservés.")).small().color(theme::MUTED()));
+                } else if let Some((v, why)) = u.refused() {
+                    ui.label(crate::i18n::tr(format!("La version {v} est publiée, mais OndeLog ne l'installe pas :")));
+                    ui.colored_label(theme::ORANGE(), crate::i18n::tr(why));
                 } else if u.latest.is_some() {
                     ui.colored_label(theme::GREEN(), crate::i18n::tr("OndeLog est à jour."));
                 }
@@ -2949,6 +2960,7 @@ impl App {
             }
         }
         self.about_window(ctx);
+        self.sign_window(ctx);
 
         if self.confirm_delete {
             egui::Window::new(crate::i18n::tr("Confirmer la suppression"))

@@ -2085,3 +2085,41 @@ Renseignez d'abord une clé de synchro (onglet Synchro) : la même que sur le t�
 Utilise le même serveur, le même dossier et la même clé de synchro que le téléphone. Fonctionne même si le PC n'est pas au domicile, dès que le serveur répond.	Uses the same server, folder and sync key as the phone. Works even when the PC is away from home, as soon as the server answers.
 Synchro Nextcloud à {} : {} reçu(s), {} envoyé(s), {} autre(s) appareil(s)	Nextcloud sync at {}: {} received, {} sent, {} other device(s)
 Synchro Nextcloud échouée à {} : {}	Nextcloud sync failed at {}: {}
+La version {} est publiée, mais OndeLog ne l'installe pas :	Version {} is published, but OndeLog will not install it:
+elle n'est pas encore signée par l'auteur	it has not been signed by the author yet
+signature de la version non valable : mise à jour refusée	invalid version signature: update refused
+fichier de signature illisible ({})	signature file unreadable ({})
+Signer une version (auteur)…	Sign a version (author)…
+Signer une version	Sign a version
+Réservé à l'auteur d'OndeLog. La signature prouve aux autres PC qu'une version publiée vient bien de vous.	For OndeLog's author only. The signature proves to the other PCs that a published version really comes from you.
+Créer la clé	Create the key
+Le fichier signature.cle est illisible : remettez votre copie dans le dossier des données.	The signature.cle file is unreadable: put your copy back in the data folder.
+Choisissez un mot de passe d'au moins 12 caractères. Il sera demandé à chaque signature et ne peut pas être retrouvé.	Choose a password of at least 12 characters. It is asked for at each signature and cannot be recovered.
+Encore une fois	Once more
+J'ai déjà une clé…	I already have a key…
+création de la clé impossible	the key could not be created
+ce fichier n'est pas une clé de signature	this file is not a signing key
+une clé existe déjà à cet endroit	a key already exists here
+Votre clé	Your key
+Clé publique	Public key
+La clé publique n'est pas secrète	The public key is not secret
+Copie de secours…	Backup copy…
+Gardez une copie de secours sur une clé USB rangée à part. Sans la clé ou son mot de passe, il faudra réinstaller OndeLog à la main sur chaque PC.	Keep a backup copy on a USB stick stored elsewhere. Without the key or its password, OndeLog must be reinstalled by hand on each PC.
+OndeLog n'exige pas encore la signature : envoyez la clé publique pour qu'elle soit inscrite dans la prochaine version.	OndeLog does not require the signature yet: send the public key so that it is written into the next version.
+Cette clé n'est pas celle qu'OndeLog attend : les autres PC refuseront sa signature.	This key is not the one OndeLog expects: the other PCs will refuse its signature.
+Cette clé est celle qu'OndeLog attend.	This key is the one OndeLog expects.
+Signer la dernière version	Sign the latest version
+Chercher la dernière version	Find the latest version
+Version {}, publiée le {}	Version {}, published on {}
+Cette version a déjà un fichier de signature.	This version already has a signature file.
+Ne signez que si vous venez vous-même de faire publier cette version.	Sign only if you have just had this version published yourself.
+Mot de passe de la clé	Key password
+Signer cette version	Sign this version
+Téléchargement et signature…	Downloading and signing…
+mot de passe de la clé incorrect	wrong key password
+une autre version vient d'être publiée : recommencez	another version has just been published: start again
+fichier absent de la version : {}	file missing from the version: {}
+signature impossible	signing failed
+Signature prête. Déposez ce fichier sur la page de la version, puis cliquez sur « Update release » :	Signature ready. Drop this file on the version's page, then click “Update release”:
+Page de la version sur GitHub	Version page on GitHub
+téléchargement impossible ({})	download failed ({})

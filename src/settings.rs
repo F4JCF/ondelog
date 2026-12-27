@@ -551,7 +551,7 @@ impl Settings {
 }
 
 /// Fichier lisible par l'utilisateur seul (sous Windows, le dossier des données l'est déjà)
-fn write_private(p: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+pub fn write_private(p: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let _ = std::fs::remove_file(p);
     let mut o = std::fs::OpenOptions::new();

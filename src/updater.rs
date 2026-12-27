@@ -1,7 +1,7 @@
 //! Mises à jour depuis les « Releases » GitHub (publiées automatiquement par l'action GitHub).
 //!
 //! Le logiciel compare sa version à la dernière publication, télécharge le nouvel exécutable,
-//! vérifie son empreinte SHA-256, remplace le fichier en place puis se relance.
+//! vérifie sa signature (sign.rs) et son empreinte SHA-256, remplace le fichier en place puis se relance.
 use crate::shared::Shared;
 use sha2::{Digest, Sha256};
 use std::io::Read;
@@ -25,6 +25,10 @@ pub struct Release {
     pub url: String,
     pub size: u64,
     pub sha256: String,
+    /// adresse du fichier de signature
+    pub sig_url: String,
+    /// signature absente ou fausse : version à ne pas installer
+    pub refused: Option<String>,
 }
 
 #[derive(Default)]
@@ -43,8 +47,13 @@ impl UpdState {
     pub fn available(&self) -> bool {
         self.latest
             .as_ref()
-            .map(|r| is_newer(&r.version, VERSION))
+            .map(|r| r.refused.is_none() && is_newer(&r.version, VERSION))
             .unwrap_or(false)
+    }
+    /// Version plus récente mais refusée : (numéro, raison)
+    pub fn refused(&self) -> Option<(&str, &str)> {
+        let r = self.latest.as_ref().filter(|r| is_newer(&r.version, VERSION))?;
+        Some((r.version.as_str(), r.refused.as_deref()?))
     }
 }
 
@@ -68,14 +77,30 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
+/// Un fichier d'une version (champs vides s'il n'y est pas)
+#[derive(Default)]
+pub struct Asset {
+    pub url: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+pub fn parse_asset(j: &serde_json::Value, name: &str) -> Asset {
+    let list = j.get("assets").and_then(|a| a.as_array());
+    let Some(a) = list.and_then(|l| l.iter().find(|x| x["name"] == name)) else { return Asset::default() };
+    let s = |k: &str| a[k].as_str().unwrap_or("").to_string();
+    Asset {
+        url: s("browser_download_url"),
+        size: a["size"].as_u64().unwrap_or(0),
+        sha256: s("digest").trim_start_matches("sha256:").to_string(),
+    }
+}
+
 pub fn parse_release(j: &serde_json::Value) -> Release {
     let s = |v: &serde_json::Value, k: &str| {
         v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string()
     };
-    let asset = j
-        .get("assets")
-        .and_then(|a| a.as_array())
-        .and_then(|a| a.iter().find(|x| s(x, "name") == ASSET).cloned());
+    let asset = parse_asset(j, ASSET);
     Release {
         version: s(j, "tag_name").trim_start_matches('v').to_string(),
         notes: s(j, "body"),
@@ -87,20 +112,64 @@ pub fn parse_release(j: &serde_json::Value) -> Release {
                 p
             }
         },
-        url: asset
-            .as_ref()
-            .map(|a| s(a, "browser_download_url"))
-            .unwrap_or_default(),
-        size: asset
-            .as_ref()
-            .and_then(|a| a.get("size"))
-            .and_then(|x| x.as_u64())
-            .unwrap_or(0),
-        sha256: asset
-            .as_ref()
-            .map(|a| s(a, "digest").trim_start_matches("sha256:").to_string())
-            .unwrap_or_default(),
+        url: asset.url,
+        size: asset.size,
+        sha256: asset.sha256,
+        sig_url: parse_asset(j, crate::sign::FILE).url,
+        refused: None,
     }
+}
+
+/// Exige la signature : l'empreinte signée remplace celle annoncée par GitHub
+fn verify(r: &mut Release, public: &str, fetch: impl Fn(&str) -> Result<String, String>) {
+    let res = if r.sig_url.is_empty() {
+        Err("elle n'est pas encore signée par l'auteur".to_string())
+    } else {
+        fetch(&r.sig_url).and_then(|t| crate::sign::expected_sha(public, &t, &r.version, ASSET))
+    };
+    match res {
+        Ok(h) => r.sha256 = h,
+        Err(e) => r.refused = Some(e),
+    }
+}
+
+/// Dernière version publiée, telle que la décrit GitHub
+pub fn fetch_latest() -> Result<serde_json::Value, String> {
+    let api = std::env::var("ONDELOG_UPDATE_API").unwrap_or_else(|_| API.to_string());
+    let r = agent().get(&api).set("Accept", "application/vnd.github+json").call();
+    match r {
+        Ok(r) => serde_json::from_str(&r.into_string().map_err(|e| e.to_string())?).map_err(|e| e.to_string()),
+        Err(ureq::Error::Status(404, _)) => Err("aucune version publiée pour l'instant".into()),
+        Err(ureq::Error::Status(c, _)) => Err(format!("erreur HTTP {c}")),
+        Err(e) => Err(format!("pas de connexion à GitHub ({})", e.kind())),
+    }
+}
+
+/// Télécharge une adresse par morceaux ; erreur si le fichier est incomplet
+pub fn read_all(url: &str, mut f: impl FnMut(&[u8])) -> Result<(), String> {
+    let r = agent().get(url).call().map_err(|e| format!("téléchargement impossible ({})", e.kind()))?;
+    let total: Option<u64> = r.header("Content-Length").and_then(|v| v.parse().ok());
+    let (mut rd, mut buf, mut done) = (r.into_reader(), vec![0u8; 256 * 1024], 0u64);
+    loop {
+        match rd.read(&mut buf).map_err(|e| e.to_string())? {
+            0 => break,
+            n => {
+                f(&buf[..n]);
+                done += n as u64;
+            }
+        }
+    }
+    if total.is_some_and(|t| t != done) {
+        return Err("fichier incomplet".into());
+    }
+    Ok(())
+}
+
+fn fetch_text(url: &str) -> Result<String, String> {
+    let r = agent().get(url).call().map_err(|e| format!("fichier de signature illisible ({})", e.kind()))?;
+    let mut t = String::new();
+    r.into_reader().take(64 * 1024).read_to_string(&mut t).map_err(|e| e.to_string())?;
+    Ok(t)
 }
 
 pub fn check(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>, manual: bool) {
@@ -114,26 +183,19 @@ pub fn check(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>, manual: bool) {
         s.error = None;
     }
     std::thread::spawn(move || {
-        let api = std::env::var("ONDELOG_UPDATE_API").unwrap_or_else(|_| API.to_string());
-        let r = agent()
-            .get(&api)
-            .set("Accept", "application/vnd.github+json")
-            .call();
+        let r = fetch_latest().map(|j| {
+            let mut rel = parse_release(&j);
+            if let Some(k) = crate::sign::PUBLIC_KEY.filter(|_| is_newer(&rel.version, VERSION)) {
+                verify(&mut rel, k, fetch_text);
+            }
+            rel
+        });
         let mut s = st.lock().unwrap();
         s.checking = false;
         s.last_check = Some(Instant::now());
         match r {
-            Ok(resp) => match resp.into_string().map_err(|e| e.to_string()).and_then(|t| {
-                serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())
-            }) {
-                Ok(j) => s.latest = Some(parse_release(&j)),
-                Err(e) => s.error = Some(e.to_string()),
-            },
-            Err(ureq::Error::Status(404, _)) => {
-                s.error = Some("aucune version publiée pour l'instant".into())
-            }
-            Err(ureq::Error::Status(c, _)) => s.error = Some(format!("erreur HTTP {c}")),
-            Err(e) => s.error = Some(format!("pas de connexion à GitHub ({})", e.kind())),
+            Ok(rel) => s.latest = Some(rel),
+            Err(e) => s.error = Some(e),
         }
         drop(s);
         sh.ctx.request_repaint();
@@ -159,7 +221,7 @@ fn current_exe() -> Result<PathBuf, String> {
 
 pub fn download(sh: Arc<Shared>, st: Arc<Mutex<UpdState>>) {
     let rel = match st.lock().unwrap().latest.clone() {
-        Some(r) if !r.url.is_empty() => r,
+        Some(r) if !r.url.is_empty() && r.refused.is_none() => r,
         _ => return,
     };
     std::thread::spawn(move || {
@@ -282,5 +344,33 @@ mod tests {
             ),
             ("0.3.1", "https://dl", 42, "abcd")
         );
+        assert!(r.sig_url.is_empty() && r.refused.is_none());
+    }
+
+    #[test]
+    fn version_signee_exigee() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let seed = [3u8; 32];
+        let public = hex::encode(Ed25519KeyPair::from_seed_unchecked(&seed).unwrap().public_key());
+        let sha = "12".repeat(32);
+        let m = crate::sign::sign(&seed, "99.0.0", [(ASSET.to_string(), sha.clone())].into()).unwrap();
+        let text = serde_json::to_string(&m).unwrap();
+        let rel = Release { version: "99.0.0".into(), url: "https://dl".into(), sha256: "faux".into(), sig_url: "https://sig".into(), ..Default::default() };
+        let state = |r: Release| UpdState { latest: Some(r), ..Default::default() };
+        let mut ok = rel.clone();
+        verify(&mut ok, &public, |_| Ok(text.clone()));
+        assert_eq!((ok.sha256.as_str(), &ok.refused), (sha.as_str(), &None));
+        assert!(state(ok).available());
+        // pas de signature, signature d'une autre version, fichier injoignable : rien n'est proposé
+        let mut none = Release { sig_url: String::new(), ..rel.clone() };
+        verify(&mut none, &public, |_| Ok(text.clone()));
+        let mut other = Release { version: "99.1.0".into(), ..rel.clone() };
+        verify(&mut other, &public, |_| Ok(text.clone()));
+        let mut down = rel;
+        verify(&mut down, &public, |_| Err("injoignable".into()));
+        for r in [none, other, down] {
+            let s = state(r);
+            assert!(!s.available() && s.refused().is_some());
+        }
     }
 }
