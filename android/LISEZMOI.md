@@ -17,6 +17,12 @@ Signature : `android/keystore.properties` (hors dépôt : storeFile, storePasswo
 `ONDELOG_KEYSTORE_B64` / `ONDELOG_KEYSTORE_PASSWORD` dans la CI (`.github/workflows/android.yml`). Sans clé, l'APK est
 signé avec la clé de débogage (impossible alors de mettre à jour par-dessus un APK signé avec la vraie clé).
 
+## Licences
+
+Réglages › Licences affiche `app/src/main/assets/licences.txt` et `gpl.txt`. Après tout changement de
+dépendance, relancer `python3 tools/licences_android.py` (depuis la racine du dépôt) : le test
+`licencesAJour` échoue sinon.
+
 ## Bancs d'essai avec l'appli PC
 
 - Réseau local : `ONDELOG_BANC=/tmp/banc cargo test --release -- --ignored banc_android` à la racine, puis

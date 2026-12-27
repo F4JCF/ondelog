@@ -1,3 +1,7 @@
+## OndeLog Android 0.1.2
+
+- Réglages › À propos › Licences : licence GPL de l'appli et licences de toutes les bibliothèques et données incluses.
+
 ## OndeLog Android 0.1.1
 
 - Les réglages du téléphone (mot de passe Nextcloud, clé de synchro) sont exclus de la sauvegarde Android et du transfert vers un nouveau téléphone.

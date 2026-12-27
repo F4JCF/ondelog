@@ -112,4 +112,14 @@ class CoreTest {
         File(dir, "phone-cloud.txt").writeText(db.allActive().map { it.call }.sorted().joinToString(","))
         assertNotNull(r)
     }
+
+    /** Les licences affichées dans l'appli doivent suivre les dépendances (tools/licences_android.py). */
+    @Test
+    fun licencesAJour() {
+        val txt = File("src/main/assets/licences.txt").readText()
+        for (lib in listOf("okhttp", "material3", "kotlinx-coroutines-android")) assertTrue(lib, txt.contains(lib))
+        val n = File("build.gradle.kts").readLines().count { Regex("""^\s*implementation\(""").containsMatchIn(it) }
+        assertEquals("dépendances changées : relancer tools/licences_android.py puis mettre à jour ce nombre", 10, n)
+        assertTrue(File("src/main/assets/gpl.txt").readText().contains("GNU GENERAL PUBLIC LICENSE"))
+    }
 }
