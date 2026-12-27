@@ -29,6 +29,10 @@ pub struct Settings {
     pub home_ssids: String,
     pub nc_interval_min: u64,
     pub nc_keep: usize,
+    /// Synchro des QSO par Nextcloud (téléphone Android, appareils hors du réseau local)
+    pub nc_sync: bool,
+    /// Intervalle de la synchro Nextcloud (min)
+    pub nc_sync_min: u64,
 
     // Contrôle du poste : "none", "cat" (port série natif) ou "rigctld" (Hamlib)
     pub rig_enabled: bool,
@@ -291,6 +295,8 @@ impl Default for Settings {
             home_ssids: String::new(),
             nc_interval_min: 30,
             nc_keep: 30,
+            nc_sync: false,
+            nc_sync_min: 5,
             rig_enabled: false,
             rig_backend: "none".into(),
             cat_model: "ic7300".into(),

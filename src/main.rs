@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about_ui;
 mod adif;
 mod audio;
 mod backup;
+mod cloudsync;
 mod bandplan;
 mod award;
 mod awards;
@@ -375,6 +377,7 @@ struct App {
     upd_win: bool,
     upd_notified: bool,
     about_win: bool,
+    about: about_ui::AboutUi,
     logo: egui::TextureHandle,
     qsl_win: Option<qsl::Designer>,
     ops: Vec<db::Operation>,
@@ -508,6 +511,7 @@ impl App {
         let db = Db::open(&shared.db_path).expect("impossible d'ouvrir la base de données");
         sync::start(shared.clone());
         backup::start(shared.clone());
+        cloudsync::start(shared.clone());
         cat::start(shared.clone());
         gps::start(shared.clone());
         solar::start(shared.clone());
@@ -555,6 +559,7 @@ impl App {
             upd_win: false,
             upd_notified: false,
             about_win: false,
+            about: Default::default(),
             logo,
             qsl_win: None,
             ops: vec![],
@@ -1538,8 +1543,10 @@ impl App {
                         .db
                         .meta_get("nc_last_time")
                         .unwrap_or_else(|| "jamais".into());
+                    let cloud = self.shared.status.lock().unwrap().cloud_msg.clone();
+                    let tip = if cfg.nc_sync && !cloud.is_empty() { format!("{}\n{}", crate::i18n::tr(&backup_msg), crate::i18n::tr(&cloud)) } else { crate::i18n::tr(&backup_msg) };
                     ui.label(crate::i18n::tr(format!("Nextcloud ({home}) : dernière sauvegarde {last}")))
-                        .on_hover_text(crate::i18n::tr(&backup_msg));
+                        .on_hover_text(tip);
                 } else {
                     ui.label(crate::i18n::tr("Nextcloud : non configuré"));
                 }
@@ -2941,33 +2948,7 @@ impl App {
                 self.qsl_win = Some(d);
             }
         }
-        if self.about_win {
-            let mut open = true;
-            egui::Window::new(crate::i18n::tr("À propos d'OndeLog")).open(&mut open).collapsible(false).default_size([620.0, 520.0]).show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.add(egui::Image::new(egui::load::SizedTexture::new(self.logo.id(), egui::vec2(96.0, 96.0))));
-                    ui.add_space(8.0);
-                    ui.vertical(|ui| {
-                        ui.add_space(10.0);
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(crate::i18n::tr("OndeLog")).strong().size(26.0).color(theme::CYAN()));
-                            ui.label(RichText::new(crate::i18n::tr(format!("version {}", updater::VERSION))).color(theme::MUTED()));
-                        });
-                        ui.label(crate::i18n::tr("Carnet de trafic radioamateur — F4JCF"));
-                        ui.hyperlink_to("github.com/F4JCF/ondelog", "https://github.com/F4JCF/ondelog");
-                    });
-                });
-                ui.add_space(6.0);
-                ui.label(crate::i18n::tr("Logiciel libre sous licence GNU GPL version 3 ou ultérieure : vous pouvez l'utiliser, le copier, le modifier et le redistribuer selon ses termes. Il est fourni sans aucune garantie."));
-                ui.separator();
-                theme::section(ui, "Licences des composants et des données");
-                egui::ScrollArea::vertical().max_height(330.0).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(RichText::new(crate::i18n::tr(include_str!("../THIRD_PARTY_LICENSES.md"))).monospace().size(11.0));
-                });
-            });
-            self.about_win = open;
-        }
+        self.about_window(ctx);
 
         if self.confirm_delete {
             egui::Window::new(crate::i18n::tr("Confirmer la suppression"))
@@ -3256,6 +3237,21 @@ impl App {
                             ui.end_row();
                         });
                         ui.label(RichText::new(crate::i18n::tr("Créez un mot de passe d'application dans Nextcloud : Paramètres personnels > Sécurité > Appareils et sessions. Sans SSID renseigné, le domicile est détecté dès que le serveur répond. Un PC fixe en filaire teste seulement le serveur.")).color(theme::MUTED()));
+                        ui.add_space(10.0);
+                        theme::section(ui, "Synchro par Nextcloud (téléphone Android)");
+                        ui.checkbox(&mut s.nc_sync, crate::i18n::tr("Échanger aussi les QSO par Nextcloud avec le téléphone et les appareils hors du réseau local"));
+                        ui.horizontal(|ui| {
+                            ui.label(crate::i18n::tr("Toutes les (min)"));
+                            ui.add(egui::DragValue::new(&mut s.nc_sync_min).range(1..=240));
+                        });
+                        if s.nc_sync && s.sync_key.is_empty() {
+                            ui.label(RichText::new(crate::i18n::tr("Renseignez d'abord une clé de synchro (onglet Synchro) : la même que sur le téléphone.")).color(theme::AMBER()));
+                        }
+                        let cmsg = self.shared.status.lock().unwrap().cloud_msg.clone();
+                        if !cmsg.is_empty() {
+                            ui.label(crate::i18n::tr(&cmsg));
+                        }
+                        ui.label(RichText::new(crate::i18n::tr("Utilise le même serveur, le même dossier et la même clé de synchro que le téléphone. Fonctionne même si le PC n'est pas au domicile, dès que le serveur répond.")).color(theme::MUTED()));
                     }
                     3 => {
                         theme::section(ui, "Contrôle du poste");

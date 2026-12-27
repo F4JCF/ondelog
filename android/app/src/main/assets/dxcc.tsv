@@ -1,0 +1,339 @@
+1	Canada	ca	37	NA	1	VA,VB,VC,VD,VE,VF,VG,VO,VY
+3	Afghanistan	af	2	AS	21	YA,T6
+4	Agaléga and Saint Brandon	mu	156	AF	39	3B6,3B7
+5	Åland Islands	ax	14	EU	15	OH0
+6	Alaska	us	235	NA	1	KL,AL,NL,WL
+7	Albania	al	5	EU	15	ZA
+9	American Samoa	as	10	OC	32	KH8
+10	Amsterdam and Saint-Paul Islands	tf	217	AF	39	FT/Z
+11	Andaman and Nicobar Islands	in	107	AS	26	VU4
+12	Anguilla	ai	4	NA	8	VP2E
+13	Antarctica	aq	8	AN	12	CE9,KC4
+14	Armenia	am	6	AS	21	EK
+15	Asiatic Russia	ru	192	AS	16	UA0,UA8,UA9,UB0,UB8,UB9,UC0,UC8,UC9,UD0,UD8,UD9,UE0,UE8,UE9,UF0,UF8,UF9,UG0,UG8,UG9,UH0,UH8,UH9,UI0,UI8,UI9,RA,RB,RC,RD,RE,RF,RG,RH,RI,RJ,RK,RL,RM,RN,RO,RP,RQ,RR,RS,RT,RU,RV,RW,RX,RY,RZ
+16	New Zealand Subantarctic Islands	nz	172	OC	32	ZL9
+17	Isla de Aves	ve	240	NA	8	YV0
+18	Azerbaijan	az	15	AS	21	4J,4K
+20	Baker and Howland Islands	um	233	OC	31	KH1
+21	Balearic Islands	es	67	EU	14	EA6,EB6,EC6,ED6,EE6,EF6,EG6,EH6
+22	Palau	pw	186	OC	27	T8
+24	Bouvet Island	bv	33	AF	38	3Y
+27	Belarus	by	35	EU	16	EU,EV,EW
+29	Canary Islands	es	67	AF	33	EA8,EB8,EC8,ED8,EE8,EF8,EG8,EH8
+31	Phoenix Islands	ki	120	OC	31	T31
+32	Ceuta and Melilla	es	67	AF	33	EA9,EB9,EC9,ED9,EE9,EF9,EG9,EH9
+33	Chagos Islands	io	108	AF	39	VQ9
+34	Chatham Islands	nz	172	OC	32	ZL7
+35	Christmas Island	cx	53	OC	29	VK9X
+36	Clipperton Island	pf	176	NA	7	FO,TX
+37	Cocos Island	cr	49	NA	7	TI9
+38	Cocos (Keeling) Islands	cc	38	OC	29	VK9C
+40	Crete	gr	92	EU	20	SV9,J49
+41	Crozet Islands	tf	217	AF	39	FT/W
+43	Desecheo Island	pr	183	NA	8	KP5
+45	Dodecanese	gr	92	EU	20	SV5,J45
+46	East Malaysia	my	160	OC	28	9M6,9M8
+47	Easter Island	cl	45	SA	12	CE0
+48	Line Islands	ki	120	OC	31	T32
+49	Equatorial Guinea	gq	91	AF	36	3C
+50	Mexico	mx	159	NA	6	XA,XB,XC,XD,XE,XF,XG,XH,XI
+51	Eritrea	er	66	AF	37	E3
+52	Estonia	ee	63	EU	15	ES
+53	Ethiopia	et	68	AF	37	ET
+54	European Russia	ru	192	EU	16	UA1,UA2,UA3,UA4,UA5,UA6,UA7,UB1,UB2,UB3,UB4,UB5,UB6,UB7,UC1,UC2,UC3,UC4,UC5,UC6,UC7,UD1,UD2,UD3,UD4,UD5,UD6,UD7,UE1,UE2,UE3,UE4,UE5,UE6,UE7,UF1,UF2,UF3,UF4,UF5,UF6,UF7,UG1,UG2,UG3,UG4,UG5,UG6,UG7,UH1,UH2,UH3,UH4,UH5,UH6,UH7,UI1,UI2,UI3,UI4,UI5,UI6,UI7,RA,RB,RC,RD,RE,RF,RG,RH,RI,RJ,RK,RL,RM,RN,RO,RP,RQ,RR,RS,RT,RU,RV,RW,RX,RY,RZ
+56	Fernando de Noronha	br	30	SA	11	PP0F,PQ0F,PR0F,PS0F,PT0F,PU0F,PV0F,PW0F,PX0F,PY0F
+60	Bahamas	bs	31	NA	8	C6
+61	Franz Josef Land	ru	192	EU	40	R1/F
+62	Barbados	bb	17	NA	8	8P
+63	French Guiana	gf	83	SA	9	FY
+64	Bermuda	bm	26	NA	5	VP9
+65	British Virgin Is.	vg	241	NA	8	VP2V
+66	Belize	bz	36	NA	7	V3
+69	Cayman Islands	ky	126	NA	8	ZF
+70	Cuba	cu	50	NA	8	CL,CM,CO
+71	Galápagos Islands	ec	62	SA	10	HC8,HD8
+72	Dominican Republic	do	60	NA	8	HI
+74	El Salvador	sv	211	NA	7	YS,HU
+75	Georgia	ge	82	AS	21	4L
+76	Guatemala	gt	93	NA	7	TG,TD
+77	Grenada	gd	81	NA	8	J3
+78	Haiti	ht	101	NA	8	HH
+79	Guadeloupe	gp	90	NA	8	FG,TO
+80	Honduras	hn	99	NA	7	HQ,HR
+82	Jamaica	jm	114	NA	8	6Y
+84	Martinique	mq	152	NA	8	FM,TO
+86	Nicaragua	ni	166	NA	7	YN,H6,H7,HT
+88	Panama	pa	174	NA	7	HO,HP
+89	Turks and Caicos Islands	tc	215	NA	8	VP5
+90	Trinidad and Tobago	tt	227	SA	9	9Y,9Z
+91	Aruba	aw	13	SA	9	P4
+94	Antigua and Barbuda	ag	3	NA	8	V2
+95	Dominica	dm	59	NA	8	J7
+96	Montserrat	ms	154	NA	8	VP2M
+97	Saint Lucia	lc	130	NA	8	J6
+98	Saint Vincent and the Grenadines	vc	239	NA	8	J8
+99	Glorioso Islands	tf	217	AF	39	FT/G,TO
+100	Argentina	ar	9	SA	13	LO,LP,LQ,LR,LS,LT,LU,LV,LW
+103	Guam	gu	94	OC	27	KH2
+104	Bolivia	bo	28	SA	10	CP
+105	Guantanamo Bay	us	235	NA	8	KG4
+106	Guernsey	gg	84	EU	14	GU,GP
+107	Guinea	gn	89	AF	35	3X
+108	Brazil	br	30	SA	11	PP,PQ,PR,PS,PT,PU,PV,PW,PX,PY,ZV,ZW,ZX,ZY,ZZ
+109	Guinea-Bissau	gw	95	AF	35	J5
+110	Hawaii	us	235	OC	31	KH6,KH7
+111	Heard Island and McDonald Islands	hm	98	AF	39	VK0
+112	Chile	cl	45	SA	12	CA,CB,CC,CD,CE
+114	Isle of Man	im	106	EU	14	GD,GT
+116	Colombia	co	48	SA	9	HJ,HK,5J,5K
+117	International Telecommunication Union Headquarters	un	234	EU	14	4U
+118	Jan Mayen	sj	202	EU	40	JX
+120	Ecuador	ec	62	SA	10	HC,HD
+122	Jersey	je	113	EU	14	GJ,GH
+123	Johnston Atoll	us	235	OC	31	KH3
+124	Juan de Nova and Europa Islands	tf	217	AF	39	FT/J,FT/E,TO
+125	Juan Fernández Islands	cl	45	SA	12	CE0
+126	Kaliningrad	ru	192	EU	15	UA2,RA2
+129	Guyana	gy	96	SA	9	8R
+130	Kazakhstan	kz	127	AS	17	UN,UO,UP,UQ
+131	Kerguelen Islands	tf	217	AF	39	FT/X
+132	Paraguay	py	187	SA	11	ZP
+133	Kermadec Islands	nz	172	OC	32	ZL8
+135	Kyrgyzstan	kg	118	AS	17	EX
+136	Peru	pe	175	SA	10	OA,OB,OC
+137	South Korea	kr	124	AS	25	HL,6K,6L,6M,6N
+138	Kure Atoll	us	235	OC	31	KH7K
+140	Suriname	sr	208	SA	9	PZ
+141	Falkland Islands	fk	71	SA	13	VP8
+142	Lakshadweep	in	107	AS	22	VU7
+143	Laos	la	128	AS	26	XW
+144	Uruguay	uy	236	SA	13	CV,CW,CX
+145	Latvia	lv	137	EU	15	YL
+146	Lithuania	lt	135	EU	15	LY
+147	Lord Howe Island	au	12	OC	30	VK9L
+148	Venezuela	ve	240	SA	9	YV,YW,YX,YY,4M
+149	Azores	pt	185	EU	14	CU
+150	Australia	au	12	OC	29	VK,AX
+152	Macao	mo	150	AS	24	XX9
+153	Macquarie Island	au	12	OC	30	VK0,VK7
+157	Nauru	nr	170	OC	31	C2
+158	Vanuatu	vu	244	OC	32	YJ
+159	Maldives	mv	157	AS,AF	22	8Q
+160	Tonga	to	225	OC	32	A3
+161	Malpelo Island	co	48	SA	9	HK0
+162	New Caledonia	nc	163	OC	32	FK,TX
+163	Papua New Guinea	pg	177	OC	28	P2
+165	Mauritius	mu	156	AF	39	3B8
+166	Mariana Islands	mp	151	OC	27	KH0
+167	Märket Island	fi	69	EU	15	OJ0
+168	Marshall Islands	mh	145	OC	31	V7
+169	Mayotte	yt	249	AF	39	FH,TO
+170	New Zealand	nz	172	OC	32	ZK,ZL,ZM
+171	Mellish Reef	au	12	OC	30	VK9M
+172	Pitcairn Islands	pn	182	OC	32	VP6
+173	Micronesia	fm	72	OC	27	V6
+174	Midway Atoll	us	235	OC	31	KH4
+175	French Polynesia	pf	176	OC	32	FO,TX
+176	Fiji	fj	70	OC	32	3D2
+177	Minami-Tori-shima	jp	116	OC	27	JD1
+179	Moldova	md	141	EU	16	ER
+180	Mount Athos	gr	92	EU	20	SV/A
+181	Mozambique	mz	161	AF	37	C8,C9
+182	Navassa Island	us	235	NA	8	KP1
+185	Solomon Islands	sb	195	OC	28	H4
+187	Niger	ne	164	AF	35	5U
+188	Niue	nu	171	OC	32	E6
+189	Norfolk Island	au	12	OC	32	VK9N
+190	Samoa	ws	246	OC	32	5W
+191	North Cook Islands	ck	44	OC	32	E5
+192	Ogasawara Islands	jp	116	AS	27	JD1
+195	Annobón	gq	91	AF	36	3C0
+197	Palmyra and Jarvis Islands	us	235	OC	31	KH5
+199	Peter I Island	bv	33	AN	12	3Y
+201	Prince Edward and Marion Islands	za	250	AF	38	ZS8
+202	Puerto Rico	pr	183	NA	8	KP3,KP4
+203	Andorra	ad	0	EU	14	C3
+204	Revillagigedo Islands	mx	159	NA	6	XA4,XB4,XC4,XD4,XE4,XF4,XG4,XH4,XI4
+205	Ascension Island	sh	200	AF	36	ZD8
+206	Austria	at	11	EU	15	OE
+207	Rodrigues Island	mu	156	AF	39	3B9
+209	Belgium	be	19	EU	14	ON,OO,OP,OQ,OR,OS,OT
+211	Sable Island	ca	37	NA	5	CY0
+212	Bulgaria	bg	21	EU	20	LZ
+213	Saint Martin	mf	143	NA	8	FS,TO
+214	Corsica	fr	74	EU	15	TK
+215	Cyprus	cy	54	AS	20	5B,C4,P3
+216	San Andrés and Providencia	co	48	NA	7	HK0
+217	Desventuradas Islands	cl	45	SA	12	CE0
+219	Sao Tome and Principe	st	210	AF	36	S9
+221	Denmark	dk	58	EU	14	OU,OV,OW,OZ
+222	Faroe Islands	fo	73	EU	14	OY
+223	England	gb-eng	77	EU	14	G,GX,M
+224	Finland	fi	69	EU	15	OF,OG,OH,OI
+225	Sardinia	it	112	EU	15	IS0,IM0
+227	France	fr	74	EU	14	F
+230	Germany	de	56	EU	14	DA,DB,DC,DD,DE,DF,DG,DH,DI,DJ,DK,DL,DM,DN,DO,DP,DQ,DR
+232	Somalia	so	207	AF	37	T5,6O
+233	Gibraltar	gi	86	EU	14	ZB2
+234	South Cook Islands	ck	44	OC	32	E5
+235	South Georgia Island	gb	76	SA	13	VP0,VP8,LU
+236	Greece	gr	92	EU	20	SV,SW,SX,SY,SZ,J4
+237	Greenland	gl	87	NA	40	OX
+238	South Orkney Islands	aq	8	SA	13	VP0,VP8,LU
+239	Hungary	hu	102	EU	15	HA,HG
+240	South Sandwich Islands	gb	76	SA	13	VP0,VP8,LU
+241	South Shetland Islands	aq	8	SA	13	VP0,VP8,LU,CE9,HF0,4K1
+242	Iceland	is	111	EU	40	TF
+245	Ireland	ie	104	EU	14	EI,EJ
+246	Sovereign Military Order of Malta		-1	EU	15	1A
+248	Italy	it	112	EU	15	I
+249	Saint Kitts and Nevis	kn	122	NA	8	V4
+250	St. Helena	sh	200	AF	36	ZD7
+251	Liechtenstein	li	131	EU	14	HB0
+252	St. Paul Island	ca	37	NA	5	CY9
+253	Saint Peter and Saint Paul Archipelago	br	30	SA	11	PP0S,PQ0S,PR0S,PS0S,PT0S,PU0S,PV0S,PW0S,PX0S,PY0S
+254	Luxembourg	lu	136	EU	14	LX
+256	Madeira	pt	185	AF	33	CT3
+257	Malta	mt	155	EU	15	9H
+259	Svalbard	sj	202	EU	40	JW
+260	Monaco	mc	140	EU	14	3A
+262	Tajikistan	tj	220	AS	17	EY
+263	Netherlands	nl	167	EU	14	PA,PB,PC,PD,PE,PF,PG,PH,PI
+265	Northern Ireland	gb-nir	78	EU	14	GI,GN
+266	Norway	no	168	EU	14	LA,LB,LC,LD,LE,LF,LG,LH,LI,LJ,LK,LL,LM,LN
+269	Poland	pl	180	EU	15	SN,SO,SP,SQ,SR
+270	Tokelau	tk	221	OC	31	ZK3
+272	Portugal	pt	185	EU	14	CQ,CR,CS,CT
+273	Trindade and Martin Vaz	br	30	SA	11	PP0T,PQ0T,PR0T,PS0T,PT0T,PU0T,PV0T,PW0T,PX0T,PY0T
+274	Tristan da Cunha and Gough Islands	sh	200	AF	38	ZD9
+275	Romania	ro	190	EU	20	YO,YP,YQ,YR
+276	Tromelin Island	tf	217	AF	39	FT/T,TO
+277	Saint Pierre and Miquelon	pm	181	NA	5	FP
+278	San Marino	sm	205	EU	15	T7
+279	Scotland	gb-sct	79	EU	14	GM,GS
+280	Turkmenistan	tm	223	AS	17	EZ
+281	Spain	es	67	EU	14	EA,EB,EC,ED,EE,EF,EG,EH
+282	Tuvalu	tv	228	OC	31	T2
+283	Sovereign Base Areas of Akrotiri and Dhekelia	gb	76	AS	20	ZC4
+284	Sweden	se	198	EU	14	SA,SB,SC,SD,SE,SF,SG,SH,SI,SJ,SK,SL,SM,7S,8S
+285	US Virgin Islands	vi	242	NA	8	KP2
+286	Uganda	ug	232	AF	37	5X
+287	Switzerland	ch	42	EU	14	HB
+288	Ukraine	ua	231	EU	16	UR,US,UT,UU,UV,UW,UX,UY,UZ,EM,EN,EO
+289	United Nations Headquarters	un	234	NA	5	4U
+291	United States of America	us	235	NA	3	K,W,N,AA,AB,AC,AD,AE,AF,AG,AH,AI,AJ,AK
+292	Uzbekistan	uz	237	AS	17	UJ,UK,UL,UM
+293	Viet Nam	vn	243	AS	26	3W,XV
+294	Wales	gb-wls	80	EU	14	GW,GC
+295	Vatican	va	238	EU	15	HV
+296	Serbia	rs	191	EU	15	YT,YU
+297	Wake Island	us	235	OC	31	KH9
+298	Wallis and Futuna Islands	wf	245	OC	32	FW
+299	West Malaysia	my	160	AS	28	9M2,9M4
+301	Gilbert Islands	ki	120	OC	31	T30
+302	Western Sahara	eh	65	AF	33	S0
+303	Willis Island	au	12	OC	30	VK9W
+304	Bahrain	bh	22	AS	21	A9
+305	Bangladesh	bd	18	AS	22	S2
+306	Bhutan	bt	32	AS	22	A5
+308	Costa Rica	cr	49	NA	7	TI,TE
+309	Myanmar	mm	148	AS	26	XY,XZ
+312	Cambodia	kh	119	AS	26	XU
+315	Sri Lanka	lk	132	AS	22	4P,4Q,4R,4S
+318	China	cn	47	AS	23	B
+321	Hong Kong	hk	97	AS	24	VR
+324	India	in	107	AS	22	VU
+327	Indonesia	id	103	OC	28	YB,YC,YD,YE,YF,YG,YH
+330	Iran	ir	110	AS	21	EP,EQ
+333	Iraq	iq	109	AS	21	YI
+336	Israel	il	105	AS	20	4X,4Z
+339	Japan	jp	116	AS	25	JA,JB,JC,JD,JE,JF,JG,JH,JI,JJ,JK,JL,JM,JN,JO,JP,JQ,JR,JS,7J,7K,7L,7M,7N
+342	Jordan	jo	115	AS	20	JY
+344	Democratic People's Republic of Korea	kp	123	AS	25	P5
+345	Brunei Darussalam	bn	27	OC	28	V8
+348	Kuwait	kw	125	AS	21	9K
+354	Lebanon	lb	129	AS	20	OD
+363	Mongolia	mn	149	AS	23	JT,JU,JV
+369	Nepal	np	169	AS	22	9N
+370	Oman	om	173	AS	21	A4
+372	Pakistan	pk	179	AS	21	AP,AQ,AR,AS
+375	Philippines	ph	178	OC	27	DU,DV,DW,DX,DY,DZ,4D,4E,4F,4G,4H,4I
+376	Qatar	qa	188	AS	21	A7
+378	Saudi Arabia	sa	194	AS	21	HZ
+379	Seychelles	sc	196	AF	39	S7
+381	Singapore	sg	199	AS	28	9V
+382	Djibouti	dj	57	AF	37	J2
+384	Syria	sy	213	AS	20	YK
+386	Taiwan	tw	229	AS	24	BU,BV,BW,BX
+387	Thailand	th	219	AS	26	HS,E2
+390	Turkey	tr	226	EU,AS	20	TA,TB,TC
+391	United Arab Emirates	ae	1	AS	21	A6
+400	Algeria	dz	61	AF	33	7R,7T,7U,7V,7W,7X,7Y
+401	Angola	ao	7	AF	36	D2,D3
+402	Botswana	bw	34	AF	38	A2,8O
+404	Burundi	bi	23	AF	36	9U
+406	Cameroon	cm	46	AF	36	TJ
+408	Central African Republic	cf	40	AF	36	TL
+409	Cape Verde	cv	51	AF	35	D4
+410	Chad	td	216	AF	36	TT
+411	Comoros	km	121	AF	39	D6
+412	Republic of the Congo	cg	41	AF	36	TN
+414	Democratic Republic of the Congo	cd	39	AF	36	9O,9P,9Q,9R,9S,9T
+416	Benin	bj	24	AF	35	TY
+420	Gabon	ga	75	AF	36	TR
+422	The Gambia	gm	88	AF	35	C5
+424	Ghana	gh	85	AF	35	9G
+428	Côte d'Ivoire	ci	43	AF	35	TU
+430	Kenya	ke	117	AF	37	5Y,5Z
+432	Lesotho	ls	134	AF	38	7P
+434	Liberia	lr	133	AF	35	EL
+436	Libya	ly	138	AF	34	5A
+438	Madagascar	mg	144	AF	39	5R
+440	Malawi	mw	158	AF	37	7Q
+442	Mali	ml	147	AF	35	TZ
+444	Mauritania	mr	153	AF	35	5T
+446	Morocco	ma	139	AF	33	CN,5C,5D,5E,5F,5G
+450	Nigeria	ng	165	AF	35	5N
+452	Zimbabwe	zw	252	AF	38	Z2
+453	Réunion	re	189	AF	39	FR,TO
+454	Rwanda	rw	193	AF	36	9X
+456	Senegal	sn	206	AF	35	6V,6W
+458	Sierra Leone	sl	204	AF	35	9L
+460	Rotuma Island	fj	70	OC	32	3D2
+462	South Africa	za	250	AF	38	ZR,ZS,ZT,ZU
+464	Namibia	na	162	AF	38	V5
+466	Sudan	sd	197	AF	34	ST
+468	Eswatini	sz	214	AF	38	3DA
+470	Tanzania	tz	230	AF	37	5H,5I
+474	Tunisia	tn	224	AF	33	3V
+478	Egypt	eg	64	AF	34	SU
+480	Burkina Faso	bf	20	AF	35	XT
+482	Zambia	zm	251	AF	36	9I,9J
+483	Togo	tg	218	AF	35	5V
+489	Conway Reef	fj	70	OC	32	3D2
+490	Banaba	ki	120	OC	31	T33
+492	Yemen	ye	248	AS	21	7O
+497	Croatia	hr	100	EU	15	9A
+499	Slovenia	si	201	EU	15	S5
+501	Bosnia-Herzegovina	ba	16	EU	15	E7
+502	North Macedonia	mk	146	EU	15	Z3
+503	Czech Republic	cz	55	EU	15	OK,OL
+504	Slovakia	sk	203	EU	15	OM
+505	Pratas Island	tw	229	AS	24	BV9P
+506	Scarborough Shoal	cn	47	AS	27	BS7
+507	Temotu Province	sb	195	OC	32	H40
+508	Austral Islands	pf	176	OC	32	FO,TO
+509	Marquesas Islands	pf	176	OC	31	FO,TX
+510	Palestine	ps	184	AS	20	E4
+511	Timor-Leste	tl	222	OC	28	4W
+512	Chesterfield Islands	nc	163	OC	30	FK,TX
+513	Ducie Island	pn	182	OC	32	VP6
+514	Montenegro	me	142	EU	15	4O
+515	Swains Island	as	10	OC	32	KH8
+516	Saint Barthélemy	bl	25	NA	8	FJ,TO
+517	Curaçao	cw	52	SA	9	PJ2
+518	Sint Maarten	sx	212	NA	8	PJ7
+519	Saba and Sint Eustatius	bq	29	NA	8	PJ5,PJ6
+520	Bonaire	bq	29	SA	9	PJ4
+521	South Sudan	ss	209	AF	34	Z8
+522	Kosovo	xk	247	EU	15	Z6
