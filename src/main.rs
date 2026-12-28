@@ -665,6 +665,7 @@ impl App {
             let name = app.profiles[0].name.clone();
             app.set_active_profile(&name);
         }
+        app.qslnet_init();
         app.form.q.tx_pwr = app
             .active_profile()
             .map(|p| p.tx_pwr.clone())
@@ -1176,6 +1177,26 @@ impl App {
         }
     }
 
+    /// Export pour les services de QSL : un fichier par indicatif utilisé, car chacun va dans un compte différent
+    fn export_adif_by_call(&mut self, list: Vec<Qso>, default_name: &str) {
+        let groups = qslnet::by_station(&list);
+        if groups.len() < 2 {
+            return self.export_adif(list, default_name);
+        }
+        let Some(path) = rfd::FileDialog::new().add_filter("ADIF", &["adi"]).set_file_name(default_name).save_file() else {
+            return;
+        };
+        let mut names = vec![];
+        for (call, l) in &groups {
+            let p = qslnet::file_for_call(&path, call);
+            if let Err(e) = std::fs::write(&p, adif::export(l)) {
+                return self.toast(format!("Erreur d'export : {e}"));
+            }
+            names.push(p.file_name().unwrap_or_default().to_string_lossy().to_string());
+        }
+        self.toast(format!("Un fichier par indicatif : {}", names.join(", ")));
+    }
+
     // ----------------------------------------------------------------------------- panneaux
 
     fn menu(&mut self, ctx: &egui::Context) {
@@ -1279,7 +1300,7 @@ impl App {
                     ).clicked() {
                         ui.close_menu();
                         let t = self.targets();
-                        self.export_adif(t, "ondelog-qsl.adi");
+                        self.export_adif_by_call(t, "ondelog-qsl.adi");
                     }
                     if ui.button(crate::i18n::tr("Marquer Club Log : envoyé aujourd'hui")).clicked() {
                         ui.close_menu();
@@ -3490,7 +3511,7 @@ impl App {
                         ui.add_space(6.0);
                         ui.label(RichText::new(crate::i18n::tr("Dans VarAC : Settings › Logging, « Send log to » = Log4OM (UDP), IP 127.0.0.1, port 2333 (le même qu'ici), Mode DYNAMIC et Submode VARA HF. Le mode d'emploi (chapitre 21) détaille les réglages.")).color(theme::MUTED()));
                     }
-                    7 => qslnet::settings_tab(ui, &mut s),
+                    7 => qslnet::settings_tab(ui, &mut s, &qslnet::calls_of(&self.qsos)),
                     _ => {
                         theme::section(ui, "Waterfall");
                         ui.checkbox(&mut s.wf_enabled, crate::i18n::tr("Afficher le waterfall de l'audio reçu"));

@@ -151,6 +151,12 @@ pub struct Settings {
     pub voice_level: f32,
     pub voice_cq_wait: u32,
     pub voice_cq_max: u32,
+    /// indicatif exact au nom duquel sont les comptes QSL ci-dessous (F4XXX) ; les QSO faits sous un autre indicatif
+    /// (F4XXX/P, FR/F4XXX/P…) ne partent que par un compte de `qsl_accounts`
+    pub qsl_call: String,
+    /// comptes QSL des autres indicatifs ; écrits en un seul texte, chiffré en entier par vault.rs
+    #[serde(with = "crate::qslnet::accounts_text")]
+    pub qsl_accounts: Vec<crate::qslnet::Account>,
     /// QSL en ligne : comptes eQSL, LoTW (TQSL), Club Log ; date du dernier téléchargement (AAAA-MM-JJ)
     pub eqsl_user: String,
     pub eqsl_password: String,
@@ -389,6 +395,8 @@ impl Default for Settings {
             voice_level: 0.5,
             voice_cq_wait: 6,
             voice_cq_max: 10,
+            qsl_call: String::new(),
+            qsl_accounts: vec![],
             eqsl_user: String::new(),
             eqsl_password: String::new(),
             eqsl_nick: String::new(),

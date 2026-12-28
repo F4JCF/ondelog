@@ -911,7 +911,7 @@ vide	empty
 AAAAMMJJ	YYYYMMDD
 {} : {} {}, {} QSO	{}: {} {}, {} QSOs
 références	references
-QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Ils seront marqués envoyés si l'envoi réussit.	QSOs of the selection (or view) not yet marked sent to this service. They are marked sent if the upload succeeds.
+QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Chaque indicatif (F4XXX, F4XXX/P…) part par son propre compte. Ils seront marqués envoyés si l'envoi réussit.	QSOs of the selection (or view) not yet marked sent to this service. Each callsign (F4XXX, F4XXX/P…) goes through its own account. They are marked sent if the upload succeeds.
 Télécharger les confirmations {}	Download confirmations {}
 Marque « reçue » les QSO confirmés, depuis le dernier téléchargement	Marks confirmed QSOs as “received”, since the last download
 Identifiant LoTW	LoTW username
@@ -1605,8 +1605,6 @@ Envoyer automatiquement à {}	Send automatically to {}
 réglages ci-dessus à compléter	complete the settings above
 QSO notés depuis le {} UTC	QSOs logged since {} UTC
 Envoi automatique des QSO notés	Automatic upload of logged QSOs
-Envoyé automatiquement à {} : {}	Sent automatically to {}: {}
-Envoi automatique {} : {} (nouvel essai dans 10 min)	Automatic upload {}: {} (retry in 10 min)
 clé valable : carnet {}, {} QSO chez QRZ	valid key: logbook {}, {} QSOs at QRZ
 clé QRZ Logbook refusée (vérifiez-la ; envoi réservé aux abonnés XML ou plus)	QRZ Logbook key refused (check it; uploads need an XML subscription or higher)
 Envoyer à {} ({} QSO non envoyés)	Send to {} ({} QSOs not sent)
@@ -1957,7 +1955,6 @@ QSO vers {}	QSOs to {}
 envoi automatique non coché	automatic upload not enabled
 compte non renseigné (Paramètres › QSL en ligne)	account not set (Settings › Online QSL)
 envoi en cours…	uploading…
-erreur : {} · nouvel essai dans {} min	error: {} · retry in {} min
 tout est envoyé	all sent
 attend le réseau	waiting for network
 part dans quelques secondes	leaving in a few seconds
@@ -2018,7 +2015,6 @@ Retirer cette image (le QSO reste marqué reçu)	Remove this image (the QSO stay
 Téléchargement de la carte eQSL…	Downloading the eQSL card…
 Carte eQSL : {}	eQSL card: {}
 Réessayer	Retry
-Carte eQSL : identifiant et mot de passe eQSL à renseigner (Paramètres › QSL en ligne)	eQSL card: enter your eQSL username and password (Settings › Online QSL)
 Remplacer le scan de la carte papier…	Replace the paper card scan…
 📎 Joindre le scan de la carte papier…	📎 Attach the paper card scan…
 Image (JPEG, PNG) de la carte reçue : elle est copiée dans le dossier des données et le QSO est marqué QSL papier reçue	Image (JPEG, PNG) of the received card: it is copied to the data folder and the QSO is marked paper QSL received
@@ -2123,3 +2119,29 @@ signature impossible	signing failed
 Signature prête. Déposez ce fichier sur la page de la version, puis cliquez sur « Update release » :	Signature ready. Drop this file on the version's page, then click “Update release”:
 Page de la version sur GitHub	Version page on GitHub
 téléchargement impossible ({})	download failed ({})
+Carte eQSL : compte eQSL de {} à renseigner (Paramètres › QSL en ligne)	eQSL card: enter the eQSL account for {} (Settings › Online QSL)
+Envoi automatique {} {} : {} (nouvel essai dans 10 min)	Automatic upload {} {}: {} (retrying in 10 min)
+Envoyé automatiquement à {} ({}) : {}	Automatically sent to {} ({}): {}
+erreur ({}) : {} · nouvel essai dans {} min	error ({}): {} · retrying in {} min
+{} QSO sans indicatif de station : non envoyés, à compléter dans le carnet	{} QSOs without a station callsign: not sent, complete them in the log
+{} : {} QSO non envoyés, pas de compte {} à cet indicatif	{}: {} QSOs not sent, no {} account for this callsign
+QSO non envoyés, pas de compte à leur indicatif : {}	QSOs not sent, no account for their callsign: {}
+le lieu de station TQSL « {} » est à l'indicatif {}, pas {} : rien n'a été envoyé	the TQSL station location “{}” belongs to callsign {}, not {}: nothing was sent
+compte eQSL à compléter (Paramètres › QSL en ligne)	eQSL account to be completed (Settings › Online QSL)
+Un fichier par indicatif : {}	One file per callsign: {}
+Indicatif de ces comptes	Callsign of these accounts
+Indicatif exact	Exact callsign
+à renseigner : rien n'est envoyé sans lui	required: nothing is sent without it
+F4XXX, F4XXX/P et FR/F4XXX/P sont trois indicatifs différents. Les comptes ci-dessous n'envoient que les QSO faits exactement sous cet indicatif ; les autres se règlent plus bas, dans « Autres indicatifs ».	F4XXX, F4XXX/P and FR/F4XXX/P are three different callsigns. The accounts below only send QSOs made under exactly this callsign; the others are set further down, in “Other callsigns”.
+Compte {} à l'indicatif {}, pas {} : aucun envoi. Déplacez-le dans « Autres indicatifs ».	{} account belongs to callsign {}, not {}: nothing is sent. Move it to “Other callsigns”.
+Autres indicatifs (portable, étranger…)	Other callsigns (portable, abroad…)
+Un compte par indicatif exact. Laissez vide un service que vous n'utilisez pas pour cet indicatif : ses QSO n'y sont pas envoyés, et jamais par le compte d'un autre indicatif.	One account per exact callsign. Leave a service empty if you do not use it for this callsign: its QSOs are not sent there, and never through another callsign's account.
+Retirer les comptes de cet indicatif	Remove this callsign's accounts
+déjà l'indicatif des comptes ci-dessus	already the callsign of the accounts above
+Reprend le lieu de station créé dans TQSL pour cet indicatif	Uses the station location created in TQSL for this callsign
+Surnom du QTH (eQSL)	QTH nickname (eQSL)
+Clé API du carnet QRZ	QRZ logbook API key
+Code d'envoi HRDLog.net	HRDLog.net upload code
+cet indicatif est dans mon compte Club Log (même jeton)	this callsign is in my Club Log account (same token)
++ {} ({} QSO au carnet)	+ {} ({} QSOs in the log)
++ Autre indicatif	+ Other callsign

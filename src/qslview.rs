@@ -167,7 +167,10 @@ impl crate::App {
         if q.uuid.is_empty() {
             return;
         }
+        // compte eQSL de l'indicatif utilisé pour ce QSO, jamais celui d'un autre indicatif
+        let st = crate::qslnet::station(&q);
         let cfg = self.shared.settings();
+        let cfg = if st.is_empty() { Some(cfg) } else { crate::qslnet::settings_for(&cfg, &st) }.unwrap_or_default();
         let eqsl_rcvd = matches!(ex(&q, "EQSL_QSL_RCVD"), "Y" | "V");
         let imgs = images(&q.uuid);
         let has_eqsl = imgs.iter().any(|(k, _)| *k == "eQSL");
@@ -226,7 +229,7 @@ impl crate::App {
                 _ => {}
             }
             if eqsl_rcvd && !eqsl_ok && !has_eqsl {
-                ui.label(RichText::new(crate::i18n::tr("Carte eQSL : identifiant et mot de passe eQSL à renseigner (Paramètres › QSL en ligne)")).small().color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr(format!("Carte eQSL : compte eQSL de {st} à renseigner (Paramètres › QSL en ligne)"))).small().color(theme::MUTED()));
             }
             let label = if has_paper { "Remplacer le scan de la carte papier…" } else { "📎 Joindre le scan de la carte papier…" };
             if ui.small_button(crate::i18n::tr(label)).on_hover_text(crate::i18n::tr("Image (JPEG, PNG) de la carte reçue : elle est copiée dans le dossier des données et le QSO est marqué QSL papier reçue")).clicked() {

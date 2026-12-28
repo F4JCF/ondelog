@@ -778,7 +778,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <h3>QSL en ligne : LoTW, eQSL, Club Log, QRZ Logbook et HRDLog.net en direct</h3>
 <figure class="small"><img src="img/qsl_en_ligne.jpg" alt=""><figcaption>Paramètres › QSL en ligne</figcaption></figure>
 <ul>
-  <li>Renseignez vos comptes dans <i>Paramètres › QSL en ligne</i>.
+  <li>Renseignez vos comptes dans <i>Paramètres › QSL en ligne</i>. En haut, <b>Indicatif exact</b> est l'indicatif auquel ces comptes sont ouverts (par exemple F4XXX) : seuls les QSO faits sous cet indicatif partent par ces comptes. Pour F4XXX/P ou FR/F4XXX/P, voir <a href="#indicatifs">Un compte par indicatif</a>.
     <ul>
       <li><b>LoTW</b> : l'envoi passe par <b>TQSL</b> (logiciel gratuit de l'ARRL), qui doit être installé avec votre certificat. Créez dans TQSL un <i>lieu de station</i> (menu <i>Station › Add Station Location</i>) et recopiez son nom exact dans <i>Lieu de station TQSL</i> : sans lui, l'envoi est refusé. Le chemin de TQSL est trouvé tout seul sous Windows. Le mot de passe du site LoTW sert au téléchargement des confirmations.</li>
       <li><b>eQSL</b> : identifiant et mot de passe ; le <i>surnom du QTH</i> seulement si vous avez plusieurs QTH chez eQSL.</li>
@@ -787,8 +787,25 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
       <li><b>HRDLog.net</b> : l'indicatif du carnet et le <b>code d'envoi</b> (<i>Upload code</i>), reçu par e-mail à l'inscription et visible dans votre profil sur hrdlog.net. Ce n'est pas le mot de passe du site. La case <b>Afficher « On Air »</b> publie sur votre page HRDLog.net la fréquence et le mode du poste : à chaque changement (au plus toutes les 15 secondes) et toutes les 10 minutes tant que le poste est relié.</li>
     </ul>
   </li>
-  <li>Menu <i>QSL › Envoyer à LoTW / eQSL / Club Log / QRZ Logbook / HRDLog.net</i> : envoie les QSO de la sélection (ou de la vue) qui ne sont pas encore marqués envoyés à ce service. Si l'envoi réussit, ils sont marqués envoyés avec la date du jour.</li>
-  <li><i>QSL › Télécharger les confirmations LoTW / eQSL</i> : les QSO confirmés sont marqués <b>reçus</b> (rapprochement par indicatif, bande et heure à 30 minutes près). Seules les confirmations arrivées depuis le dernier téléchargement sont demandées ; <i>Tout retélécharger</i> dans les Paramètres reprend tout.</li>
+  <li>Menu <i>QSL › Envoyer à LoTW / eQSL / Club Log / QRZ Logbook / HRDLog.net</i> : envoie les QSO de la sélection (ou de la vue) qui ne sont pas encore marqués envoyés à ce service. Si l'envoi réussit, ils sont marqués envoyés avec la date du jour. Une sélection qui mélange plusieurs indicatifs est séparée toute seule : chaque indicatif part par son compte.</li>
+  <li><i>QSL › Télécharger les confirmations LoTW / eQSL</i> : les QSO confirmés sont marqués <b>reçus</b> (rapprochement par votre indicatif exact, celui du correspondant, la bande et l'heure à 30 minutes près). Seules les confirmations arrivées depuis le dernier téléchargement sont demandées ; <i>Tout retélécharger</i> dans les Paramètres reprend tout.</li>
+</ul>
+<h3 id="indicatifs">Un compte par indicatif : fixe, portable, étranger</h3>
+<figure class="small"><img src="img/qsl_indicatifs.jpg" alt=""><figcaption>Paramètres › QSL en ligne : comptes de F9DEMO/P</figcaption></figure>
+<ul>
+  <li><b>F4XXX, F4XXX/P et FR/F4XXX/P sont trois indicatifs différents</b> pour LoTW, eQSL, QRZ et Club Log. OndeLog envoie chaque QSO sous l'indicatif noté dans le carnet, par le compte de cet indicatif exact, et jamais par un autre.</li>
+  <li>Dans <b>Autres indicatifs</b>, un bouton propose chaque indicatif du carnet qui n'a pas encore de compte ; <i>+ Autre indicatif</i> en ajoute un à la main. Remplissez seulement les services utilisés :
+    <ul>
+      <li><b>LoTW</b> : un certificat demandé pour cet indicatif, et son <i>lieu de station</i> dans TQSL. <i>Chercher</i> retrouve son nom. Si le lieu est à un autre indicatif, l'envoi est refusé.</li>
+      <li><b>eQSL</b> : le mot de passe du compte ouvert à cet indicatif (sur eqsl.cc, <i>My other accounts</i>). L'identifiant est l'indicatif lui-même.</li>
+      <li><b>QRZ Logbook</b> : la clé API du carnet créé sur qrz.com pour cet indicatif. <b>HRDLog.net</b> : le code d'envoi de cet indicatif.</li>
+      <li><b>Club Log</b> : cochez la case si cet indicatif a été ajouté à votre compte Club Log ; le jeton est le même.</li>
+    </ul>
+  </li>
+  <li>Sans compte à son indicatif, un QSO <b>n'est pas envoyé et n'est pas marqué envoyé</b>. Un message le signale, et <i>Réseau › File d'envoi</i> en donne le nombre. Il en est de même pour un QSO sans indicatif de station : complétez-le dans le carnet.</li>
+  <li>Le téléchargement eQSL relève le compte de chaque indicatif. Une confirmation reçue pour F4XXX ne confirme pas un QSO fait en F4XXX/P.</li>
+  <li><i>Exporter pour LoTW / eQSL / Club Log</i> crée <b>un fichier par indicatif</b> quand il y en a plusieurs, par exemple <code>ondelog-qsl-F4XXX_P.adi</code>.</li>
+  <li>Ces comptes se règlent sur chaque PC : comme les autres mots de passe, ils ne sont pas synchronisés.</li>
 </ul>
 <h3 id="qsl-recues">QSL reçues d'un QSO</h3>
 <figure class="small"><img src="img/qsl_recues.jpg" alt=""><figcaption>Modifier le QSO : QSL reçues et carte eQSL</figcaption></figure>
@@ -814,7 +831,7 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <h2 id="cartes" class="pb">23. Cartes QSL personnalisées</h2>
 <figure><img src="img/qsl.jpg" alt=""><figcaption>QSL › Créer des cartes QSL personnalisées</figcaption></figure>
 <ul>
-  <li><b>QSO</b> : la sélection ou la vue du carnet, ou un fichier ADIF (<i>Ouvrir un fichier ADIF</i>). L'option <i>Seulement les QSL papier à envoyer</i> ne garde que les QSO demandés. Les QSO sont regroupés par indicatif, de 1 à 6 par carte.</li>
+  <li><b>QSO</b> : la sélection ou la vue du carnet, ou un fichier ADIF (<i>Ouvrir un fichier ADIF</i>). L'option <i>Seulement les QSL papier à envoyer</i> ne garde que les QSO demandés. Les QSO sont regroupés par correspondant et par indicatif utilisé (F4XXX et F4XXX/P ont des cartes séparées), de 1 à 6 par carte.</li>
   <li><b>Fond</b> : un dégradé de deux couleurs, ou une photo avec un voile sombre réglable pour garder le texte lisible.</li>
   <li><b>Éléments</b> : des textes et des images (logo, photo de la station). Cliquez sur un élément dans la liste ou sur l'aperçu, puis <b>faites-le glisser à la souris</b>. Vous pouvez régler sa taille, sa couleur, le gras, l'ombre et l'alignement.</li>
   <li>Dans les textes, les champs entre accolades sont remplacés automatiquement :</li>

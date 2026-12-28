@@ -63,7 +63,7 @@ impl Profile {
 
     /// Recopie les informations du profil dans un QSO
     pub fn apply(&self, q: &mut Qso) {
-        q.station_callsign = self.station_callsign.to_uppercase();
+        q.station_callsign = self.station_callsign.trim().to_uppercase();
         q.my_gridsquare = self.my_gridsquare.to_uppercase();
         if q.tx_pwr.is_empty() {
             q.tx_pwr = self.tx_pwr.clone();
@@ -113,7 +113,7 @@ pub struct Operation {
 impl Operation {
     pub fn apply(&self, q: &mut Qso) {
         if !self.station_callsign.is_empty() {
-            q.station_callsign = self.station_callsign.to_uppercase();
+            q.station_callsign = self.station_callsign.trim().to_uppercase();
         }
         if !self.my_gridsquare.is_empty() {
             q.my_gridsquare = self.my_gridsquare.to_uppercase();

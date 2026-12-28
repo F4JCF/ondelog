@@ -279,6 +279,10 @@ fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
 /// Regroupe les QSO par station contactée (et indicatif utilisé), dans l'ordre chronologique.
 pub fn cards(qsos: &[Qso], per_card: usize) -> Vec<Vec<Qso>> {
     let mut list: Vec<Qso> = qsos.to_vec();
+    // F4XXX, F4XXX/P et FR/F4XXX/P : trois indicatifs, donc des cartes séparées
+    for q in &mut list {
+        q.station_callsign = q.station_callsign.trim().to_uppercase();
+    }
     list.sort_by(|a, b| {
         (&a.station_callsign, &a.call, &a.start).cmp(&(&b.station_callsign, &b.call, &b.start))
     });
@@ -302,7 +306,9 @@ pub fn fill(text: &str, card: &[Qso], prof: Option<&Profile>) -> String {
     let Some(q) = card.first() else {
         return text.to_string();
     };
-    let p = prof.cloned().unwrap_or_default();
+    // le profil ne complète que les cartes de son propre indicatif : pas le QTH du fixe sur une carte F4XXX/P
+    let same = |p: &&Profile| q.station_callsign.is_empty() || p.station_callsign.trim().eq_ignore_ascii_case(q.station_callsign.trim());
+    let p = prof.filter(same).cloned().unwrap_or_default();
     let or = |a: &str, b: &str| {
         if a.is_empty() {
             b.to_string()
@@ -1462,6 +1468,15 @@ mod tests {
             fill("{MYCALL} → {CALL} {PSE_TNX}", &c[0], None),
             "F4JCF → DL1ABC PSE"
         );
+        // indicatifs distincts : une carte chacun, et le profil d'un autre indicatif n'y met rien
+        let calls = ["F4JCF", "F4JCF/P", "FR/F4JCF/P", "f4jcf/p "];
+        let l: Vec<Qso> = calls.iter().map(|c| Qso { call: "F5AAA".into(), station_callsign: c.to_string(), ..Default::default() }).collect();
+        let d = cards(&l, 6);
+        assert_eq!(d.iter().map(|c| (c[0].station_callsign.as_str(), c.len())).collect::<Vec<_>>(), [("F4JCF", 1), ("F4JCF/P", 2), ("FR/F4JCF/P", 1)]);
+        let home = Profile { station_callsign: "F4JCF".into(), my_city: "Paris".into(), ..Default::default() };
+        assert_eq!(fill("{MYCALL} {MYCITY}", &d[0], Some(&home)), "F4JCF Paris");
+        assert_eq!(fill("{MYCALL} {MYCITY}", &d[1], Some(&home)), "F4JCF/P ");
+        assert_eq!(fill("{MYCALL} {MYCITY}", &d[2], Some(&home)), "FR/F4JCF/P ");
         let mut r = Renderer::default();
         let (img, boxes) = r.render(&t, &c[1], None, 700);
         assert_eq!(img.width(), 700);

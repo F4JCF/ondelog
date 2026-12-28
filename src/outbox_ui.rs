@@ -20,7 +20,7 @@ impl super::App {
         let cfg = self.shared.settings();
         let q: usize = qslnet::ALL
             .iter()
-            .filter(|s| s.auto(&cfg) && s.configured(&cfg))
+            .filter(|s| s.auto(&cfg))
             .map(|s| qslnet::auto_waiting(*s, &cfg, &self.qsos))
             .sum();
         q + self.autospot.queue.lock().unwrap().len()
@@ -92,14 +92,15 @@ impl super::App {
                         }
                         let n = qslnet::auto_waiting(svc, &cfg, &self.qsos);
                         ui.label(crate::i18n::tr(format!("{n}")));
-                        let st = if !svc.configured(&cfg) {
+                        let ready = qslnet::ready_calls(svc, &cfg);
+                        let st = if ready.is_empty() {
                             ("compte non renseigné (Paramètres › QSL en ligne)".to_string(), theme::ORANGE())
-                        } else if self.qauto.pending == Some(svc) {
+                        } else if self.qauto.pending.as_ref().is_some_and(|p| p.0 == svc) {
                             ("envoi en cours…".to_string(), theme::CYAN())
-                        } else if let Some(t) = self.qauto.backoff.get(&svc).filter(|t| **t > now) {
+                        } else if let Some((k, t)) = self.qauto.backoff.iter().filter(|(k, t)| k.0 == svc && **t > now).min_by_key(|(_, t)| **t) {
                             let min = (t.duration_since(now).as_secs() + 59) / 60;
-                            let e = self.qauto.errors.get(&svc).cloned().unwrap_or_default();
-                            (format!("erreur : {e} · nouvel essai dans {min} min"), theme::ORANGE())
+                            let e = self.qauto.errors.get(k).cloned().unwrap_or_default();
+                            (format!("erreur ({}) : {e} · nouvel essai dans {min} min", k.1), theme::ORANGE())
                         } else if n == 0 {
                             ("tout est envoyé".to_string(), theme::GREEN())
                         } else if !netstate::online() {
@@ -107,7 +108,12 @@ impl super::App {
                         } else {
                             ("part dans quelques secondes".to_string(), theme::MUTED())
                         };
-                        ui.colored_label(st.1, crate::i18n::tr(st.0));
+                        ui.vertical(|ui| {
+                            ui.colored_label(st.1, crate::i18n::tr(st.0));
+                            for (call, n) in qslnet::auto_blocked(svc, &cfg, &self.qsos) {
+                                ui.colored_label(theme::ORANGE(), crate::i18n::tr(qslnet::no_account(svc, &call, n)));
+                            }
+                        });
                         ui.end_row();
                     }
                     let q = self.autospot.queue.lock().unwrap().clone();
