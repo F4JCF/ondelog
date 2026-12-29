@@ -32,6 +32,7 @@ pub const SECRETS: &[&str] = &[
     "qrzcq_password",
     "qrz_logbook_key",
     "hrdlog_code",
+    "qsl_accounts",
 ];
 /// Nom du bloc dans settings.json
 const FIELD: &str = "coffre";

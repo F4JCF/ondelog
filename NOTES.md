@@ -1,3 +1,16 @@
+## OndeLog 0.70.0
+
+**Chaque indicatif a ses propres comptes QSL**
+
+- **F4XXX, F4XXX/P et FR/F4XXX/P sont maintenant séparés** pour LoTW, eQSL, QRZ Logbook, Club Log et HRDLog.net. Un QSO part par le compte de son indicatif exact, et jamais par celui d'un autre.
+- *Paramètres › QSL en ligne* : les comptes déjà renseignés sont rattachés à votre indicatif principal (**à vérifier en haut de l'onglet**), et la nouvelle rubrique **Autres indicatifs** reçoit ceux du portable et de l'étranger.
+- Sans compte à son indicatif, un QSO n'est ni envoyé ni marqué envoyé : un message et la file d'envoi le signalent.
+- LoTW : l'envoi est refusé si le lieu de station TQSL est à un autre indicatif.
+- Confirmations LoTW et eQSL rapprochées avec votre indicatif exact ; chaque compte eQSL est relevé.
+- Cartes papier : le profil actif ne complète plus (ville, poste, antenne…) une carte faite sous un autre indicatif.
+- Export pour LoTW / eQSL / Club Log : un fichier par indicatif.
+- Mode d'emploi mis à jour (chapitre 22).
+
 ## OndeLog 0.69.0
 
 - **Signature des versions, première étape** : l'auteur peut créer sa clé et signer une version (Mise à jour › Signer une version). La clé secrète reste sur son PC, protégée par un mot de passe.

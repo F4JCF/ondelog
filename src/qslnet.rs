@@ -78,12 +78,146 @@ impl Service {
     }
 }
 
+/// Compte QSL d'un indicatif autre que le principal (F4XXX/P, FR/F4XXX/P…). Un champ vide = service non utilisé.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Account {
+    pub call: String,
+    pub tqsl_location: String,
+    pub eqsl_password: String,
+    pub eqsl_nick: String,
+    pub eqsl_since: String,
+    /// le compte Club Log principal (même jeton) a un journal à cet indicatif
+    pub clublog: bool,
+    pub qrz_key: String,
+    pub hrdlog_code: String,
+}
+
+/// Les comptes sont écrits dans settings.json en un seul texte, que vault.rs chiffre comme un mot de passe
+pub mod accounts_text {
+    use super::Account;
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(v: &[Account], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&if v.is_empty() { String::new() } else { serde_json::to_string(v).unwrap_or_default() })
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Account>, D::Error> {
+        Ok(serde_json::from_str(&String::deserialize(d)?).unwrap_or_default())
+    }
+}
+
+/// Indicatif exact utilisé pour ce QSO ; vide s'il n'est pas noté
+pub fn station(q: &Qso) -> String {
+    q.station_callsign.trim().to_uppercase()
+}
+
+fn same_call(a: &str, b: &str) -> bool {
+    a.trim().eq_ignore_ascii_case(b.trim())
+}
+
+/// QSO regroupés par indicatif exact, dans l'ordre alphabétique
+pub fn by_station(qsos: &[Qso]) -> BTreeMap<String, Vec<Qso>> {
+    let mut m: BTreeMap<String, Vec<Qso>> = BTreeMap::new();
+    for q in qsos {
+        m.entry(station(q)).or_default().push(q.clone());
+    }
+    m
+}
+
+/// Indicatifs utilisés dans le carnet et nombre de QSO
+pub fn calls_of(qsos: &[Qso]) -> Vec<(String, usize)> {
+    let mut v: Vec<(String, usize)> = vec![];
+    for q in qsos.iter().filter(|q| !q.deleted && !q.station_callsign.trim().is_empty()) {
+        match v.iter_mut().find(|x| same_call(&x.0, &q.station_callsign)) {
+            Some(x) => x.1 += 1,
+            None => v.push((station(q), 1)),
+        }
+    }
+    v.sort();
+    v
+}
+
+/// « qsl.adi » → « qsl-FR_F4XXX_P.adi », sans écraser un fichier existant
+pub fn file_for_call(base: &std::path::Path, call: &str) -> std::path::PathBuf {
+    let stem = base.file_stem().unwrap_or_default().to_string_lossy().to_string();
+    let call: String = if call.is_empty() { "sans-indicatif".into() } else { call.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect() };
+    let mut p = base.with_file_name(format!("{stem}-{call}.adi"));
+    let mut n = 2;
+    while p.exists() {
+        p = base.with_file_name(format!("{stem}-{call} ({n}).adi"));
+        n += 1;
+    }
+    p
+}
+
+/// Indicatif des comptes principaux ; à défaut, celui que donnent les identifiants (LoTW, eQSL… s'ouvrent à son indicatif)
+pub fn main_call(s: &Settings) -> String {
+    let is_call = |c: &&String| c.chars().any(|x| x.is_ascii_digit()) && c.chars().any(|x| x.is_ascii_alphabetic()) && c.chars().all(|x| x.is_ascii_alphanumeric() || x == '/');
+    [&s.qsl_call, &s.lotw_user, &s.eqsl_user, &s.hrdlog_call, &s.clublog_call].map(|c| c.trim().to_uppercase()).iter().find(is_call).cloned().unwrap_or_default()
+}
+
+/// Réglages à utiliser pour les QSO faits sous cet indicatif exact ; None = pas de compte pour lui
+pub fn settings_for(s: &Settings, call: &str) -> Option<Settings> {
+    if call.trim().is_empty() {
+        return None;
+    }
+    if same_call(&main_call(s), call) {
+        return Some(s.clone());
+    }
+    let a = s.qsl_accounts.iter().find(|a| same_call(&a.call, call))?;
+    let call = a.call.trim().to_uppercase();
+    let only = |on: bool| if on { call.clone() } else { String::new() };
+    let mut c = s.clone();
+    c.tqsl_location = a.tqsl_location.clone();
+    c.eqsl_user = only(!a.eqsl_password.is_empty());
+    c.eqsl_password = a.eqsl_password.clone();
+    c.eqsl_nick = a.eqsl_nick.clone();
+    c.eqsl_since = a.eqsl_since.clone();
+    c.clublog_call = only(a.clublog);
+    c.qrz_logbook_key = a.qrz_key.clone();
+    c.hrdlog_call = only(!a.hrdlog_code.is_empty());
+    c.hrdlog_code = a.hrdlog_code.clone();
+    c.qsl_call = call;
+    Some(c)
+}
+
+/// Autre indicatif auquel est ouvert le compte principal de ce service : les QSO y partiraient sous le mauvais indicatif
+pub fn other_owner(svc: Service, s: &Settings) -> Option<String> {
+    let owner = match svc {
+        Service::Eqsl => &s.eqsl_user,
+        Service::Clublog => &s.clublog_call,
+        Service::Hrdlog => &s.hrdlog_call,
+        Service::Lotw | Service::Qrz => return None,
+    };
+    (!owner.trim().is_empty() && !same_call(owner, &main_call(s))).then(|| owner.trim().to_uppercase())
+}
+
+/// Le service a un compte à cet indicatif exact
+fn ready(svc: Service, s: &Settings, call: &str) -> bool {
+    settings_for(s, call).is_some_and(|c| svc.configured(&c) && other_owner(svc, &c).is_none())
+}
+
+/// Indicatifs pour lesquels ce service a un compte complet
+pub fn ready_calls(svc: Service, s: &Settings) -> Vec<String> {
+    let mut v = vec![main_call(s)];
+    v.extend(s.qsl_accounts.iter().map(|a| a.call.trim().to_uppercase()));
+    v.retain(|c| ready(svc, s, c));
+    v
+}
+
+pub fn no_account(svc: Service, call: &str, n: usize) -> String {
+    if call.is_empty() {
+        format!("{n} QSO sans indicatif de station : non envoyés, à compléter dans le carnet")
+    } else {
+        format!("{call} : {n} QSO non envoyés, pas de compte {} à cet indicatif", svc.name())
+    }
+}
+
 pub enum Outcome {
     /// envoi réussi de ces QSO (uuid) ; si la liste est partielle, le message dit pourquoi
     Sent(Service, Vec<String>, String),
 
-    /// confirmations téléchargées
-    Confirmations(Service, Vec<BTreeMap<String, String>>, String),
+    /// confirmations téléchargées, et indicatifs des comptes lus sans erreur
+    Confirmations(Service, Vec<BTreeMap<String, String>>, String, Vec<String>),
     Error(Service, String),
 }
 
@@ -239,7 +373,7 @@ pub fn lotw_download(cfg: &Settings, since: &str) -> Result<Vec<BTreeMap<String,
         return Err("identifiant LoTW non renseigné (Paramètres › QSL en ligne)".into());
     }
     let mut url = format!(
-        "https://lotw.arrl.org/lotwuser/lotwreport.adi?login={}&password={}&qso_query=1&qso_qsl=yes&qso_qsldetail=yes",
+        "https://lotw.arrl.org/lotwuser/lotwreport.adi?login={}&password={}&qso_query=1&qso_qsl=yes&qso_qsldetail=yes&qso_withown=yes",
         enc(cfg.lotw_user.trim()),
         enc(&cfg.lotw_password)
     );
@@ -257,11 +391,50 @@ pub fn lotw_download(cfg: &Settings, since: &str) -> Result<Vec<BTreeMap<String,
     Ok(crate::adif::parse(&txt))
 }
 
+/// Lieux de station de TQSL : (nom, indicatif du certificat)
+pub fn tqsl_locations(xml: &str) -> Vec<(String, String)> {
+    let un = |s: &str| s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&");
+    xml.split("<StationData ")
+        .skip(1)
+        .filter_map(|b| {
+            let b = b.split("</StationData>").next()?;
+            let q = b.split_once("name=")?.1;
+            let quote = q.chars().next()?;
+            let name = q[1..].split(quote).next()?;
+            let call = b.split_once("<CALL>").and_then(|x| x.1.split('<').next()).unwrap_or("");
+            Some((un(name), call.trim().to_uppercase()))
+        })
+        .collect()
+}
+
+fn read_tqsl_locations() -> Option<Vec<(String, String)>> {
+    let dir = if cfg!(windows) {
+        std::path::PathBuf::from(std::env::var_os("APPDATA")?).join("TrustedQSL")
+    } else {
+        std::path::PathBuf::from(std::env::var_os("HOME")?).join(".tqsl")
+    };
+    let b = std::fs::read(dir.join("station_data")).ok()?;
+    Some(tqsl_locations(&String::from_utf8_lossy(&b)))
+}
+
+/// Refuse un lieu de station dont le certificat est à un autre indicatif
+pub fn check_location(locs: &[(String, String)], name: &str, call: &str) -> Result<(), String> {
+    match locs.iter().find(|l| l.0 == name.trim()) {
+        Some((n, c)) if !c.is_empty() && c != "NONE" && !same_call(c, call) => {
+            Err(format!("le lieu de station TQSL « {n} » est à l'indicatif {c}, pas {call} : rien n'a été envoyé"))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Envoi à LoTW : TQSL signe et envoie le fichier (ligne de commande, sans fenêtre)
 pub fn lotw_upload(cfg: &Settings, adif: &str) -> Result<String, String> {
     let tqsl = if cfg.tqsl_path.trim().is_empty() { default_tqsl() } else { cfg.tqsl_path.trim().to_string() };
     if cfg.tqsl_location.trim().is_empty() {
         return Err("lieu de station TQSL non renseigné (Paramètres › QSL en ligne)".into());
+    }
+    if let Some(l) = read_tqsl_locations() {
+        check_location(&l, &cfg.tqsl_location, &main_call(cfg))?;
     }
     let f = std::env::temp_dir().join(format!("ondelog-lotw-{}.adi", chrono::Utc::now().timestamp()));
     std::fs::write(&f, adif).map_err(|e| e.to_string())?;
@@ -308,7 +481,7 @@ pub fn clublog_upload(cfg: &Settings, adif: &str) -> Result<String, String> {
     let ua = format!("OndeLog/{} ({call})", crate::updater::VERSION);
     let a = ureq::AgentBuilder::new().timeout(Duration::from_secs(120)).user_agent(&ua).build();
     let (ct, body) = multipart(&[], "file", "ondelog.adi", adif.as_bytes());
-    let url = format!("https://clublog.org/api/v1/logs/{call}/uploads");
+    let url = format!("https://clublog.org/api/v1/logs/{}/uploads", enc(&call));
     let res = a
         .post(&url)
         .set("Authorization", &format!("Bearer {token}"))
@@ -337,7 +510,7 @@ pub fn clublog_upload(cfg: &Settings, adif: &str) -> Result<String, String> {
     for _ in 0..12 {
         std::thread::sleep(Duration::from_secs(5));
         let r = a
-            .get(&format!("https://clublog.org/api/v1/logs/{call}/uploads/{id}"))
+            .get(&format!("{url}/{id}"))
             .set("Authorization", &format!("Bearer {token}"))
             .call();
         if let Ok(r) = r {
@@ -567,28 +740,90 @@ pub fn hrdlog_onair(cfg: &Settings, freq_mhz: f64, mode: &str) -> Result<(), Str
 /// Résultat du dernier test de clé QRZ Logbook (None = en cours)
 static KEY_TEST: Mutex<Option<Option<Result<String, String>>>> = Mutex::new(None);
 
+/// Envoie des QSO faits sous un même indicatif, avec les comptes de cet indicatif
+fn upload_group(svc: Service, cfg: &Settings, qsos: &[Qso]) -> Outcome {
+    let r = match svc {
+        Service::Qrz => return qrz_upload(cfg, qsos),
+        Service::Hrdlog => return hrdlog_upload(cfg, qsos),
+        Service::Lotw => lotw_upload(cfg, &crate::adif::export(qsos)),
+        Service::Eqsl => eqsl_upload(cfg, &crate::adif::export(qsos)),
+        Service::Clublog => clublog_upload(cfg, &crate::adif::export(qsos)),
+    };
+    match r {
+        Ok(m) => Outcome::Sent(svc, qsos.iter().map(|q| q.uuid.clone()).collect(), m),
+        Err(e) => Outcome::Error(svc, e),
+    }
+}
+
+/// Sépare les QSO par indicatif exact et envoie chaque groupe par son compte ; sans compte, le groupe ne part pas
+fn upload_by_call(svc: Service, cfg: &Settings, qsos: &[Qso], send: impl Fn(Service, &Settings, &[Qso]) -> Outcome) -> Outcome {
+    let groups = by_station(qsos);
+    let single = groups.len() == 1;
+    let (mut sent, mut msgs) = (vec![], vec![]);
+    for (call, list) in &groups {
+        let c = if ready(svc, cfg, call) { settings_for(cfg, call) } else { None };
+        let Some(c) = c else {
+            msgs.push(no_account(svc, call, list.len()));
+            continue;
+        };
+        let m = match send(svc, &c, list) {
+            Outcome::Sent(_, u, m) => {
+                sent.extend(u);
+                m
+            }
+            Outcome::Error(_, e) => e,
+            Outcome::Confirmations(..) => continue,
+        };
+        msgs.push(if single { m } else { format!("{call} : {m}") });
+    }
+    let msg = msgs.join(" · ");
+    if sent.is_empty() {
+        Outcome::Error(svc, msg)
+    } else {
+        Outcome::Sent(svc, sent, msg)
+    }
+}
+
 /// Lance un envoi en arrière-plan
 pub fn start_upload(job: &Job, svc: Service, cfg: Settings, qsos: Vec<Qso>, ctx: eframe::egui::Context) {
     let job = job.clone();
     *job.running.lock().unwrap() = Some(format!("Envoi de {} QSO à {}…", qsos.len(), svc.name()));
     std::thread::spawn(move || {
-        let adif = crate::adif::export(&qsos);
-        let r = match svc {
-            Service::Lotw => lotw_upload(&cfg, &adif),
-            Service::Eqsl => eqsl_upload(&cfg, &adif),
-            Service::Clublog => clublog_upload(&cfg, &adif),
-            Service::Qrz | Service::Hrdlog => Err(String::new()),
-        };
-        let o = match (svc, r) {
-            (Service::Qrz, _) => qrz_upload(&cfg, &qsos),
-            (Service::Hrdlog, _) => hrdlog_upload(&cfg, &qsos),
-            (_, Ok(m)) => Outcome::Sent(svc, qsos.iter().map(|q| q.uuid.clone()).collect(), m),
-            (_, Err(e)) => Outcome::Error(svc, e),
-        };
+        let o = upload_by_call(svc, &cfg, &qsos, upload_group);
         job.done.lock().unwrap().push(o);
         *job.running.lock().unwrap() = None;
         ctx.request_repaint();
     });
+}
+
+/// Boîte de réception de chaque compte eQSL (un par indicatif) ; chaque carte garde l'indicatif du compte qui l'a reçue
+fn eqsl_download_all(cfg: &Settings, get: impl Fn(&Settings) -> Result<Vec<BTreeMap<String, String>>, String>) -> Outcome {
+    let calls = ready_calls(Service::Eqsl, cfg);
+    if calls.is_empty() {
+        return Outcome::Error(Service::Eqsl, "compte eQSL à compléter (Paramètres › QSL en ligne)".into());
+    }
+    let (mut recs, mut ok, mut errs) = (vec![], vec![], vec![]);
+    for call in calls {
+        let Some(c) = settings_for(cfg, &call) else { continue };
+        match get(&c) {
+            Ok(v) => {
+                recs.extend(v.into_iter().map(|mut r| {
+                    r.insert("STATION_CALLSIGN".into(), call.clone());
+                    r
+                }));
+                ok.push(call);
+            }
+            Err(e) => errs.push(format!("{call} : {e}")),
+        }
+    }
+    if ok.is_empty() {
+        return Outcome::Error(Service::Eqsl, errs.join(" · "));
+    }
+    let mut msg = format!("{} confirmations reçues", recs.len());
+    for e in errs {
+        msg.push_str(&format!(" · {e}"));
+    }
+    Outcome::Confirmations(Service::Eqsl, recs, msg, ok)
 }
 
 /// Lance le téléchargement des confirmations
@@ -596,16 +831,15 @@ pub fn start_download(job: &Job, svc: Service, cfg: Settings, ctx: eframe::egui:
     let job = job.clone();
     *job.running.lock().unwrap() = Some(format!("Téléchargement des confirmations {}…", svc.name()));
     std::thread::spawn(move || {
-        let r = match svc {
-            Service::Lotw => lotw_download(&cfg, &cfg.lotw_since),
-            _ => eqsl_download(&cfg, &cfg.eqsl_since),
-        };
-        let o = match r {
-            Ok(v) => {
-                let n = v.len();
-                Outcome::Confirmations(svc, v, format!("{n} confirmations reçues"))
-            }
-            Err(e) => Outcome::Error(svc, e),
+        let o = match svc {
+            Service::Lotw => match lotw_download(&cfg, &cfg.lotw_since) {
+                Ok(v) => {
+                    let n = v.len();
+                    Outcome::Confirmations(svc, v, format!("{n} confirmations reçues"), vec![])
+                }
+                Err(e) => Outcome::Error(svc, e),
+            },
+            _ => eqsl_download_all(&cfg, |c| eqsl_download(c, &c.eqsl_since)),
         };
         job.done.lock().unwrap().push(o);
         *job.running.lock().unwrap() = None;
@@ -620,15 +854,19 @@ fn minutes(date: &str, time: &str) -> Option<i64> {
     Some(dt.and_utc().timestamp() / 60)
 }
 
-/// Retrouve dans le carnet le QSO confirmé : même indicatif et bande, heure à 30 min près, mode identique de préférence
+/// Retrouve dans le carnet le QSO confirmé : même indicatif de station (F4XXX n'est pas F4XXX/P), même correspondant et bande, heure à 30 min près, mode identique de préférence
 pub fn find_match<'a>(qsos: &'a [Qso], rec: &BTreeMap<String, String>) -> Option<&'a Qso> {
     let g = |k: &str| rec.get(k).map(|s| s.trim()).unwrap_or("");
     let call = g("CALL").to_uppercase();
     let band = g("BAND").to_lowercase();
     let t = minutes(g("QSO_DATE"), g("TIME_ON"))?;
     let mode = if g("SUBMODE").is_empty() { g("MODE").to_uppercase() } else { g("SUBMODE").to_uppercase() };
+    let mine = g("STATION_CALLSIGN");
     let mut best: Option<(&Qso, i64)> = None;
     for q in qsos.iter().filter(|q| !q.deleted && q.call.eq_ignore_ascii_case(&call)) {
+        if !mine.is_empty() && !q.station_callsign.trim().is_empty() && !same_call(mine, &q.station_callsign) {
+            continue;
+        }
         if !band.is_empty() && !q.band.eq_ignore_ascii_case(&band) {
             continue;
         }
@@ -670,6 +908,92 @@ mod tests {
         let e = net_err(agent().get(&u).call().unwrap_err());
         t.join().unwrap();
         assert_eq!(e, "le serveur a répondu 503");
+    }
+
+    fn q(id: &str, me: &str) -> Qso {
+        Qso { uuid: id.into(), call: "DL1ABC".into(), station_callsign: me.into(), start: "2026-05-01 10:00:00".into(), band: "20m".into(), mode: "SSB".into(), ..Default::default() }
+    }
+    fn cfg() -> Settings {
+        Settings {
+            lotw_user: "f4jcf".into(),
+            tqsl_location: "Maison".into(),
+            eqsl_user: "F4JCF".into(),
+            eqsl_password: "fixe".into(),
+            clublog_call: "F4JCF".into(),
+            clublog_token: "cl_x".into(),
+            qrz_logbook_key: "K1".into(),
+            qsl_accounts: vec![Account { call: "f4jcf/p".into(), eqsl_password: "port".into(), tqsl_location: "Portable".into(), clublog: true, ..Default::default() }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn un_compte_par_indicatif() {
+        let c = cfg();
+        assert_eq!(main_call(&c), "F4JCF");
+        assert_eq!(ready_calls(Service::Eqsl, &c), ["F4JCF", "F4JCF/P"]);
+        assert_eq!(ready_calls(Service::Clublog, &c), ["F4JCF", "F4JCF/P"]);
+        // pas de clé QRZ pour le portable : jamais celle du fixe
+        assert_eq!(ready_calls(Service::Qrz, &c), ["F4JCF"]);
+        assert!(settings_for(&c, "FR/F4JCF/P").is_none() && settings_for(&c, "").is_none());
+        let list = [q("a", "F4JCF"), q("b", "F4JCF/P"), q("c", "FR/F4JCF/P"), q("d", ""), q("e", "f4jcf/p ")];
+        let seen = std::cell::RefCell::new(vec![]);
+        let send = |s: Service, c: &Settings, l: &[Qso]| {
+            seen.borrow_mut().push((c.eqsl_user.clone(), c.eqsl_password.clone(), c.tqsl_location.clone(), c.clublog_call.clone(), l.len()));
+            Outcome::Sent(s, l.iter().map(|q| q.uuid.clone()).collect(), "ok".into())
+        };
+        let Outcome::Sent(_, ids, msg) = upload_by_call(Service::Eqsl, &c, &list, send) else { panic!() };
+        assert_eq!(ids, ["a", "b", "e"]);
+        assert!(msg.contains("FR/F4JCF/P : 1 QSO non envoyés, pas de compte eQSL") && msg.contains("1 QSO sans indicatif"), "{msg}");
+        let t = |a: &str, b: &str, l: &str, n: usize| (a.to_string(), b.to_string(), l.to_string(), a.to_string(), n);
+        assert_eq!(*seen.borrow(), [t("F4JCF", "fixe", "Maison", 1), t("F4JCF/P", "port", "Portable", 2)]);
+        // aucun compte : erreur, rien n'est marqué envoyé
+        assert!(matches!(upload_by_call(Service::Qrz, &c, &list[1..3], send), Outcome::Error(..)));
+        // compte principal ouvert à un autre indicatif : aucun envoi
+        let bad = Settings { qsl_call: "F4JCF".into(), eqsl_user: "F4JCF/P".into(), ..cfg() };
+        assert_eq!(ready_calls(Service::Eqsl, &bad), ["F4JCF/P"]);
+        assert_eq!(settings_for(&bad, "F4JCF/P").unwrap().eqsl_password, "port");
+    }
+
+    #[test]
+    fn envoi_auto_par_indicatif() {
+        let mut c = cfg();
+        c.auto_since.insert("eqsl".into(), "2026-01-01 00:00:00".into());
+        let list = [q("a", "F4JCF"), q("b", "F4JCF/P"), q("c", "FR/F4JCF/P")];
+        let ids = |call: &str| auto_todo(Service::Eqsl, call, &c, &list, 10_000_000).into_iter().map(|q| q.uuid).collect::<Vec<_>>();
+        assert_eq!((ids("F4JCF"), ids("F4JCF/P")), (vec!["a".to_string()], vec!["b".to_string()]));
+        assert_eq!(auto_waiting(Service::Eqsl, &c, &list), 2);
+        assert_eq!(auto_blocked(Service::Eqsl, &c, &list), [("FR/F4JCF/P".to_string(), 1)]);
+    }
+
+    #[test]
+    fn confirmations_par_indicatif() {
+        let rec = |c: &Settings| Ok(vec![[("CALL", "DL1ABC"), ("BAND", "20M"), ("QSO_DATE", "20260501"), ("TIME_ON", "1000"), ("MODE", "SSB"), ("QSLMSG", c.eqsl_password.as_str())].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()]);
+        let Outcome::Confirmations(_, recs, _, ok) = eqsl_download_all(&cfg(), rec) else { panic!() };
+        assert_eq!(ok, ["F4JCF", "F4JCF/P"]);
+        let list = [q("x", "FR/F4JCF/P"), q("b", "F4JCF/P"), q("a", "F4JCF")];
+        assert_eq!(recs.iter().map(|r| find_match(&list, r).unwrap().uuid.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+        assert!(find_match(&list[..1], &recs[0]).is_none());
+    }
+
+    #[test]
+    fn comptes_enregistres() {
+        let v = serde_json::to_value(cfg()).unwrap();
+        assert!(v["qsl_accounts"].is_string());
+        assert_eq!(serde_json::from_value::<Settings>(v).unwrap().qsl_accounts, cfg().qsl_accounts);
+        // réglages d'une version précédente : champ absent
+        assert!(serde_json::from_str::<Settings>("{}").unwrap().qsl_accounts.is_empty());
+    }
+
+    #[test]
+    fn lieux_tqsl() {
+        let x = "<StationDataFile>\n  <StationData name=\"Maison &amp; jardin\">\n<CALL>F4JCF</CALL><DXCC>227</DXCC></StationData>\n<StationData name=\"Portable\"><CALL>F4JCF/P</CALL></StationData></StationDataFile>";
+        let l = tqsl_locations(x);
+        assert_eq!(l, [("Maison & jardin".to_string(), "F4JCF".to_string()), ("Portable".into(), "F4JCF/P".into())]);
+        assert!(check_location(&l, "Portable", "F4JCF/P").is_ok());
+        assert!(check_location(&l, "Portable", "F4JCF").is_err());
+        assert!(check_location(&l, "Portable", "FR/F4JCF/P").is_err());
+        assert_eq!(file_for_call(std::path::Path::new("/nul/qsl.adi"), "FR/F4JCF/P"), std::path::Path::new("/nul/qsl-FR_F4JCF_P.adi"));
     }
 
     #[test]
@@ -734,12 +1058,14 @@ fn ex<'a>(q: &'a Qso, k: &str) -> &'a str {
 /// Envoi automatique des QSO notés
 pub struct Auto {
     pub(crate) next: std::time::Instant,
-    /// service dont l'envoi en cours a été lancé par l'envoi automatique
-    pub(crate) pending: Option<Service>,
-    pub(crate) backoff: std::collections::HashMap<Service, std::time::Instant>,
+    /// service et indicatif dont l'envoi en cours a été lancé par l'envoi automatique
+    pub(crate) pending: Option<(Service, String)>,
+    pub(crate) backoff: std::collections::HashMap<(Service, String), std::time::Instant>,
     rr: usize,
-    /// dernière erreur par service (pour ne pas répéter le même message)
-    pub(crate) errors: std::collections::HashMap<Service, String>,
+    /// services et indicatifs sans compte déjà signalés
+    told: std::collections::HashSet<(Service, String)>,
+    /// dernière erreur par service et indicatif (pour ne pas répéter le même message)
+    pub(crate) errors: std::collections::HashMap<(Service, String), String>,
     /// retours du réseau déjà pris en compte (netstate::reconnections)
     back: i64,
     /// HRDLog.net « On Air » : dernier envoi (kHz, mode, moment) et envoi en cours
@@ -749,12 +1075,12 @@ pub struct Auto {
 
 impl Default for Auto {
     fn default() -> Self {
-        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, errors: Default::default(), back: 0, onair: None, onair_busy: Default::default() }
+        Auto { next: std::time::Instant::now(), pending: None, backoff: Default::default(), rr: 0, told: Default::default(), errors: Default::default(), back: 0, onair: None, onair_busy: Default::default() }
     }
 }
 
-/// QSO que l'envoi automatique doit envoyer à ce service
-pub fn auto_todo(svc: Service, cfg: &Settings, qsos: &[Qso], now_ms: i64) -> Vec<Qso> {
+/// QSO faits sous cet indicatif que l'envoi automatique doit envoyer à ce service
+pub fn auto_todo(svc: Service, call: &str, cfg: &Settings, qsos: &[Qso], now_ms: i64) -> Vec<Qso> {
     let Some(since) = cfg.auto_since.get(svc.key()) else { return vec![] };
     let (sf, _) = svc.sent_fields();
     qsos.iter()
@@ -762,6 +1088,7 @@ pub fn auto_todo(svc: Service, cfg: &Settings, qsos: &[Qso], now_ms: i64) -> Vec
             !q.deleted
                 && q.start.as_str() >= since.as_str()
                 && ex(q, sf) != "Y"
+                && same_call(call, &q.station_callsign)
                 // laisse 20 s pour compléter la ligne (nom, locator…) ; le PC qui a noté le QSO envoie le premier
                 && now_ms - q.updated_at >= 20_000
                 && (q.updated_by == cfg.device_id || now_ms - q.updated_at >= 600_000)
@@ -775,10 +1102,43 @@ pub fn auto_todo(svc: Service, cfg: &Settings, qsos: &[Qso], now_ms: i64) -> Vec
 pub fn auto_waiting(svc: Service, cfg: &Settings, qsos: &[Qso]) -> usize {
     let Some(since) = cfg.auto_since.get(svc.key()) else { return 0 };
     let (sf, _) = svc.sent_fields();
-    qsos.iter().filter(|q| !q.deleted && q.start.as_str() >= since.as_str() && ex(q, sf) != "Y").count()
+    let calls = ready_calls(svc, cfg);
+    qsos.iter().filter(|q| !q.deleted && q.start.as_str() >= since.as_str() && ex(q, sf) != "Y" && calls.iter().any(|c| same_call(c, &q.station_callsign))).count()
+}
+
+/// QSO que l'envoi automatique laisse de côté : ce service n'a pas de compte à leur indicatif (indicatif, nombre)
+pub fn auto_blocked(svc: Service, cfg: &Settings, qsos: &[Qso]) -> Vec<(String, usize)> {
+    let Some(since) = cfg.auto_since.get(svc.key()) else { return vec![] };
+    let (sf, _) = svc.sent_fields();
+    let calls = ready_calls(svc, cfg);
+    let mut m: BTreeMap<String, usize> = BTreeMap::new();
+    for q in qsos.iter().filter(|q| !q.deleted && q.start.as_str() >= since.as_str() && ex(q, sf) != "Y") {
+        if !calls.iter().any(|c| same_call(c, &q.station_callsign)) {
+            *m.entry(station(q)).or_default() += 1;
+        }
+    }
+    m.into_iter().collect()
 }
 
 impl super::App {
+    /// Au démarrage : à quel indicatif sont les comptes QSL déjà renseignés (affiché et modifiable dans les Paramètres)
+    pub(crate) fn qslnet_init(&mut self) {
+        let mut s = self.shared.settings();
+        if !s.qsl_call.trim().is_empty() || !ALL.iter().any(|v| v.configured(&s)) {
+            return;
+        }
+        s.qsl_call = main_call(&s);
+        if s.qsl_call.is_empty() {
+            let op = self.profiles.iter().map(|p| &p.operator).find(|o| !o.trim().is_empty());
+            let base = self.profiles.iter().map(|p| &p.station_callsign).find(|c| !c.trim().is_empty() && !c.contains('/'));
+            s.qsl_call = op.or(base).map(|c| c.trim().to_uppercase()).unwrap_or_default();
+        }
+        if !s.qsl_call.is_empty() {
+            s.save();
+            *self.shared.settings.write().unwrap() = s;
+        }
+    }
+
     /// Envoi automatique : appelé à chaque image, agit toutes les 5 s au plus
     pub(crate) fn qslnet_auto(&mut self, ctx: &egui::Context) {
         let now = std::time::Instant::now();
@@ -799,17 +1159,37 @@ impl super::App {
         let now_ms = chrono::Utc::now().timestamp_millis();
         for i in 0..ALL.len() {
             let svc = ALL[(self.qauto.rr + i) % ALL.len()];
-            if !svc.auto(&cfg) || !svc.configured(&cfg) || self.qauto.backoff.get(&svc).map(|t| now < *t).unwrap_or(false) {
+            if !svc.auto(&cfg) {
                 continue;
             }
-            let todo = auto_todo(svc, &cfg, &self.qsos, now_ms);
-            if todo.is_empty() {
-                continue;
+            // un indicatif à la fois, chacun par son compte
+            for call in ready_calls(svc, &cfg) {
+                let key = (svc, call);
+                if self.qauto.backoff.get(&key).is_some_and(|t| now < *t) {
+                    continue;
+                }
+                let todo = auto_todo(svc, &key.1, &cfg, &self.qsos, now_ms);
+                if todo.is_empty() {
+                    continue;
+                }
+                self.qauto.rr = (self.qauto.rr + i + 1) % ALL.len();
+                self.qauto.pending = Some(key);
+                start_upload(&self.qslnet, svc, cfg, todo, ctx.clone());
+                return;
             }
-            self.qauto.rr = (self.qauto.rr + i + 1) % ALL.len();
-            self.qauto.pending = Some(svc);
-            start_upload(&self.qslnet, svc, cfg, todo, ctx.clone());
-            return;
+        }
+        // QSO sans compte à leur indicatif : signalés une fois
+        let mut calls: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+        for svc in ALL.into_iter().filter(|s| s.auto(&cfg)) {
+            for (call, _) in auto_blocked(svc, &cfg, &self.qsos) {
+                if self.qauto.told.insert((svc, call.clone())) {
+                    calls.entry(call).or_default().push(svc.name());
+                }
+            }
+        }
+        if !calls.is_empty() {
+            let l: Vec<String> = calls.iter().map(|(c, s)| format!("{} ({})", if c.is_empty() { "?" } else { c }, s.join(", "))).collect();
+            self.toast(format!("QSO non envoyés, pas de compte à leur indicatif : {}", l.join(" · ")));
         }
     }
 
@@ -863,7 +1243,7 @@ impl super::App {
             };
             if ui
                 .add_enabled(busy.is_none() && !todo.is_empty(), egui::Button::new(crate::i18n::tr(label)))
-                .on_hover_text(crate::i18n::tr("QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Ils seront marqués envoyés si l'envoi réussit."))
+                .on_hover_text(crate::i18n::tr("QSO de la sélection (ou de la vue) pas encore marqués envoyés à ce service. Chaque indicatif (F4XXX, F4XXX/P…) part par son propre compte. Ils seront marqués envoyés si l'envoi réussit."))
                 .clicked()
             {
                 ui.close_menu();
@@ -891,21 +1271,21 @@ impl super::App {
             let auto = self.qauto.pending.take();
             match o {
                 Outcome::Error(svc, e) => {
-                    if auto == Some(svc) {
+                    if let Some(key) = auto {
                         // nouvel essai dans 10 min ; le message n'est montré qu'une fois
-                        self.qauto.backoff.insert(svc, std::time::Instant::now() + std::time::Duration::from_secs(600));
-                        if self.qauto.errors.get(&svc) != Some(&e) {
-                            self.toast(format!("Envoi automatique {} : {e} (nouvel essai dans 10 min)", svc.name()));
+                        self.qauto.backoff.insert(key.clone(), std::time::Instant::now() + std::time::Duration::from_secs(600));
+                        if self.qauto.errors.get(&key) != Some(&e) {
+                            self.toast(format!("Envoi automatique {} {} : {e} (nouvel essai dans 10 min)", svc.name(), key.1));
                         }
-                        self.qauto.errors.insert(svc, e);
+                        self.qauto.errors.insert(key, e);
                     } else {
                         self.toast(format!("{} : {e}", svc.name()));
                     }
                 }
                 Outcome::Sent(svc, uuids, msg) => {
-                    if auto == Some(svc) {
-                        self.qauto.errors.remove(&svc);
-                        self.qauto.backoff.remove(&svc);
+                    if let Some(key) = &auto {
+                        self.qauto.errors.remove(key);
+                        self.qauto.backoff.remove(key);
                     }
                     let calls: Vec<String> = self.qsos.iter().filter(|q| uuids.contains(&q.uuid)).map(|q| q.call.clone()).take(3).collect();
                     let (sf, sd) = svc.sent_fields();
@@ -916,14 +1296,14 @@ impl super::App {
                         q.extra.insert(sf.into(), "Y".into());
                         q.extra.insert(sd.into(), today.clone());
                     });
-                    if auto == Some(svc) {
+                    if let Some((_, me)) = &auto {
                         let more = if n > calls.len() { "…" } else { "" };
-                        self.toast(format!("Envoyé automatiquement à {} : {}{more}", svc.name(), calls.join(", ")));
+                        self.toast(format!("Envoyé automatiquement à {} ({me}) : {}{more}", svc.name(), calls.join(", ")));
                     } else {
                         self.toast(format!("{} : {msg} · {n} QSO marqués envoyés", svc.name()));
                     }
                 }
-                Outcome::Confirmations(svc, recs, msg) => {
+                Outcome::Confirmations(svc, recs, msg, accounts) => {
                     let (rf, rd) = match svc {
                         Service::Lotw => ("LOTW_QSL_RCVD", "LOTW_QSLRDATE"),
                         _ => ("EQSL_QSL_RCVD", "EQSL_QSLRDATE"),
@@ -950,7 +1330,14 @@ impl super::App {
                     let since = chrono::Utc::now().format("%Y-%m-%d").to_string();
                     match svc {
                         Service::Lotw => ns.lotw_since = since,
-                        _ => ns.eqsl_since = since,
+                        _ => {
+                            if accounts.iter().any(|c| same_call(c, &main_call(&ns))) {
+                                ns.eqsl_since = since.clone();
+                            }
+                            for a in ns.qsl_accounts.iter_mut().filter(|a| accounts.iter().any(|c| same_call(c, &a.call))) {
+                                a.eqsl_since = since.clone();
+                            }
+                        }
                     }
                     ns.save();
                     *self.shared.settings.write().unwrap() = ns;
@@ -981,17 +1368,100 @@ impl super::App {
 }
 
 /// Onglet « QSL en ligne » des Paramètres
-pub fn settings_tab(ui: &mut egui::Ui, s: &mut Settings) {
-    egui::ScrollArea::vertical().id_salt("qslnet_set").max_height(390.0).show(ui, |ui| settings_inner(ui, s));
+pub fn settings_tab(ui: &mut egui::Ui, s: &mut Settings, calls: &[(String, usize)]) {
+    egui::ScrollArea::vertical().id_salt("qslnet_set").max_height(390.0).show(ui, |ui| settings_inner(ui, s, calls));
 }
 
-fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
+/// Comptes des autres indicatifs : un cadre par indicatif, et ceux du carnet qui n'en ont pas encore
+fn accounts_ui(ui: &mut egui::Ui, s: &mut Settings, calls: &[(String, usize)]) {
+    theme::section(ui, "Autres indicatifs (portable, étranger…)");
+    ui.label(RichText::new(crate::i18n::tr("Un compte par indicatif exact. Laissez vide un service que vous n'utilisez pas pour cet indicatif : ses QSO n'y sont pas envoyés, et jamais par le compte d'un autre indicatif.")).small().color(theme::MUTED()));
+    let main = main_call(s);
+    let mut remove = None;
+    for (i, a) in s.qsl_accounts.iter_mut().enumerate() {
+        ui.group(|ui| {
+            egui::Grid::new(("q_acc", i)).num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+                let field = |ui: &mut egui::Ui, v: &mut String, pw: bool, hint: &str| {
+                    ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).password(pw).hint_text(RichText::new(crate::i18n::tr(hint)).italics().color(egui::Color32::from_gray(110))));
+                };
+                ui.label(RichText::new(crate::i18n::tr("Indicatif exact")).strong());
+                ui.horizontal(|ui| {
+                    field(ui, &mut a.call, false, "F4XXX/P, FR/F4XXX/P");
+                    if ui.button("🗑").on_hover_text(crate::i18n::tr("Retirer les comptes de cet indicatif")).clicked() {
+                        remove = Some(i);
+                    }
+                    if !a.call.trim().is_empty() && same_call(&a.call, &main) {
+                        ui.colored_label(theme::ORANGE(), crate::i18n::tr("déjà l'indicatif des comptes ci-dessus"));
+                    }
+                });
+                ui.end_row();
+                ui.label(crate::i18n::tr("Lieu de station TQSL"));
+                ui.horizontal(|ui| {
+                    field(ui, &mut a.tqsl_location, false, "nom exact du lieu dans TQSL");
+                    if ui.add_enabled(!a.call.trim().is_empty(), egui::Button::new(crate::i18n::tr("Chercher"))).on_hover_text(crate::i18n::tr("Reprend le lieu de station créé dans TQSL pour cet indicatif")).clicked() {
+                        if let Some(l) = read_tqsl_locations().unwrap_or_default().into_iter().find(|l| same_call(&l.1, &a.call)) {
+                            a.tqsl_location = l.0;
+                        }
+                    }
+                });
+                ui.end_row();
+                ui.label(crate::i18n::tr("Mot de passe eQSL"));
+                field(ui, &mut a.eqsl_password, true, "");
+                ui.end_row();
+                ui.label(crate::i18n::tr("Surnom du QTH (eQSL)"));
+                field(ui, &mut a.eqsl_nick, false, "facultatif, si plusieurs QTH");
+                ui.end_row();
+                ui.label(crate::i18n::tr("Clé API du carnet QRZ"));
+                field(ui, &mut a.qrz_key, true, "");
+                ui.end_row();
+                ui.label(crate::i18n::tr("Code d'envoi HRDLog.net"));
+                field(ui, &mut a.hrdlog_code, true, "");
+                ui.end_row();
+                ui.label("Club Log");
+                ui.checkbox(&mut a.clublog, crate::i18n::tr("cet indicatif est dans mon compte Club Log (même jeton)"));
+                ui.end_row();
+            });
+        });
+        ui.add_space(4.0);
+    }
+    if let Some(i) = remove {
+        s.qsl_accounts.remove(i);
+    }
+    ui.horizontal_wrapped(|ui| {
+        for (c, n) in calls.iter().filter(|(c, _)| !same_call(c, &main)) {
+            if !s.qsl_accounts.iter().any(|a| same_call(&a.call, c)) && ui.button(crate::i18n::tr(format!("+ {c} ({n} QSO au carnet)"))).clicked() {
+                s.qsl_accounts.push(Account { call: c.clone(), ..Default::default() });
+            }
+        }
+        if ui.button(crate::i18n::tr("+ Autre indicatif")).clicked() {
+            s.qsl_accounts.push(Account::default());
+        }
+    });
+}
+
+fn settings_inner(ui: &mut egui::Ui, s: &mut Settings, calls: &[(String, usize)]) {
     let pw = |ui: &mut egui::Ui, v: &mut String| {
         ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).password(true));
     };
     let tx = |ui: &mut egui::Ui, v: &mut String, hint: &str| {
         ui.add_sized([220.0, 22.0], egui::TextEdit::singleline(v).hint_text(RichText::new(crate::i18n::tr(hint)).italics().color(egui::Color32::from_gray(110))));
     };
+    theme::section(ui, "Indicatif de ces comptes");
+    ui.horizontal(|ui| {
+        ui.label(crate::i18n::tr("Indicatif exact"));
+        let hint = { let m = main_call(s); if m.is_empty() { "F4XXX".to_string() } else { m } };
+        tx(ui, &mut s.qsl_call, &hint);
+        if main_call(s).is_empty() {
+            ui.colored_label(theme::ORANGE(), crate::i18n::tr("à renseigner : rien n'est envoyé sans lui"));
+        }
+    });
+    ui.label(RichText::new(crate::i18n::tr("F4XXX, F4XXX/P et FR/F4XXX/P sont trois indicatifs différents. Les comptes ci-dessous n'envoient que les QSO faits exactement sous cet indicatif ; les autres se règlent plus bas, dans « Autres indicatifs ».")).small().color(theme::MUTED()));
+    for svc in [Service::Eqsl, Service::Clublog, Service::Hrdlog] {
+        if let Some(o) = other_owner(svc, s) {
+            ui.colored_label(theme::ORANGE(), crate::i18n::tr(format!("Compte {} à l'indicatif {o}, pas {} : aucun envoi. Déplacez-le dans « Autres indicatifs ».", svc.name(), main_call(s))));
+        }
+    }
+    ui.add_space(6.0);
     theme::section(ui, "LoTW (ARRL)");
     egui::Grid::new("q_lotw").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
         ui.label(crate::i18n::tr("Identifiant LoTW"));
@@ -1081,6 +1551,8 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
     ui.checkbox(&mut s.hrdlog_onair, crate::i18n::tr("Afficher « On Air » sur HRDLog.net (fréquence et mode du poste)"));
     ui.label(RichText::new(crate::i18n::tr("Sur hrdlog.net : le « Upload code » est envoyé par e-mail à l'inscription et visible dans le profil. Ce n'est pas le mot de passe du site.")).small().color(theme::MUTED()));
     ui.add_space(6.0);
+    accounts_ui(ui, s, calls);
+    ui.add_space(6.0);
     theme::section(ui, "Envoi automatique des QSO notés");
     ui.label(RichText::new(crate::i18n::tr("Chaque QSO noté sur ce PC part tout seul, environ 20 secondes après avoir été noté (le temps de compléter la ligne), puis est marqué envoyé. Seuls les QSO notés après la mise en route sont concernés : pour l'ancien carnet, utilisez le menu QSL. Sans Internet, l'envoi attend et repart dès que possible.")).small().color(theme::MUTED()));
     for svc in ALL {
@@ -1095,7 +1567,7 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
                 }
             }
             if on {
-                if !svc.configured(s) {
+                if ready_calls(svc, s).is_empty() {
                     ui.colored_label(theme::ORANGE(), crate::i18n::tr("réglages ci-dessus à compléter"));
                 } else if let Some(d) = s.auto_since.get(svc.key()) {
                     ui.label(RichText::new(crate::i18n::tr(format!("QSO notés depuis le {} UTC", d.get(..16).unwrap_or(d)))).small().color(theme::MUTED()));
@@ -1113,6 +1585,7 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings) {
         if ui.small_button(crate::i18n::tr("Tout retélécharger")).on_hover_text(crate::i18n::tr("Le prochain téléchargement reprendra toutes les confirmations")).clicked() {
             s.lotw_since.clear();
             s.eqsl_since.clear();
+            s.qsl_accounts.iter_mut().for_each(|a| a.eqsl_since.clear());
         }
     });
 }
