@@ -914,6 +914,14 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
   <li>C'est tout : les PC se trouvent seuls sur le réseau local. Chaque nouvelle saisie part aussitôt vers l'autre PC, puis une synchronisation complète a lieu chaque minute.</li>
 </ol>
 <p>Si le même QSO est modifié sur les deux PC, la modification la plus récente l'emporte. Les suppressions, les profils et les opérations sont aussi synchronisés. Un PC qui n'a pas la clé ne peut ni lire ni modifier votre carnet.</p>
+<h3 id="synchro-tous">Synchroniser tous les PC maintenant</h3>
+<p><i>Réseau › Synchroniser maintenant</i>, sur un seul PC, suffit pour tous les PC allumés avec OndeLog ouvert :</p>
+<ol>
+  <li>chaque PC <b>sauvegarde d'abord son carnet</b> sur son disque (un fichier ADIF et une copie complète de la base) ;</li>
+  <li>tous les PC sont <b>mis à jour en même temps</b> : les QSO de chacun arrivent sur tous les autres ;</li>
+  <li>si Nextcloud est configuré sur un PC, son échange et sa sauvegarde Nextcloud partent aussi, s'il y a du nouveau.</li>
+</ol>
+<p>Le résultat s'affiche en bas de la fenêtre : « Carnet sauvegardé · 2 appareil(s) à jour : … ». Un PC en échec est cité avec la raison. Un PC éteint se met à jour tout seul quand vous y rouvrez OndeLog. Les copies sont dans <code>sauvegardes/avant-synchro</code> du dossier des données ; les 10 dernières sont gardées. Le téléphone et les PC en version antérieure à 0.73 se synchronisent, mais ne font pas cette copie.</p>
 <div class="note"><b>Pare-feu</b> : sous Windows, autorisez OndeLog pour les réseaux <b>privés</b> et vérifiez que votre réseau domestique est déclaré « privé ». Sous Linux Mint, si le pare-feu est actif, ouvrez le port 47821 : <code>sudo ufw allow 47821</code>.</div>
 
 <h3 id="android">Avec le téléphone : OndeLog Android</h3>
@@ -941,6 +949,8 @@ Le plus simple avec un poste récent reste <b>Keyer du poste (CAT)</b> : rien à
 <p>L'adresse du serveur est celle que vous tapez dans le navigateur, par exemple <code>http://192.168.1.16:8080</code> (une adresse IP a toujours 4 nombres : OndeLog signale en orange une adresse incomplète).</p>
 <p><b>Détection du domicile</b> : si vous renseignez le nom de votre Wi-Fi (bouton <i>Wi-Fi actuel</i>), la sauvegarde ne part que connecté à ce réseau. Un PC en filaire est considéré au domicile dès que le serveur répond. Si la barre du bas indique « hors domicile » alors que vous êtes chez vous, survolez-la : la raison s'affiche (nom du Wi-Fi différent, serveur injoignable…).</p>
 <p>À l'arrivée au domicile, s'il y a du nouveau, OndeLog envoie un export ADIF et une copie complète de la base. Ensuite, il en envoie au plus une toutes les 30 minutes tant que vous ajoutez des QSO. Seules les 30 dernières sauvegardes de chaque PC sont gardées. <i>Réseau › Sauvegarder sur Nextcloud maintenant</i> force un envoi.</p>
+
+<p>Une copie du carnet est aussi faite sur le disque de chaque PC à chaque <i>Réseau › Synchroniser maintenant</i> (chapitre 25).</p>
 
 <h3 id="cle-usb">Clé USB (sur le terrain)</h3>
 <figure class="small"><img src="img/cle_usb.jpg" alt=""><figcaption>Fichier › Sauvegarde sur clé USB</figcaption></figure>

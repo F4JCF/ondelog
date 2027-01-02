@@ -2170,3 +2170,11 @@ Mot de passe HamQTH	HamQTH password
 mon compte HamQTH gère aussi cet indicatif	my HamQTH account also manages this callsign
 C'est le même compte que pour la recherche du nom (Paramètres › Recherche) : s'il y est déjà renseigné, il n'y a rien à ajouter.	This is the same account as for the name lookup (Settings › Lookup): if it is already filled in there, there is nothing to add.
 La clé API (API-Key) de votre compte qrzcq.com, pas le mot de passe de recherche. QRZCQ accepte un envoi par minute : les QSO partent groupés, puis le site les importe.	The API key of your qrzcq.com account, not the lookup password. QRZCQ accepts one upload per minute: QSOs are sent in groups, then imported by the site.
+Sauvegarde le carnet, puis met à jour tous les PC allumés en même temps	Backs up the log, then updates all running PCs at the same time
+Sauvegarde du carnet et synchronisation de tous les PC…	Backing up the log and syncing all PCs…
+Carnet sauvegardé	Log backed up
+⚠ Carnet non sauvegardé : {}	⚠ Log not backed up: {}
+{} appareil(s) à jour : {}	{} device(s) up to date: {}
+sans copie sur {} (téléphone ou version plus ancienne)	no copy on {} (phone or older version)
+⚠ échec avec {} : {}	⚠ failed with {}: {}
+Synchro désactivée ou sans clé (Paramètres › Synchro)	Sync off or without a key (Settings › Sync)

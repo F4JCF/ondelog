@@ -1,3 +1,16 @@
+## OndeLog 0.73.0
+
+**« Synchroniser maintenant » sauvegarde le carnet et met à jour tous les PC en même temps**
+
+- *Réseau › Synchroniser maintenant* : chaque PC copie d'abord son carnet sur son disque (ADIF et base complète), puis tous les PC allumés sont mis à jour ensemble. Il suffit de le demander sur un seul PC : les QSO de chacun arrivent sur tous les autres.
+- Les copies sont dans le dossier des données, `sauvegardes/avant-synchro` ; les 10 dernières sont gardées.
+- Si Nextcloud est configuré, l'échange et la sauvegarde Nextcloud partent aussi, sur tous les PC.
+- Un message en bas de la fenêtre donne le résultat : PC à jour, et PC en échec avec la raison.
+- La synchronisation automatique contacte aussi tous les PC en même temps : un PC lent ou éteint ne retarde plus les autres.
+- Corrigé : un QSO saisi à l'instant précis où une synchronisation arrivait pouvait ne pas partir vers les autres PC.
+- Installez cette version sur tous les PC : une version plus ancienne se synchronise, mais ne fait pas la copie.
+- Mode d'emploi mis à jour (chapitres 25 et 26).
+
 ## OndeLog 0.72.0
 
 **Les derniers QSO partent aussi tout seuls vers HamQTH et QRZCQ**

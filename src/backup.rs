@@ -238,6 +238,49 @@ pub fn at_home(cfg: &Settings) -> Result<(bool, String), String> {
     Dav::new(cfg).check().map(|_| (true, String::new()))
 }
 
+/// Copies faites sur le PC avant une synchro demandée : nombre gardé
+const LOCAL_KEEP: usize = 10;
+
+/// Copie du carnet sur ce PC (ADIF + base complète) dans `sauvegardes/avant-synchro` du dossier des données
+pub fn local_copy(db_path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    // deux PC peuvent demander une copie au même moment
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = db_path.parent().ok_or("dossier des données inconnu")?.join("sauvegardes").join("avant-synchro");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let db = Db::open(db_path).map_err(|e| e.to_string())?;
+    let base = format!("ondelog-{}", chrono::Local::now().format("%Y%m%d-%H%M%S"));
+    // écriture sous un nom provisoire puis renommage : jamais de copie à moitié écrite
+    let tmp = dir.join("en-cours.tmp");
+    let dest = dir.join(format!("{base}.sqlite"));
+    db.snapshot_to(&tmp).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, crate::adif::export(&db.all_active())).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join(format!("{base}.adi"))).map_err(|e| e.to_string())?;
+    for ext in [".sqlite", ".adi"] {
+        let mut old: Vec<String> = std::fs::read_dir(&dir)
+            .map(|rd| rd.flatten().filter_map(|e| e.file_name().into_string().ok()).collect())
+            .unwrap_or_default();
+        old.retain(|n| n.starts_with("ondelog-") && n.ends_with(ext));
+        old.sort();
+        for n in old.iter().rev().skip(LOCAL_KEEP) {
+            let _ = std::fs::remove_file(dir.join(n));
+        }
+    }
+    Ok(dest)
+}
+
+/// Après une synchro demandée : échange et sauvegarde Nextcloud, si configurés et s'il y a du nouveau
+pub fn after_sync(sh: &Shared, cfg: &Settings, db: &Db) {
+    if cfg.nc_sync {
+        sh.cloud_now.store(true, Ordering::SeqCst);
+    }
+    let saved = db.meta_get("nc_last_seq").and_then(|s| s.parse::<i64>().ok());
+    if cfg.nc_enabled && saved != Some(db.max_seq()) {
+        sh.backup_now.store(true, Ordering::SeqCst);
+    }
+}
+
 pub fn do_backup(sh: &Shared, cfg: &Settings) -> Result<String, String> {
     let dav = Dav::new(cfg);
     dav.check()?;
@@ -379,6 +422,7 @@ mod tests {
             data_version: Default::default(),
             local_change: Default::default(),
             sync_now: Default::default(),
+            cloud_now: Default::default(),
             backup_now: Default::default(),
             cat_pause: Default::default(),
             rig_cmds: Default::default(),

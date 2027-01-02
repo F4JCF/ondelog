@@ -14,6 +14,7 @@ use crate::settings::Settings;
 use crate::shared::Shared;
 use serde_json::{json, Value};
 use std::collections::HashSet;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -189,7 +190,15 @@ pub fn start(sh: Arc<Shared>) {
         let mut last: Option<Instant> = None;
         let mut last_seq = -1i64;
         loop {
-            std::thread::sleep(Duration::from_secs(5));
+            // toutes les 5 s, ou dès qu'une synchro est demandée
+            let mut asked = false;
+            for _ in 0..5 {
+                std::thread::sleep(Duration::from_secs(1));
+                asked = sh.cloud_now.swap(false, Ordering::SeqCst);
+                if asked {
+                    break;
+                }
+            }
             let cfg = sh.settings();
             if !cfg.nc_sync || cfg.nc_url.trim().is_empty() || cfg.sync_key.is_empty() {
                 continue;
@@ -204,7 +213,7 @@ pub fn start(sh: Arc<Shared>) {
                         || t.elapsed() > Duration::from_secs(cfg.nc_sync_min.max(1) * 60)
                 }
             };
-            if !due {
+            if !due && !asked {
                 continue;
             }
             last = Some(Instant::now());

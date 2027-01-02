@@ -504,6 +504,7 @@ impl App {
             data_version: Default::default(),
             local_change: Default::default(),
             sync_now: Default::default(),
+            cloud_now: Default::default(),
             backup_now: Default::default(),
             cat_pause: Default::default(),
             rig_cmds: Default::default(),
@@ -1348,9 +1349,10 @@ impl App {
                         self.shared.backup_now.store(true, Ordering::SeqCst);
                         self.toast("Sauvegarde Nextcloud demandée");
                     }
-                    if ui.button(crate::i18n::tr("Synchroniser maintenant")).clicked() {
+                    if ui.button(crate::i18n::tr("Synchroniser maintenant")).on_hover_text(crate::i18n::tr("Sauvegarde le carnet, puis met à jour tous les PC allumés en même temps")).clicked() {
                         ui.close_menu();
                         self.shared.sync_now.store(true, Ordering::SeqCst);
+                        self.toast("Sauvegarde du carnet et synchronisation de tous les PC…");
                     }
                 });
                 ui.menu_button(crate::i18n::tr("Trafic"), |ui| {
@@ -3573,7 +3575,7 @@ impl App {
                         let old_port = self.shared.settings().sync_port;
                         s.save();
                         *self.shared.settings.write().unwrap() = s.clone();
-                        self.shared.sync_now.store(true, Ordering::SeqCst);
+                        self.shared.local_change.store(true, Ordering::SeqCst);
                         if s.nc_enabled {
                             self.shared.backup_now.store(true, Ordering::SeqCst);
                         }
@@ -3858,6 +3860,10 @@ impl eframe::App for App {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let report = self.shared.status.lock().unwrap().sync_report.take();
+        if let Some(r) = report {
+            self.toast = Some((r, Instant::now()));
+        }
         if self.shared.data_version.load(Ordering::SeqCst) != self.seen_version {
             self.reload();
         }
