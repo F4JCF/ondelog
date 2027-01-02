@@ -183,12 +183,13 @@ impl App {
             if idx.is_empty() {
                 ui.label(RichText::new(crate::i18n::tr("Pas encore de QSO.")).color(theme::MUTED()));
             }
-            if !self.dxal.log.is_empty() {
+            let rules = self.dx_rules();
+            if self.dxal.log.iter().any(|a| rules.shows(a)) {
                 ui.add_space(10.0);
                 ui.separator();
                 ui.label(RichText::new(crate::i18n::tr("Alertes DX")).size(18.0).strong());
                 let mut tune: Option<crate::spots::Spot> = None;
-                for a in self.dxal.log.iter().rev().take(6) {
+                for a in self.dxal.log.iter().rev().filter(|a| rules.shows(a)).take(6) {
                     let row = ui
                         .horizontal(|ui| {
                             // textes non sélectionnables : le double-clic va à la ligne

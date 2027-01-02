@@ -1,3 +1,11 @@
+## OndeLog 0.71.0
+
+- **Spots : coche verte sur les références déjà contactées** (POTA, WWFF, SOTA, WWBOTA), comme pour l'indicatif. La référence passe en gris avec ✓ dès qu'elle est dans le carnet comme référence contactée, quelles que soient la bande et la station.
+- **Alertes DX : la sélection des bandes s'applique aussi à la liste** des alertes de la session et à la carte grand écran. Avec 40m seul, seules les alertes du 40 m restent affichées ; les autres reviennent avec « toutes ». Même chose pour les cases (nouvelle entité, bande, à confirmer, IOTA). Une bande ajoutée fait réexaminer les spots des 15 dernières minutes.
+- **Changer le profil d'un QSO déjà enregistré** : ligne **Profil** dans *Modifier le QSO*, ou *Corriger en lot*, champ *Profil de station*, pour plusieurs QSO (avec aperçu et annulation). L'indicatif, le locator, le poste, l'antenne… suivent ; les références d'une activation sont gardées.
+- Spots WWFF : l'heure UTC s'affiche correctement (un nombre du type « 1798… » apparaissait à sa place), et le tri du plus récent au plus ancien est rétabli.
+- Mode d'emploi mis à jour (chapitres 7 et 12).
+
 ## OndeLog 0.70.0
 
 **Chaque indicatif a ses propres comptes QSL**

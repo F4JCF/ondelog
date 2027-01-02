@@ -369,7 +369,7 @@ impl super::App {
             }
             None if na && rig_on => {
                 ui.label(RichText::new(crate::i18n::tr("Poste : tension non disponible")).size(size * 0.85).color(theme::MUTED()))
-                    .on_hover_text(crate::i18n::tr("Ce poste ne donne pas sa tension par le CAT (Icom, Yaesu FT-991/710/DX10/DX101 et rigctld le font)."));
+                    .on_hover_text(crate::i18n::tr("Ce poste ne donne pas sa tension par le CAT : c'est le cas du FT-891 (Icom, Yaesu FT-991/710/DX10/DX101 et rigctld la donnent)."));
             }
             None => {}
         }

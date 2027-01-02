@@ -47,7 +47,7 @@ impl Why {
 }
 
 /// Réglages des alertes (repris des paramètres)
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Rules {
     pub new_entity: bool,
     pub new_band: bool,
@@ -56,6 +56,20 @@ pub struct Rules {
     /// bandes surveillées (vide = toutes)
     pub bands: Vec<String>,
     pub confirm: Confirm,
+}
+
+impl Rules {
+    /// Cette alerte déjà notée correspond-elle encore aux bandes et aux motifs choisis ?
+    pub fn shows(&self, a: &Alert) -> bool {
+        let band = bands::band_for(a.spot.hz as f64 / 1e6).unwrap_or("");
+        let why = match a.why {
+            Why::NewEntity => self.new_entity,
+            Why::NewBand => self.new_band,
+            Why::Unconfirmed => self.unconfirmed,
+            Why::NewIota => self.iota,
+        };
+        why && (self.bands.is_empty() || self.bands.iter().any(|b| b == band))
+    }
 }
 
 /// Ce qui est déjà contacté : entité -> bande -> état (bande "" = toutes), îles IOTA
@@ -146,6 +160,8 @@ pub struct DxAlerts {
     pub win: bool,
     worked: Option<(String, Worked)>,
     last_scan: Option<std::time::Instant>,
+    /// réglages du dernier passage
+    last_rules: Option<Rules>,
     pub auto_tried: bool,
 }
 
@@ -166,6 +182,16 @@ impl DxAlerts {
             return false;
         }
         self.last_scan = Some(std::time::Instant::now());
+        // réglages changés : les spots écartés par l'ancien choix sont réexaminés, pas ceux déjà signalés
+        if self.last_rules.as_ref() != Some(r) {
+            self.last_rules = Some(r.clone());
+            self.seen = self
+                .log
+                .iter()
+                .map(|a| (a.spot.call.clone(), bands::band_for(a.spot.hz as f64 / 1e6).unwrap_or("").to_string()))
+                .collect();
+            self.fresh.retain(|a| r.shows(a));
+        }
         let now = chrono::Utc::now();
         let now_min = now.format("%H").to_string().parse::<i64>().unwrap_or(0) * 60
             + now.format("%M").to_string().parse::<i64>().unwrap_or(0);
@@ -258,5 +284,17 @@ mod tests {
         a.last_scan = None;
         assert!(!a.scan(&[s], &log, &r), "pas deux fois la même alerte");
         assert_eq!(a.fresh.len(), 1);
+        // 40 m seulement : l'alerte du 20 m n'est plus montrée, mais elle revient avec « toutes »
+        assert!(r.shows(&a.log[0]) && !only40.shows(&a.log[0]));
+        assert!(!Rules { new_entity: false, ..r.clone() }.shows(&a.log[0]));
+        // un spot écarté par le choix des bandes est signalé quand on ajoute sa bande
+        let now = chrono::Utc::now().format("%H:%M").to_string();
+        let l = [Spot { time: now.clone(), ..spot("JA1AAA", 14025.0, "") }, Spot { time: now, ..spot("JA2BBB", 21025.0, "") }];
+        a.last_scan = None;
+        assert!(!a.scan(&l, &log, &only40));
+        assert!(a.fresh.is_empty());
+        a.last_scan = None;
+        assert!(a.scan(&l, &log, &r));
+        assert_eq!(a.log.len(), 2, "JA2BBB ajouté, JA1AAA pas répété");
     }
 }

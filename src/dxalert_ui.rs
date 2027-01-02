@@ -130,7 +130,9 @@ impl App {
                 s.dx_alert_on, s.dx_alert_new, s.dx_alert_band, s.dx_alert_unconf, s.dx_alert_iota, s.dx_alert_eqsl, s.dx_cluster_auto, s.dx_alert_bands
             );
             let mut connect = false;
-            let log = self.dxal.log.clone();
+            // seulement les alertes des bandes et des motifs cochés
+            let rules = self.dx_rules();
+            let log: Vec<Alert> = self.dxal.log.iter().filter(|a| rules.shows(a)).cloned().collect();
             egui::Window::new(crate::i18n::tr("📢 Alertes DX"))
                 .open(&mut open)
                 .default_size([720.0, 480.0])

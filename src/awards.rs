@@ -199,7 +199,7 @@ pub fn key(t: Track, q: &Qso) -> Option<String> {
 }
 
 /// Confirmations prises en compte
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Confirm {
     pub paper: bool,
     pub lotw: bool,

@@ -85,6 +85,47 @@ impl Profile {
         set("MY_ANTENNA", &self.my_antenna);
         set("APP_ONDELOG_PROFILE", &self.name);
     }
+
+    /// Change le profil d'un QSO déjà enregistré. old : son ancien profil, s'il existe encore.
+    /// Les références d'une activation restent ; une valeur que le nouveau profil ne donne pas n'est
+    /// effacée que si elle venait de l'ancien profil (sinon elle a été notée pour ce QSO).
+    pub fn reassign(&self, old: Option<&Profile>, q: &mut Qso) {
+        let before = q.clone();
+        if old.map(|o| !o.tx_pwr.is_empty() && o.tx_pwr == q.tx_pwr).unwrap_or(false) && !self.tx_pwr.is_empty() {
+            q.tx_pwr.clear();
+        }
+        self.apply(q);
+        if q.station_callsign.is_empty() {
+            q.station_callsign = before.station_callsign.clone();
+        }
+        let from_old = |v: &str, get: fn(&Profile) -> &String| {
+            old.map(|o| get(o).trim().eq_ignore_ascii_case(v.trim())).unwrap_or(false)
+        };
+        if q.my_gridsquare.is_empty() && !from_old(&before.my_gridsquare, |p| &p.my_gridsquare) {
+            q.my_gridsquare = before.my_gridsquare.clone();
+        }
+        let in_op = before.extra.get("APP_ONDELOG_OP").map(|o| !o.is_empty()).unwrap_or(false);
+        let keys: [(&str, bool, fn(&Profile) -> &String); 5] = [
+            ("OPERATOR", false, |p| &p.operator),
+            ("MY_RIG", false, |p| &p.my_rig),
+            ("MY_ANTENNA", false, |p| &p.my_antenna),
+            ("MY_SOTA_REF", true, |p| &p.my_sota_ref),
+            ("MY_POTA_REF", true, |p| &p.my_pota_ref),
+        ];
+        for (k, is_ref, get) in keys {
+            if is_ref && in_op {
+                // la référence est celle de l'opération, pas du profil
+                match before.extra.get(k) {
+                    Some(v) => q.extra.insert(k.into(), v.clone()),
+                    None => q.extra.remove(k),
+                };
+            } else if let (None, Some(v)) = (q.extra.get(k), before.extra.get(k)) {
+                if !from_old(v, get) {
+                    q.extra.insert(k.into(), v.clone());
+                }
+            }
+        }
+    }
 }
 
 /// Opération (activation) : programme, références, indicatif, date ; les QSO y sont rattachés
