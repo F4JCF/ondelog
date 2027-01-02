@@ -19,6 +19,8 @@ pub struct Status {
     pub backup_msg: String,
     /// résultat de la dernière synchro par Nextcloud
     pub cloud_msg: String,
+    /// bilan de la synchro demandée par l'utilisateur, à afficher une fois
+    pub sync_report: Option<String>,
     pub at_home: Option<bool>,
     pub rig: Option<crate::cat::RigState>,
     pub rig_msg: String,
@@ -57,7 +59,10 @@ pub struct Shared {
     pub data_version: AtomicU64,
     /// Positionné par l'interface après une saisie : déclenche une synchro immédiate
     pub local_change: AtomicBool,
+    /// Synchro demandée par l'utilisateur : sauvegarde du carnet puis tous les PC en même temps
     pub sync_now: AtomicBool,
+    /// Échange par Nextcloud à faire tout de suite
+    pub cloud_now: AtomicBool,
     pub backup_now: AtomicBool,
     /// Libère le port série du poste (pendant la détection automatique)
     pub cat_pause: AtomicBool,
@@ -112,6 +117,7 @@ pub fn for_test(s: Settings) -> std::sync::Arc<Shared> {
         data_version: Default::default(),
         local_change: Default::default(),
         sync_now: Default::default(),
+        cloud_now: Default::default(),
         backup_now: Default::default(),
         cat_pause: Default::default(),
         rig_cmds: Default::default(),

@@ -286,27 +286,22 @@ impl Db {
         );
     }
 
-    /// Numéro de séquence local, incrémenté à chaque modification (sert à la synchro incrémentale)
-    fn next_seq(&self) -> rusqlite::Result<i64> {
-        let cur: i64 = self
-            .conn
-            .query_row("SELECT COALESCE(MAX(seq),0) FROM qso", [], |r| r.get(0))?;
-        Ok(cur + 1)
-    }
     pub fn max_seq(&self) -> i64 {
         self.conn
             .query_row("SELECT COALESCE(MAX(seq),0) FROM qso", [], |r| r.get(0))
             .unwrap_or(0)
     }
 
-    fn write(&self, q: &Qso, seq: i64) -> rusqlite::Result<()> {
+    /// Le numéro de séquence local (synchro incrémentale) est calculé dans la même instruction : une saisie et une
+    /// synchro simultanées ne peuvent pas prendre le même, sinon un QSO ne partirait jamais vers les autres PC.
+    fn write(&self, q: &Qso) -> rusqlite::Result<()> {
         self.conn.execute(
-            &format!("INSERT OR REPLACE INTO qso ({COLS}, seq) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)"),
+            &format!("INSERT OR REPLACE INTO qso ({COLS}, seq) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,(SELECT COALESCE(MAX(seq),0)+1 FROM qso))"),
             params![
                 q.uuid, q.call, q.start, q.freq, q.band, q.mode, q.rst_sent, q.rst_rcvd, q.name, q.qth,
                 q.gridsquare, q.comment, q.station_callsign, q.my_gridsquare, q.tx_pwr,
                 serde_json::to_string(&q.extra).unwrap_or_else(|_| "{}".into()),
-                q.updated_at, q.updated_by, q.deleted as i64, seq
+                q.updated_at, q.updated_by, q.deleted as i64
             ],
         )?;
         Ok(())
@@ -319,8 +314,7 @@ impl Db {
         }
         q.updated_at = now_ms();
         q.updated_by = device_id.to_string();
-        let seq = self.next_seq()?;
-        self.write(q, seq)
+        self.write(q)
     }
 
     pub fn get(&self, uuid: &str) -> Option<Qso> {
@@ -343,13 +337,13 @@ impl Db {
                 return Ok(false);
             }
         }
-        let seq = self.next_seq()?;
-        self.write(q, seq)?;
+        self.write(q)?;
         Ok(true)
     }
 
     pub fn merge_many(&mut self, qs: &[Qso]) -> rusqlite::Result<usize> {
-        let tx = self.conn.transaction()?;
+        // verrou d'écriture pris dès le début : plusieurs PC peuvent envoyer leurs QSO en même temps
+        let tx = self.conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let db = Db {
             conn: unsafe_borrow(&tx),
         };

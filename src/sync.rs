@@ -4,6 +4,8 @@
 //!   Seules les instances partageant la même clé de synchro se reconnaissent.
 //! * Échange : connexion TCP, authentification mutuelle HMAC-SHA256 avec la clé partagée,
 //!   puis échange incrémental des QSO modifiés depuis la dernière synchro (numéros de séquence).
+//! * Synchro demandée (« Synchroniser maintenant ») : chaque PC copie d'abord son carnet sur son disque, puis tous
+//!   les PC visibles sont mis à jour en même temps, en deux passages pour que chacun ait aussi les QSO des autres.
 //! * Conflits : chaque QSO porte la date de sa dernière modification ; la plus récente gagne.
 //!   Les suppressions sont conservées sous forme de "pierres tombales" pour se propager.
 
@@ -27,6 +29,10 @@ const MAX_HELLO: u64 = 64 * 1024;
 pub fn group_id(key: &str) -> String {
     let h = Sha256::digest(format!("ondelog-group:{key}").as_bytes());
     hex::encode(&h[..8])
+}
+
+fn flag(v: &Value, k: &str) -> bool {
+    v.get(k).and_then(|x| x.as_bool()).unwrap_or(false)
 }
 
 pub(crate) fn mac(key: &str, data: &str) -> String {
@@ -97,6 +103,24 @@ impl Conn {
 fn s(v: &Value, k: &str) -> String {
     v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string()
 }
+
+/// Ce qu'on demande à l'autre PC en plus de l'échange (ignoré par les versions plus anciennes et le téléphone)
+#[derive(Clone, Copy, Default)]
+struct Ask {
+    /// copier son carnet avant d'y écrire
+    save: bool,
+    /// dernier passage : lancer aussi Nextcloud
+    finish: bool,
+}
+
+struct Done {
+    rx: usize,
+    tx: usize,
+    /// l'autre PC a copié son carnet
+    saved: bool,
+}
+
+type Target = (String, SocketAddr, String);
 
 pub fn start(shared: Arc<Shared>) {
     let port = shared.settings().sync_port;
@@ -215,13 +239,16 @@ fn scheduler(sh: Arc<Shared>) {
     loop {
         std::thread::sleep(Duration::from_millis(1000));
         let cfg = sh.settings();
+        let asked = sh.sync_now.swap(false, Ordering::SeqCst);
         if !cfg.sync_enabled || cfg.sync_key.is_empty() {
             sh.status.lock().unwrap().peers.clear();
+            if asked {
+                full_sync(&sh, &[]);
+            }
             continue;
         }
-        let force = sh.sync_now.swap(false, Ordering::SeqCst)
-            | sh.local_change.swap(false, Ordering::SeqCst);
-        let due: Vec<(String, SocketAddr, String)> = {
+        let force = asked | sh.local_change.swap(false, Ordering::SeqCst);
+        let due: Vec<Target> = {
             let mut st = sh.status.lock().unwrap();
             st.peers
                 .retain(|_, p| p.last_seen.elapsed() < Duration::from_secs(30));
@@ -236,24 +263,93 @@ fn scheduler(sh: Arc<Shared>) {
                 .map(|(id, p)| (id.clone(), p.addr, p.name.clone()))
                 .collect()
         };
-        for (id, addr, name) in due {
-            let res = sync_with(&sh, addr);
-            let now = chrono::Local::now().format("%H:%M:%S");
-            let msg = match &res {
-                Ok((rx, tx)) => {
-                    format!("Synchro avec {name} à {now} : {rx} reçu(s), {tx} envoyé(s)")
-                }
-                Err(e) => format!("Synchro avec {name} échouée à {now} : {e}"),
-            };
-            sh.status(|st| {
-                if let Some(p) = st.peers.get_mut(&id) {
-                    p.last_sync = Some(Instant::now());
-                    p.last_result = msg.clone();
-                }
-                st.sync_msg = msg;
-            });
+        if asked {
+            full_sync(&sh, &due);
+        } else {
+            sync_all(&sh, &due, Ask::default());
         }
     }
+}
+
+/// Échange avec tous ces PC en même temps (un PC lent ou éteint ne retarde pas les autres)
+fn sync_all(sh: &Shared, targets: &[Target], ask: Ask) -> Vec<Result<Done, String>> {
+    std::thread::scope(|sc| {
+        let jobs: Vec<_> = targets
+            .iter()
+            .map(|(id, addr, name)| {
+                sc.spawn(move || {
+                    let res = sync_ask(sh, *addr, ask);
+                    let now = chrono::Local::now().format("%H:%M:%S");
+                    let msg = match &res {
+                        Ok(d) => format!("Synchro avec {name} à {now} : {} reçu(s), {} envoyé(s)", d.rx, d.tx),
+                        Err(e) => format!("Synchro avec {name} échouée à {now} : {e}"),
+                    };
+                    sh.status(|st| {
+                        if let Some(p) = st.peers.get_mut(id) {
+                            p.last_sync = Some(Instant::now());
+                            p.last_result = msg.clone();
+                        }
+                        st.sync_msg = msg;
+                    });
+                    res
+                })
+            })
+            .collect();
+        jobs.into_iter()
+            .map(|j| j.join().unwrap_or_else(|_| Err("erreur interne".into())))
+            .collect()
+    })
+}
+
+/// Synchro demandée par l'utilisateur : copie du carnet, puis tous les PC à jour
+fn full_sync(sh: &Shared, targets: &[Target]) {
+    use crate::i18n::tr;
+    let cfg = sh.settings();
+    let mut parts = vec![match crate::backup::local_copy(&sh.db_path) {
+        Ok(_) => tr("Carnet sauvegardé"),
+        Err(e) => tr(format!("⚠ Carnet non sauvegardé : {e}")),
+    }];
+    let several = targets.len() > 1;
+    let mut res = sync_all(sh, targets, Ask { save: true, finish: !several });
+    let unsaved: Vec<&str> = targets
+        .iter()
+        .zip(&res)
+        .filter(|(_, r)| r.as_ref().is_ok_and(|d| !d.saved))
+        .map(|(t, _)| t.2.as_str())
+        .collect();
+    if several {
+        // second passage : ce que le premier a rapporté d'un PC part vers les autres
+        let ok: Vec<usize> = (0..res.len()).filter(|i| res[*i].is_ok()).collect();
+        let again: Vec<Target> = ok.iter().map(|i| targets[*i].clone()).collect();
+        for (i, r) in ok.into_iter().zip(sync_all(sh, &again, Ask { save: false, finish: true })) {
+            res[i] = r;
+        }
+    }
+    let good: Vec<&str> = targets.iter().zip(&res).filter(|(_, r)| r.is_ok()).map(|(t, _)| t.2.as_str()).collect();
+    if !good.is_empty() {
+        parts.push(tr(format!("{} appareil(s) à jour : {}", good.len(), good.join(", "))));
+    }
+    if !unsaved.is_empty() {
+        parts.push(tr(format!("sans copie sur {} (téléphone ou version plus ancienne)", unsaved.join(", "))));
+    }
+    for (t, r) in targets.iter().zip(&res) {
+        if let Err(e) = r {
+            parts.push(tr(format!("⚠ échec avec {} : {e}", t.2)));
+        }
+    }
+    if !cfg.sync_enabled || cfg.sync_key.is_empty() {
+        parts.push(tr("Synchro désactivée ou sans clé (Paramètres › Synchro)"));
+    } else if targets.is_empty() {
+        parts.push(tr("Synchro : aucun autre PC détecté"));
+    }
+    if let Ok(db) = open_db(sh) {
+        crate::backup::after_sync(sh, &cfg, &db);
+    }
+    let report = parts.join(" · ");
+    sh.status(|st| {
+        st.sync_msg = report.clone();
+        st.sync_report = Some(report);
+    });
 }
 
 fn open_db(sh: &Shared) -> Result<Db, String> {
@@ -261,6 +357,9 @@ fn open_db(sh: &Shared) -> Result<Db, String> {
 }
 
 fn apply_incoming(sh: &Shared, db: &mut Db, v: &Value) -> Result<usize, String> {
+    // un seul PC à la fois écrit ici : la version la plus récente d'un profil gagne même si deux arrivent ensemble
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let rows: Vec<Qso> = serde_json::from_value(v.get("rows").cloned().unwrap_or(json!([])))
         .map_err(|e| e.to_string())?;
     let profiles: Vec<Profile> =
@@ -278,7 +377,12 @@ fn apply_incoming(sh: &Shared, db: &mut Db, v: &Value) -> Result<usize, String> 
 }
 
 /// Côté client : on se connecte à un pair découvert
+#[cfg(test)]
 fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
+    sync_ask(sh, addr, Ask::default()).map(|d| (d.rx, d.tx))
+}
+
+fn sync_ask(sh: &Shared, addr: SocketAddr, ask: Ask) -> Result<Done, String> {
     let cfg = sh.settings();
     let key = cfg.sync_key.clone();
     let stream =
@@ -295,7 +399,7 @@ fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
     c.send(&json!({"t":"auth","mac":mac(&key, &format!("C|{n1}|{n2}|{}", cfg.device_id))}))
         .map_err(|e| e.to_string())?;
     let mut db = open_db(sh)?;
-    c.send(&json!({"t":"req","since":db.peer_last_seq(&sdev)}))
+    c.send(&json!({"t":"req","since":db.peer_last_seq(&sdev),"save":ask.save,"finish":ask.finish}))
         .map_err(|e| e.to_string())?;
     let r = c.recv()?;
     if s(&r, "t") != "rows" {
@@ -332,7 +436,7 @@ fn sync_with(sh: &Shared, addr: SocketAddr) -> Result<(usize, usize), String> {
     if s(&ok, "t") != "ok" {
         return Err("réponse inattendue".into());
     }
-    Ok((rx, tx))
+    Ok(Done { rx, tx, saved: flag(&ok, "saved") })
 }
 
 /// Côté serveur : un pair se connecte à nous
@@ -357,6 +461,8 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
     }
     let req = c.recv()?;
     let since = req.get("since").and_then(|x| x.as_i64()).unwrap_or(0);
+    // synchro demandée : copie du carnet avant d'y écrire ; un échec est signalé à l'autre PC sans bloquer l'échange
+    let saved = flag(&req, "save") && crate::backup::local_copy(&sh.db_path).is_ok();
     let mut db = open_db(sh)?;
     let my_max = db.max_seq();
     let rows = db.changed_since(since);
@@ -369,7 +475,10 @@ fn serve(sh: &Shared, stream: TcpStream) -> Result<(), String> {
         &cname,
         r.get("max_seq").and_then(|x| x.as_i64()).unwrap_or(0),
     );
-    c.send(&json!({"t":"ok"})).map_err(|e| e.to_string())?;
+    if flag(&req, "finish") {
+        crate::backup::after_sync(sh, &cfg, &db);
+    }
+    c.send(&json!({"t":"ok","saved":saved})).map_err(|e| e.to_string())?;
     let now = chrono::Local::now().format("%H:%M:%S");
     sh.status(|st| {
         st.sync_msg = format!(
@@ -395,6 +504,7 @@ mod tests {
             data_version: Default::default(),
             local_change: Default::default(),
             sync_now: Default::default(),
+            cloud_now: Default::default(),
             backup_now: Default::default(),
             cat_pause: Default::default(),
             rig_cmds: Default::default(),
@@ -496,6 +606,102 @@ mod tests {
         // Mauvaise clé : refus
         b.settings.write().unwrap().sync_key = "autre".into();
         assert!(sync_with(&a, addr).is_err());
+    }
+
+    /// « Synchroniser maintenant » sur un PC : les trois carnets copiés puis identiques, même avec un quatrième PC muet
+    #[test]
+    fn synchro_demandee_tous_les_pc() {
+        let root = std::env::temp_dir().join(format!("ondelog-tous-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let pcs: Vec<Arc<Shared>> = ["Fixe", "Portable", "Mint"]
+            .iter()
+            .map(|n| {
+                let d = root.join(n);
+                std::fs::create_dir_all(&d).unwrap();
+                mk(n, &d)
+            })
+            .collect();
+        pcs[1].settings.write().unwrap().nc_sync = true;
+        let mut targets: Vec<Target> = vec![];
+        for (i, pc) in pcs.iter().enumerate() {
+            let db = Db::open(&pc.db_path).unwrap();
+            for k in 0..200 {
+                db.save_local(&mut qso(&format!("F{i}AA{k}")), &pc.settings().device_id).unwrap();
+            }
+            if i > 0 {
+                let l = TcpListener::bind("127.0.0.1:0").unwrap();
+                targets.push((pc.settings().device_id, l.local_addr().unwrap(), pc.settings().device_name));
+                let pc = pc.clone();
+                std::thread::spawn(move || {
+                    for st in l.incoming().flatten() {
+                        serve(&pc, st).unwrap();
+                    }
+                });
+            }
+        }
+        // PC éteint : port fermé
+        let dead = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        targets.push(("x".into(), dead, "Éteint".into()));
+        full_sync(&pcs[0], &targets);
+
+        let report = pcs[0].status.lock().unwrap().sync_report.clone().unwrap();
+        assert!(report.starts_with("Carnet sauvegardé · 2 appareil(s) à jour : Portable, Mint · ⚠ échec avec Éteint"), "{report}");
+        for pc in &pcs {
+            assert_eq!(Db::open(&pc.db_path).unwrap().all_active().len(), 600);
+            // la copie date d'avant la synchro : les 200 QSO de ce PC seulement
+            let dir = pc.db_path.parent().unwrap().join("sauvegardes/avant-synchro");
+            let mut f: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).collect();
+            f.sort();
+            assert_eq!(f.len(), 2, "{f:?}");
+            assert_eq!(Db::open(&f[1]).unwrap().all_active().len(), 200);
+            assert_eq!(std::fs::read_to_string(&f[0]).unwrap().to_uppercase().matches("<EOR>").count(), 200);
+        }
+        assert!(pcs[1].cloud_now.load(Ordering::SeqCst));
+        assert!(!pcs[2].cloud_now.load(Ordering::SeqCst));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Une saisie pendant que d'autres PC envoient leurs QSO garde son propre numéro : elle partira bien ensuite
+    #[test]
+    fn saisie_pendant_la_synchro() {
+        let p = std::env::temp_dir().join(format!("ondelog-simult-{}.sqlite", std::process::id()));
+        let _ = std::fs::remove_file(&p);
+        Db::open(&p).unwrap();
+        std::thread::scope(|sc| {
+            for t in 0..3 {
+                let p = &p;
+                sc.spawn(move || {
+                    let mut db = Db::open(p).unwrap();
+                    for k in 0..60 {
+                        let mut q = qso(&format!("F{t}X{k}"));
+                        if t == 0 {
+                            db.save_local(&mut q, "ici").unwrap();
+                        } else {
+                            q.uuid = format!("{t}-{k}");
+                            db.merge_many(&[q]).unwrap();
+                        }
+                    }
+                });
+            }
+        });
+        // 180 écritures, 180 numéros différents
+        assert_eq!(Db::open(&p).unwrap().max_seq(), 180);
+        let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn copies_locales_gardees() {
+        let dir = std::env::temp_dir().join(format!("ondelog-copies-{}", std::process::id()));
+        let d = dir.join("sauvegardes/avant-synchro");
+        std::fs::create_dir_all(&d).unwrap();
+        for i in 10..25 {
+            std::fs::write(d.join(format!("ondelog-202601{i}-000000.adi")), "x").unwrap();
+            std::fs::write(d.join(format!("ondelog-202601{i}-000000.sqlite")), "x").unwrap();
+        }
+        let new = crate::backup::local_copy(&dir.join("log.sqlite")).unwrap();
+        assert!(new.exists());
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 20);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Banc d'essai avec l'appli Android (android/app/src/test/.../CoreTest.kt, test interopWithPc) :
