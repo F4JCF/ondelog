@@ -1907,6 +1907,31 @@ impl App {
                 let by_qo100 = if f.editing { qo100::is(&f.q) } else { qo_on };
                 let mut save = false;
 
+                if f.editing {
+                    // profil du QSO : appliqué à la fiche, enregistré avec les autres modifications
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::tr("Profil"));
+                        let cur = ex(&f.q, "APP_ONDELOG_PROFILE").to_string();
+                        let mut pick = cur.clone();
+                        egui::ComboBox::from_id_salt("edit_profile")
+                            .selected_text(if cur.is_empty() { "—".to_string() } else { cur.clone() })
+                            .width(220.0)
+                            .show_ui(ui, |ui| {
+                                for p in &self.profiles {
+                                    ui.selectable_value(&mut pick, p.name.clone(), format!("{} ({})", p.name, p.station_callsign));
+                                }
+                            })
+                            .response
+                            .on_hover_text(crate::i18n::tr("Change l'indicatif, le locator, le poste, l'antenne… de ce QSO pour ceux du profil choisi. Les références de l'activation sont gardées."));
+                        if pick != cur {
+                            let old = self.profiles.iter().find(|p| p.name == cur);
+                            if let Some(p) = self.profiles.iter().find(|p| p.name == pick) {
+                                p.reassign(old, &mut f.q);
+                            }
+                        }
+                    });
+                    ui.label(RichText::new(format!("{}  ·  {}", f.q.station_callsign, f.q.my_gridsquare)).small().color(theme::MUTED()));
+                }
                 let call = ui.add(
                     egui::TextEdit::singleline(&mut f.q.call)
                         .hint_text(crate::i18n::tr("Indicatif"))

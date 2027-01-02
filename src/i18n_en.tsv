@@ -1147,7 +1147,7 @@ Batterie du PC	PC battery
 Poste {}	Rig {}
 Tension d'alimentation du poste, lue par le CAT	Rig supply voltage, read through CAT
 Poste : tension non disponible	Rig: voltage not available
-Ce poste ne donne pas sa tension par le CAT (Icom, Yaesu FT-991/710/DX10/DX101 et rigctld le font).	This rig does not report its voltage through CAT (Icom, Yaesu FT-991/710/DX10/DX101 and rigctld do).
+Ce poste ne donne pas sa tension par le CAT : c'est le cas du FT-891 (Icom, Yaesu FT-991/710/DX10/DX101 et rigctld la donnent).	This radio does not report its voltage through CAT: this is the case for the FT-891 (Icom, Yaesu FT-991/710/DX10/DX101 and rigctld do).
 Alerte batterie du PC	PC battery alert
 Alerte batterie du poste	Rig battery alert
 (0 : pas d'alerte)	(0: no alert)
@@ -2146,3 +2146,7 @@ Code d'envoi HRDLog.net	HRDLog.net upload code
 cet indicatif est dans mon compte Club Log (même jeton)	this callsign is in my Club Log account (same token)
 + {} ({} QSO au carnet)	+ {} ({} QSOs in the log)
 + Autre indicatif	+ Other callsign
+Profil	Profile
+Profil de station	Station profile
+Change l'indicatif, le locator, le poste, l'antenne… de ce QSO pour ceux du profil choisi. Les références de l'activation sont gardées.	Changes this QSO's call, locator, radio, antenna… to those of the chosen profile. Activation references are kept.
+Change l'indicatif, le locator, le poste, l'antenne… de ces QSO pour ceux du profil choisi. Les références des activations sont gardées.	Changes the call, locator, radio, antenna… of these QSOs to those of the chosen profile. Activation references are kept.

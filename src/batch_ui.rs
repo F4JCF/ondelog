@@ -2,7 +2,7 @@
 //! tableau), puis changer un champ sur tous à la fois (bande, mode, locator, indicatif station, puissance…),
 //! avec aperçu avant / après et annulation de la dernière correction.
 use super::{theme, App};
-use crate::db::Qso;
+use crate::db::{Profile, Qso};
 use eframe::egui::{self, RichText};
 use egui_extras::{Column, TableBuilder};
 
@@ -22,6 +22,7 @@ pub const FIELDS: &[(&str, &str)] = &[
     ("QTH", "QTH"),
     ("COMMENT", "Commentaire"),
     ("TIME", "Date et heure (décalage)"),
+    ("PROFILE", "Profil de station"),
     ("ADIF", "Autre champ ADIF…"),
 ];
 
@@ -62,6 +63,8 @@ pub struct BatchUi {
     /// QSO affichés dans le carnet au moment d'ouvrir la fenêtre par le titre d'une colonne
     pub view: Vec<String>,
     pub use_view: bool,
+    /// profils de station au moment de l'affichage (champ « Profil de station »)
+    pub profiles: Vec<Profile>,
     /// QSO tels qu'ils étaient avant la dernière correction
     pub undo: Vec<Qso>,
 }
@@ -88,6 +91,10 @@ fn get(q: &Qso, key: &str, adif: &str) -> String {
         "QTH" => q.qth.clone(),
         "COMMENT" => q.comment.clone(),
         "TIME" => q.start.clone(),
+        "PROFILE" => match q.extra.get("APP_ONDELOG_PROFILE") {
+            Some(p) => format!("{p} ({})", q.station_callsign),
+            None => q.station_callsign.clone(),
+        },
         _ => q.extra.get(&adif.trim().to_uppercase()).cloned().unwrap_or_default(),
     }
 }
@@ -136,6 +143,13 @@ pub fn apply(b: &BatchUi, q: &Qso) -> Qso {
     if key == "TIME" {
         if let Ok(t) = chrono::NaiveDateTime::parse_from_str(&q.start, "%Y-%m-%d %H:%M:%S") {
             q.start = (t + chrono::Duration::minutes(b.minutes)).format("%Y-%m-%d %H:%M:%S").to_string();
+        }
+        return q;
+    }
+    if key == "PROFILE" {
+        let cur = q.extra.get("APP_ONDELOG_PROFILE").cloned().unwrap_or_default();
+        if let Some(p) = b.profiles.iter().find(|p| p.name == b.value && p.name != cur) {
+            p.reassign(b.profiles.iter().find(|p| p.name == cur), &mut q);
         }
         return q;
     }
@@ -244,7 +258,10 @@ impl App {
             self.qsos.iter().filter(|q| matches(&self.batch, q)).cloned().collect()
         };
         let key = FIELDS[self.batch.field.min(FIELDS.len() - 1)].0;
-        let err = if key == "TIME" || self.batch.action == Action::Clear {
+        if key == "PROFILE" {
+            self.batch.profiles = self.profiles.clone();
+        }
+        let err = if key == "TIME" || key == "PROFILE" || self.batch.action == Action::Clear {
             Ok(())
         } else if key == "ADIF" && self.batch.adif_name.trim().is_empty() {
             Err("indiquez le nom du champ ADIF (par exemple SIG_INFO)".to_string())
@@ -340,6 +357,17 @@ impl App {
                     ui.add(egui::DragValue::new(&mut b.minutes).range(-1440 * 3..=1440 * 3).suffix(" min"));
                     ui.label(RichText::new(crate::i18n::tr("(60 = une heure plus tard, -120 = deux heures plus tôt : pratique après une erreur de fuseau horaire)")).small().color(theme::MUTED()));
                 });
+            } else if key == "PROFILE" {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Nouveau profil"));
+                    let cur = if b.profiles.iter().any(|p| p.name == b.value) { b.value.clone() } else { "—".to_string() };
+                    egui::ComboBox::from_id_salt("b_prof").width(240.0).selected_text(cur).show_ui(ui, |ui| {
+                        for p in &b.profiles {
+                            ui.selectable_value(&mut b.value, p.name.clone(), format!("{} ({})", p.name, p.station_callsign));
+                        }
+                    });
+                });
+                ui.label(RichText::new(crate::i18n::tr("Change l'indicatif, le locator, le poste, l'antenne… de ces QSO pour ceux du profil choisi. Les références des activations sont gardées.")).small().color(theme::MUTED()));
             } else {
                 ui.horizontal(|ui| {
                     ui.radio_value(&mut b.action, Action::Set, crate::i18n::tr("Remplacer par"));
@@ -484,6 +512,32 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn changer_profil() {
+        let fixe = Profile { name: "Fixe".into(), station_callsign: "F4XXX".into(), my_gridsquare: "JN33LP".into(), my_rig: "FT-991A".into(), my_city: "Nice".into(), tx_pwr: "100".into(), ..Default::default() };
+        let port = Profile { name: "Portable".into(), station_callsign: "f4xxx/p".into(), my_gridsquare: "jn33mo".into(), my_antenna: "Filaire".into(), tx_pwr: "50".into(), ..Default::default() };
+        let mut q = Qso { call: "DL1ABC".into(), ..Default::default() };
+        fixe.apply(&mut q);
+        let mut b = BatchUi { value: "Portable".into(), profiles: vec![fixe.clone(), port.clone()], ..Default::default() };
+        b.field = FIELDS.iter().position(|f| f.0 == "PROFILE").unwrap();
+        let r = apply(&b, &q);
+        assert_eq!((r.station_callsign.as_str(), r.my_gridsquare.as_str(), r.tx_pwr.as_str()), ("F4XXX/P", "JN33MO", "50"));
+        assert_eq!(r.extra["APP_ONDELOG_PROFILE"], "Portable");
+        assert_eq!(r.extra["MY_ANTENNA"], "Filaire");
+        assert!(!r.extra.contains_key("MY_RIG") && !r.extra.contains_key("MY_CITY"), "valeurs de l'ancien profil retirées");
+        assert_eq!(apply(&b, &r), r, "déjà dans ce profil : inchangé");
+        // activation : références gardées ; puissance et poste notés pour ce QSO gardés aussi
+        let mut a = q.clone();
+        a.tx_pwr = "10".into();
+        for (k, v) in [("APP_ONDELOG_OP", "u1"), ("MY_POTA_REF", "FR-2477"), ("MY_WWFF_REF", "FFF-1234"), ("MY_RIG", "FT-891")] {
+            a.extra.insert(k.into(), v.into());
+        }
+        let r = apply(&b, &a);
+        assert_eq!((r.extra["MY_POTA_REF"].as_str(), r.extra["MY_WWFF_REF"].as_str(), r.extra["MY_RIG"].as_str(), r.tx_pwr.as_str()), ("FR-2477", "FFF-1234", "FT-891", "10"));
+        // profil inconnu : rien ne change
+        b.value = "Autre".into();
+        assert_eq!(apply(&b, &q), q);
+    }
     #[test]
     fn correction() {
         let q = Qso { call: "f1abc".into(), start: "2026-12-15 22:03:00".into(), band: "20m".into(), mode: "FT8".into(), freq: 14.074, gridsquare: "".into(), ..Default::default() };
