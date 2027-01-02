@@ -34,6 +34,9 @@ impl App {
             }
             (a, b)
         };
+        // références déjà contactées, toutes bandes confondues
+        let worked_refs: std::collections::HashSet<(String, String)> =
+            self.qsos.iter().flat_map(|q| crate::refs::their_keys(&q.extra)).collect();
         egui::Window::new(crate::i18n::tr("📡 Spots"))
             .open(&mut open)
             .default_size([860.0, 460.0])
@@ -229,7 +232,7 @@ impl App {
                     .column(Column::initial(120.0).at_least(80.0))
                     .column(Column::initial(80.0))
                     .column(Column::initial(50.0))
-                    .column(Column::initial(if with_ref { 95.0 } else { 0.0 }).at_least(0.0))
+                    .column(Column::initial(if with_ref { 115.0 } else { 0.0 }).at_least(0.0))
                     .column(Column::remainder().at_least(120.0))
                     .column(Column::initial(80.0))
                     .header(22.0, |mut h| {
@@ -292,7 +295,17 @@ impl App {
                                 ui.label(crate::i18n::tr(&s.mode));
                             });
                             row.col(|ui| {
-                                ui.label(RichText::new(crate::i18n::tr(&s.reference)).color(theme::ORANGE()));
+                                // un spot WWBOTA peut annoncer plusieurs références : une coche pour chacune
+                                for rf in s.reference.split_whitespace() {
+                                    if worked_refs.contains(&crate::refs::worked_key(s.source, rf)) {
+                                        ui.label(RichText::new(rf).color(theme::MUTED()))
+                                            .on_hover_text(crate::i18n::tr("Référence déjà contactée"));
+                                        ui.label(RichText::new("✓").color(theme::GREEN()))
+                                            .on_hover_text(crate::i18n::tr("Référence déjà contactée"));
+                                    } else {
+                                        ui.label(RichText::new(rf).color(theme::ORANGE()));
+                                    }
+                                }
                             });
                             row.col(|ui| {
                                 let t = if with_ref { &s.info } else { &s.comment };

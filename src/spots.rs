@@ -80,6 +80,20 @@ fn hhmm(ts: &str) -> String {
     ts.get(11..16).unwrap_or("").to_string()
 }
 
+/// Heure d'un spot WWFF : secondes depuis 1970 (« 1798899900 ») ou date en clair
+fn hhmm_wwff(t: &str) -> String {
+    if t.len() >= 9 && t.bytes().all(|b| b.is_ascii_digit()) {
+        let n: i64 = t.parse().unwrap_or(0);
+        let secs = if n > 100_000_000_000 { n / 1000 } else { n };
+        return chrono::DateTime::from_timestamp(secs, 0).map(|d| d.format("%H:%M").to_string()).unwrap_or_default();
+    }
+    if t.len() >= 16 {
+        hhmm(t)
+    } else {
+        t.to_string()
+    }
+}
+
 fn mode_norm(m: &str) -> String {
     match m.to_uppercase().as_str() {
         "USB" | "LSB" | "PHONE" => "SSB".into(),
@@ -121,14 +135,7 @@ pub fn parse_wwff(v: &Value) -> Vec<Spot> {
                 .filter(|s| s.is_object())
                 .map(|s| Spot {
                     source: "WWFF",
-                    time: {
-                        let t = st(s, "spot_time");
-                        if t.len() >= 16 {
-                            hhmm(&t)
-                        } else {
-                            t
-                        }
-                    },
+                    time: hhmm_wwff(&st(s, "spot_time")),
                     call: st(s, "activator").to_uppercase(),
                     hz: (num(s.get("frequency_khz")) * 1000.0).round() as u64,
                     mode: mode_norm(&st(s, "mode")),
@@ -654,6 +661,14 @@ pub fn age_min(time: &str, now_min: i64) -> i64 {
 
 #[cfg(test)]
 mod tri {
+    #[test]
+    fn heure_wwff() {
+        // 1798899900 = 2027-01-02 14:25:00 UTC
+        assert_eq!(super::hhmm_wwff("1798899900"), "14:25");
+        assert_eq!(super::hhmm_wwff("1798899900000"), "14:25");
+        assert_eq!(super::hhmm_wwff("2026-12-12T21:40:12"), "21:40");
+        assert_eq!(super::hhmm_wwff("21:40"), "21:40");
+    }
     #[test]
     fn age() {
         assert_eq!(super::age_min("23:58", 2), 4);

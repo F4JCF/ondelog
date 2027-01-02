@@ -1054,9 +1054,58 @@ pub fn their_ref(extra: &std::collections::BTreeMap<String, String>) -> Option<(
     g("IOTA").map(|r| ("IOTA".into(), r))
 }
 
+/// Clé de comparaison d'une référence contactée : majuscules, sans le lieu POTA (« US-4567@US-CA »)
+pub fn worked_key(program: &str, reference: &str) -> (String, String) {
+    let r = reference.trim().split('@').next().unwrap_or("").trim();
+    (program.trim().to_uppercase(), r.to_uppercase())
+}
+
+/// Toutes les références contactées d'un QSO : un même QSO peut compter pour plusieurs programmes
+/// (POTA et WWFF) et pour plusieurs références d'un programme (« FR-2477,FR-7086 »)
+pub fn their_keys(extra: &std::collections::BTreeMap<String, String>) -> Vec<(String, String)> {
+    let g = |k: &str| extra.get(k).map(|v| v.as_str()).unwrap_or("");
+    let mut out = Vec::new();
+    for (p, v) in [
+        ("POTA", g("POTA_REF")),
+        ("WWFF", g("WWFF_REF")),
+        ("SOTA", g("SOTA_REF")),
+        ("IOTA", g("IOTA")),
+        (g("SIG"), g("SIG_INFO")),
+    ] {
+        for r in v.split(|c: char| matches!(c, ',' | ';') || c.is_whitespace()) {
+            let k = worked_key(p, r);
+            if !k.0.is_empty() && !k.1.is_empty() && !out.contains(&k) {
+                out.push(k);
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn references_contactees() {
+        let x = |v: &[(&str, &str)]| {
+            their_keys(&v.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect())
+        };
+        let k = |p: &str, r: &str| (p.to_string(), r.to_string());
+        // saisie d'OndeLog : SIG et WWFF_REF donnent une seule référence
+        assert_eq!(
+            x(&[("SIG", "WWFF"), ("SIG_INFO", "dlff-0671"), ("WWFF_REF", "DLFF-0671")]),
+            vec![k("WWFF", "DLFF-0671")]
+        );
+        // un QSO pour deux programmes, et deux parcs POTA avec leur lieu
+        assert_eq!(
+            x(&[("POTA_REF", "US-0001@US-CA, US-0002"), ("WWFF_REF", "KFF-0784")]),
+            vec![k("POTA", "US-0001"), k("POTA", "US-0002"), k("WWFF", "KFF-0784")]
+        );
+        assert_eq!(x(&[("SIG", "WWBOTA"), ("SIG_INFO", "B/G-0001")]), vec![k("WWBOTA", "B/G-0001")]);
+        // ma propre activation ne compte pas comme une référence contactée
+        assert!(x(&[("MY_WWFF_REF", "FFF-1234"), ("SIG", "WWFF")]).is_empty());
+    }
+
     #[test]
     fn parse_expand() {
         let pota = "reference,name,active,entityId,locationDesc,latitude,longitude,grid\n\

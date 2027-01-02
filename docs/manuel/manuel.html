@@ -456,7 +456,7 @@
   <li><b>Onglet DX cluster</b> : choisissez un nœud dans la liste (par exemple <code>dxc.ve7cc.net:23</code>), puis <b>Connecter</b>. OndeLog s'identifie avec l'indicatif du profil actif, sans /P. Les 300 derniers spots sont gardés, un seul par station et par bande. Le champ <i>commande</i> envoie une commande au cluster (<code>sh/dx 30</code>, <code>set/filter</code>…).</li>
   <li><b>Signaler une station</b> (cluster connecté) : indicatif (repris de la saisie), fréquence du poste et commentaire, puis <b>Envoyer le spot</b>. OndeLog envoie <code>DX 14250.0 ZL1AA 59 CQ</code> au cluster.</li>
   <li><b>Filtres</b> : <i>Bande en cours seulement</i>, et mode (CW, phonie, numérique).</li>
-  <li><b>Couleurs</b> : indicatif en orange s'il n'a jamais été contacté, coche verte ✓ s'il a déjà été contacté sur cette bande. La ligne proche de votre fréquence est surlignée.</li>
+  <li><b>Couleurs</b> : indicatif en orange s'il n'a jamais été contacté, coche verte ✓ s'il a déjà été contacté sur cette bande. De même, une <b>référence déjà contactée</b> (parc, sommet, bunker), sur n'importe quelle bande et avec n'importe quelle station, passe en gris avec une coche verte ✓. La ligne proche de votre fréquence est surlignée.</li>
   <li><b>Badges</b> à côté de l'indicatif : <span style="color:#d33">NOUVEAU</span> entité DXCC jamais contactée, <span style="color:#d90">BANDE</span> entité jamais contactée sur cette bande, <span style="color:#2a2">IOTA</span> île jamais contactée, QSL entité à confirmer (si vous l'avez demandé). Ce sont les mêmes règles que les alertes DX ci-dessous.</li>
   <li><b>Clic sur un spot</b> : le poste se place sur la fréquence et le mode du spot, et la saisie est préparée (indicatif, fréquence, bande, mode, RST). Pour un activateur, la ligne <b>Activation</b> est remplie avec son programme et sa référence.</li>
 </ul>
@@ -469,7 +469,7 @@
   <li><b>entité nouvelle sur la bande</b> : déjà contactée, mais pas sur la bande du spot (pour le DXCC 5 bandes ou le Challenge) ;</li>
   <li><b>entité contactée mais jamais confirmée</b> : désactivé au départ ; utile pour retrouver une station dont la QSL manque ;</li>
   <li><b>nouvelle île IOTA</b> : la référence (EU-005, OC-001…) est lue dans le commentaire du spot ;</li>
-  <li><b>Bandes surveillées</b> : toutes, ou seulement celles où vous avez une antenne ;</li>
+  <li><b>Bandes surveillées</b> : toutes, ou seulement celles où vous avez une antenne ; la liste des alertes de la session se limite aussitôt aux bandes et aux cases choisies ;</li>
   <li><b>se connecter au démarrage</b> : OndeLog se connecte tout seul au DX cluster choisi dans la fenêtre des spots.</li>
 </ul>
 <p>Le contacté et le confirmé viennent du <a href="#suivi">suivi des diplômes</a> (QSL papier et LoTW, plus eQSL si vous cochez la case). Une même station n'est signalée qu'une fois par bande et par séance, et les vieux spots (plus de 15 minutes) relus à la connexion ne déclenchent pas d'alerte. Les alertes de la séance restent listées dans la fenêtre <i>Alertes DX</i>.</p>
