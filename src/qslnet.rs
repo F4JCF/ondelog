@@ -1,4 +1,4 @@
-//! QSL en ligne : envoi à LoTW (par TQSL), eQSL et Club Log, et téléchargement des confirmations LoTW / eQSL.
+//! QSL en ligne : envoi à LoTW (par TQSL), eQSL, Club Log, QRZ Logbook, HRDLog.net, HamQTH et QRZCQ, et téléchargement des confirmations LoTW / eQSL.
 //! Les échanges réseau tournent dans un fil à part ; le résultat revient par `Job`.
 use crate::db::Qso;
 use crate::settings::Settings;
@@ -13,9 +13,11 @@ pub enum Service {
     Clublog,
     Qrz,
     Hrdlog,
+    Hamqth,
+    Qrzcq,
 }
 
-pub const ALL: [Service; 5] = [Service::Qrz, Service::Lotw, Service::Eqsl, Service::Clublog, Service::Hrdlog];
+pub const ALL: [Service; 7] = [Service::Qrz, Service::Lotw, Service::Eqsl, Service::Clublog, Service::Hrdlog, Service::Hamqth, Service::Qrzcq];
 
 impl Service {
     pub fn name(self) -> &'static str {
@@ -25,6 +27,8 @@ impl Service {
             Service::Clublog => "Club Log",
             Service::Qrz => "QRZ Logbook",
             Service::Hrdlog => "HRDLog.net",
+            Service::Hamqth => "HamQTH",
+            Service::Qrzcq => "QRZCQ",
         }
     }
     /// champs ADIF « envoyé » (statut, date)
@@ -35,6 +39,9 @@ impl Service {
             Service::Clublog => ("CLUBLOG_QSO_UPLOAD_STATUS", "CLUBLOG_QSO_UPLOAD_DATE"),
             Service::Qrz => ("QRZCOM_QSO_UPLOAD_STATUS", "QRZCOM_QSO_UPLOAD_DATE"),
             Service::Hrdlog => ("HRDLOG_QSO_UPLOAD_STATUS", "HRDLOG_QSO_UPLOAD_DATE"),
+            Service::Hamqth => ("HAMQTH_QSO_UPLOAD_STATUS", "HAMQTH_QSO_UPLOAD_DATE"),
+            // pas de champ ADIF officiel pour QRZCQ
+            Service::Qrzcq => ("APP_ONDELOG_QRZCQ_STATUS", "APP_ONDELOG_QRZCQ_DATE"),
         }
     }
     /// clé de `Settings::auto_since`
@@ -45,6 +52,8 @@ impl Service {
             Service::Clublog => "clublog",
             Service::Qrz => "qrz",
             Service::Hrdlog => "hrdlog",
+            Service::Hamqth => "hamqth",
+            Service::Qrzcq => "qrzcq",
         }
     }
     /// envoi automatique activé sur ce PC
@@ -55,6 +64,8 @@ impl Service {
             Service::Clublog => s.auto_clublog,
             Service::Qrz => s.auto_qrz,
             Service::Hrdlog => s.auto_hrdlog,
+            Service::Hamqth => s.auto_hamqth,
+            Service::Qrzcq => s.auto_qrzcq,
         }
     }
     fn auto_mut(self, s: &mut Settings) -> &mut bool {
@@ -64,6 +75,8 @@ impl Service {
             Service::Clublog => &mut s.auto_clublog,
             Service::Qrz => &mut s.auto_qrz,
             Service::Hrdlog => &mut s.auto_hrdlog,
+            Service::Hamqth => &mut s.auto_hamqth,
+            Service::Qrzcq => &mut s.auto_qrzcq,
         }
     }
     /// réglages minimaux présents pour ce service
@@ -74,6 +87,8 @@ impl Service {
             Service::Clublog => !s.clublog_token.trim().is_empty() && !s.clublog_call.trim().is_empty(),
             Service::Qrz => !s.qrz_logbook_key.trim().is_empty(),
             Service::Hrdlog => !s.hrdlog_call.trim().is_empty() && !s.hrdlog_code.trim().is_empty(),
+            Service::Hamqth => !s.hamqth_user.trim().is_empty() && !s.hamqth_password.is_empty(),
+            Service::Qrzcq => !s.qrzcq_key.trim().is_empty(),
         }
     }
 }
@@ -91,6 +106,9 @@ pub struct Account {
     pub clublog: bool,
     pub qrz_key: String,
     pub hrdlog_code: String,
+    /// le compte HamQTH principal gère aussi le carnet de cet indicatif
+    pub hamqth: bool,
+    pub qrzcq_key: String,
 }
 
 /// Les comptes sont écrits dans settings.json en un seul texte, que vault.rs chiffre comme un mot de passe
@@ -152,7 +170,7 @@ pub fn file_for_call(base: &std::path::Path, call: &str) -> std::path::PathBuf {
 /// Indicatif des comptes principaux ; à défaut, celui que donnent les identifiants (LoTW, eQSL… s'ouvrent à son indicatif)
 pub fn main_call(s: &Settings) -> String {
     let is_call = |c: &&String| c.chars().any(|x| x.is_ascii_digit()) && c.chars().any(|x| x.is_ascii_alphabetic()) && c.chars().all(|x| x.is_ascii_alphanumeric() || x == '/');
-    [&s.qsl_call, &s.lotw_user, &s.eqsl_user, &s.hrdlog_call, &s.clublog_call].map(|c| c.trim().to_uppercase()).iter().find(is_call).cloned().unwrap_or_default()
+    [&s.qsl_call, &s.lotw_user, &s.eqsl_user, &s.hrdlog_call, &s.clublog_call, &s.hamqth_user, &s.qrzcq_user].map(|c| c.trim().to_uppercase()).iter().find(is_call).cloned().unwrap_or_default()
 }
 
 /// Réglages à utiliser pour les QSO faits sous cet indicatif exact ; None = pas de compte pour lui
@@ -176,6 +194,10 @@ pub fn settings_for(s: &Settings, call: &str) -> Option<Settings> {
     c.qrz_logbook_key = a.qrz_key.clone();
     c.hrdlog_call = only(!a.hrdlog_code.is_empty());
     c.hrdlog_code = a.hrdlog_code.clone();
+    if !a.hamqth {
+        c.hamqth_user.clear();
+    }
+    c.qrzcq_key = a.qrzcq_key.clone();
     c.qsl_call = call;
     Some(c)
 }
@@ -186,7 +208,8 @@ pub fn other_owner(svc: Service, s: &Settings) -> Option<String> {
         Service::Eqsl => &s.eqsl_user,
         Service::Clublog => &s.clublog_call,
         Service::Hrdlog => &s.hrdlog_call,
-        Service::Lotw | Service::Qrz => return None,
+        // HamQTH et QRZCQ : l'indicatif du QSO est donné avec chaque envoi, le site refuse s'il n'est pas à ce compte
+        Service::Lotw | Service::Qrz | Service::Hamqth | Service::Qrzcq => return None,
     };
     (!owner.trim().is_empty() && !same_call(owner, &main_call(s))).then(|| owner.trim().to_uppercase())
 }
@@ -737,6 +760,148 @@ pub fn hrdlog_onair(cfg: &Settings, freq_mhz: f64, mode: &str) -> Result<(), Str
     }
 }
 
+/// Adresse du service, ou celle d'un faux serveur pour les essais
+fn env_url(var: &str, url: &str) -> String {
+    std::env::var(var).unwrap_or_else(|_| url.into())
+}
+
+// --- HamQTH : API v2, un QSO par demande (JSON), dans le carnet de l'indicatif indiqué
+
+const HAMQTH_API: &str = "https://www.hamqth.com/api/v2";
+/// HamQTH demande de ne pas envoyer un carnet entier QSO par QSO
+const HAMQTH_MAX: usize = 500;
+/// Champs ADIF décrits par HamQTH ; les autres ne sont pas envoyés
+const HAMQTH_FIELDS: [&str; 20] = [
+    "CALL", "QSO_DATE", "TIME_ON", "TIME_OFF", "BAND", "MODE", "SUBMODE", "FREQ", "RST_SENT", "RST_RCVD", "NAME", "QTH", "TX_PWR", "GRIDSQUARE", "MY_GRIDSQUARE", "IOTA", "DXCC", "CQZ", "ITUZ",
+    "QSL_VIA",
+];
+
+fn hamqth_body(call: &str, q: &Qso) -> serde_json::Value {
+    let rec = crate::adif::parse(&crate::adif::export(std::slice::from_ref(q))).into_iter().next().unwrap_or_default();
+    let qso: serde_json::Map<String, serde_json::Value> =
+        HAMQTH_FIELDS.iter().filter_map(|k| rec.get(*k).filter(|v| !v.trim().is_empty()).map(|v| (k.to_lowercase(), v.trim().into()))).collect();
+    serde_json::json!({ "callsign": call, "qso": qso })
+}
+
+/// Demande JSON ; rend le code HTTP et la réponse, même en cas de refus
+fn post_json(url: &str, token: Option<&str>, body: &serde_json::Value) -> Result<(u16, serde_json::Value), String> {
+    let mut r = agent().post(url).set("Content-Type", "application/json").set("Accept", "application/json");
+    if let Some(t) = token {
+        r = r.set("Authorization", &format!("Bearer {t}"));
+    }
+    let (code, r) = match r.send_string(&body.to_string()) {
+        Ok(r) => (r.status(), r),
+        Err(ureq::Error::Status(c, r)) => (c, r),
+        Err(e) => return Err(net_err(e)),
+    };
+    Ok((code, serde_json::from_str(&r.into_string().unwrap_or_default()).unwrap_or_default()))
+}
+
+fn hamqth_token(api: &str, cfg: &Settings) -> Result<String, String> {
+    let (code, j) = post_json(&format!("{api}/login"), None, &serde_json::json!({ "callsign": cfg.hamqth_user.trim(), "password": cfg.hamqth_password }))?;
+    match (code, j["token"].as_str()) {
+        (200..=299, Some(t)) => Ok(t.to_string()),
+        (401, _) => Err("identifiant ou mot de passe HamQTH refusé".into()),
+        (429, _) => Err("HamQTH refuse la connexion pour l'instant (trop d'essais) ; vérifiez le mot de passe".into()),
+        (c, _) => Err(format!("HamQTH a répondu {c}")),
+    }
+}
+
+fn hamqth_upload(api: &str, cfg: &Settings, qsos: &[Qso]) -> Outcome {
+    let svc = Service::Hamqth;
+    if !svc.configured(cfg) {
+        return Outcome::Error(svc, "identifiant ou mot de passe HamQTH non renseigné (Paramètres › QSL en ligne)".into());
+    }
+    let token = match hamqth_token(api, cfg) {
+        Ok(t) => t,
+        Err(e) => return Outcome::Error(svc, e),
+    };
+    let call = main_call(cfg);
+    let (mut ok, mut dup, mut notes) = (vec![], 0, vec![]);
+    // un QSO refusé (champ invalide) n'empêche pas les suivants de partir
+    let (mut bad, mut why) = (0, String::new());
+    for q in qsos.iter().take(HAMQTH_MAX) {
+        let stop = match post_json(&format!("{api}/log/qso"), Some(&token), &hamqth_body(&call, q)) {
+            Ok((200..=299, _)) => {
+                ok.push(q.uuid.clone());
+                continue;
+            }
+            Ok((409, _)) => {
+                dup += 1;
+                ok.push(q.uuid.clone());
+                continue;
+            }
+            Ok((422, j)) => {
+                bad += 1;
+                if why.is_empty() {
+                    why = format!("{} : {}", q.call, j["detail"].as_str().unwrap_or("champ invalide").chars().take(160).collect::<String>());
+                }
+                continue;
+            }
+            Ok((401, _)) => "connexion HamQTH refusée".to_string(),
+            Ok((403, _)) => format!("l'indicatif {call} n'est pas géré par ce compte HamQTH"),
+            Ok((c, _)) => format!("HamQTH a répondu {c}"),
+            Err(e) => format!("HamQTH injoignable : {e}"),
+        };
+        notes.push(if ok.is_empty() { stop } else { format!("puis arrêt : {stop}") });
+        break;
+    }
+    if bad > 0 {
+        notes.push(format!("{bad} QSO refusés par HamQTH ({why})"));
+    }
+    if ok.is_empty() {
+        return Outcome::Error(svc, notes.join(", "));
+    }
+    if qsos.len() > HAMQTH_MAX {
+        notes.push(format!("{HAMQTH_MAX} QSO au plus par envoi : relancez pour la suite, ou importez tout le carnet (ADIF) sur hamqth.com"));
+    }
+    let n = ok.len();
+    let mut msg = if dup > 0 { format!("{n} QSO envoyés ({dup} y étaient déjà)") } else { format!("{n} QSO envoyés") };
+    for x in notes {
+        msg.push_str(&format!(", {x}"));
+    }
+    Outcome::Sent(svc, ok, msg)
+}
+
+// --- QRZCQ : un fichier ADIF par demande (JSON), une demande par minute au plus
+
+const QRZCQ_API: &str = "https://ssl.qrzcq.com/api/logupload";
+static QRZCQ_LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+/// Temps à attendre avant la prochaine demande à QRZCQ
+fn qrzcq_wait() -> Duration {
+    QRZCQ_LAST.lock().unwrap().map(|t| Duration::from_secs(65).saturating_sub(t.elapsed())).unwrap_or_default()
+}
+
+fn qrzcq_body(cfg: &Settings, qsos: &[Qso]) -> serde_json::Value {
+    serde_json::json!({
+        "auth": { "call": main_call(cfg), "key": cfg.qrzcq_key.trim() },
+        "data": { "adif": crate::adif::export(qsos) },
+    })
+}
+
+/// Réponse de QRZCQ : {"status":"OK","message":"DATA_QUEUED"} ; tout le reste est un refus
+fn qrzcq_result(code: u16, j: &serde_json::Value) -> Result<String, String> {
+    if (200..300).contains(&code) && j["status"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("OK")) {
+        return Ok("fichier reçu par QRZCQ, import en cours chez eux".into());
+    }
+    match j["message"].as_str().map(|m| m.trim()).filter(|m| !m.is_empty()) {
+        Some(m) => Err(format!("QRZCQ a refusé l'envoi ({}) : vérifiez la clé API et l'indicatif", m.chars().take(120).collect::<String>())),
+        None if (200..300).contains(&code) => Err("réponse inattendue de QRZCQ".into()),
+        None => Err(format!("QRZCQ a répondu {code}")),
+    }
+}
+
+fn qrzcq_upload(url: &str, cfg: &Settings, qsos: &[Qso]) -> Result<String, String> {
+    if !Service::Qrzcq.configured(cfg) {
+        return Err("clé API QRZCQ non renseignée (Paramètres › QSL en ligne)".into());
+    }
+    std::thread::sleep(qrzcq_wait());
+    *QRZCQ_LAST.lock().unwrap() = Some(std::time::Instant::now());
+    let (code, j) = post_json(url, None, &qrzcq_body(cfg, qsos)).map_err(|e| format!("QRZCQ injoignable : {e}"))?;
+    qrzcq_result(code, &j)
+}
+
 /// Résultat du dernier test de clé QRZ Logbook (None = en cours)
 static KEY_TEST: Mutex<Option<Option<Result<String, String>>>> = Mutex::new(None);
 
@@ -745,6 +910,8 @@ fn upload_group(svc: Service, cfg: &Settings, qsos: &[Qso]) -> Outcome {
     let r = match svc {
         Service::Qrz => return qrz_upload(cfg, qsos),
         Service::Hrdlog => return hrdlog_upload(cfg, qsos),
+        Service::Hamqth => return hamqth_upload(&env_url("ONDELOG_HAMQTH_URL", HAMQTH_API), cfg, qsos),
+        Service::Qrzcq => qrzcq_upload(&env_url("ONDELOG_QRZCQ_URL", QRZCQ_API), cfg, qsos),
         Service::Lotw => lotw_upload(cfg, &crate::adif::export(qsos)),
         Service::Eqsl => eqsl_upload(cfg, &crate::adif::export(qsos)),
         Service::Clublog => clublog_upload(cfg, &crate::adif::export(qsos)),
@@ -1003,6 +1170,74 @@ mod tests {
         assert_eq!(hrdlog_error("<R><Error>x</Error></R>").as_deref(), Some("x"));
     }
 
+    /// Faux serveur : une réponse (code, corps) par demande, rend les demandes reçues
+    fn serveur(rep: Vec<(u16, &'static str)>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        let t = std::thread::spawn(move || {
+            rep.into_iter()
+                .map(|(code, body)| {
+                    let (mut c, _) = l.accept().unwrap();
+                    let (mut b, mut buf) = (vec![], [0u8; 4096]);
+                    loop {
+                        let n = c.read(&mut buf).unwrap();
+                        b.extend_from_slice(&buf[..n]);
+                        let t = String::from_utf8_lossy(&b).to_string();
+                        let len = t.to_lowercase().split_once("content-length: ").and_then(|x| x.1.split("\r\n").next()?.parse::<usize>().ok());
+                        if n == 0 || t.find("\r\n\r\n").zip(len).is_some_and(|(h, l)| b.len() >= h + 4 + l) {
+                            break;
+                        }
+                    }
+                    write!(c, "HTTP/1.1 {code} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+                    String::from_utf8_lossy(&b).to_string()
+                })
+                .collect()
+        });
+        (url, t)
+    }
+
+    #[test]
+    fn envoi_hamqth() {
+        let c = Settings { hamqth_user: "F4JCF".into(), hamqth_password: "secret".into(), qsl_accounts: vec![Account { call: "F4JCF/P".into(), hamqth: true, ..Default::default() }, Account { call: "FR/F4JCF/P".into(), ..Default::default() }], ..cfg() };
+        assert_eq!(ready_calls(Service::Hamqth, &c), ["F4JCF", "F4JCF/P"]);
+        let p = settings_for(&c, "F4JCF/P").unwrap();
+        // accepté, déjà présent, refusé (champ invalide), accepté
+        let (url, t) = serveur(vec![(200, r#"{"token":"T1"}"#), (201, "{}"), (409, "{}"), (422, r#"{"detail":"band: invalid"}"#), (201, "{}")]);
+        let list = [q("a", "F4JCF/P"), q("b", "F4JCF/P"), q("c", "F4JCF/P"), q("d", "F4JCF/P")];
+        let Outcome::Sent(_, ids, msg) = hamqth_upload(&url, &p, &list) else { panic!() };
+        assert_eq!(ids, ["a", "b", "d"]);
+        assert!(msg.contains("1 y étaient déjà") && msg.contains("1 QSO refusés par HamQTH (DL1ABC : band: invalid)"), "{msg}");
+        let req = t.join().unwrap();
+        assert!(req[0].starts_with("POST /login ") && req[1].starts_with("POST /log/qso ") && req[1].contains("Bearer T1"));
+        let j: serde_json::Value = serde_json::from_str(req[1].split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(j["callsign"], "F4JCF/P");
+        assert_eq!((j["qso"]["call"].as_str(), j["qso"]["qso_date"].as_str(), j["qso"]["mode"].as_str()), (Some("DL1ABC"), Some("20260501"), Some("SSB")));
+        // mot de passe refusé ; indicatif non géré : rien n'est marqué envoyé
+        let (url, _t) = serveur(vec![(401, "{}")]);
+        assert!(matches!(hamqth_upload(&url, &p, &list), Outcome::Error(_, e) if e.contains("mot de passe HamQTH refusé")));
+        let (url, _t) = serveur(vec![(200, r#"{"token":"T"}"#), (403, "{}")]);
+        assert!(matches!(hamqth_upload(&url, &p, &list), Outcome::Error(_, e) if e.contains("F4JCF/P n'est pas géré")));
+    }
+
+    #[test]
+    fn envoi_qrzcq() {
+        let c = Settings { qrzcq_key: "K".into(), ..cfg() };
+        // clé du fixe jamais utilisée pour le portable
+        assert_eq!(ready_calls(Service::Qrzcq, &c), ["F4JCF"]);
+        let (url, t) = serveur(vec![(200, r#"{"status":"OK","message":"DATA_QUEUED"}"#)]);
+        assert!(qrzcq_upload(&url, &c, &[q("a", "F4JCF"), q("b", "F4JCF")]).is_ok());
+        assert!(qrzcq_wait() > Duration::from_secs(55));
+        let req = t.join().unwrap();
+        let j: serde_json::Value = serde_json::from_str(req[0].split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!((j["auth"]["call"].as_str(), j["auth"]["key"].as_str()), (Some("F4JCF"), Some("K")));
+        assert_eq!(crate::adif::parse(j["data"]["adif"].as_str().unwrap()).len(), 2);
+        let no = |c: u16, t: &str| qrzcq_result(c, &serde_json::from_str(t).unwrap_or_default()).unwrap_err();
+        assert!(no(200, r#"{"status":"ERROR","message":"AUTH_FAILED"}"#).contains("AUTH_FAILED"));
+        assert_eq!(no(500, "oups"), "QRZCQ a répondu 500");
+        assert_eq!(no(200, "<html>"), "réponse inattendue de QRZCQ");
+    }
+
     #[test]
     fn reponse_qrz_logbook() {
         let m = qrz_parse("RESULT=FAIL&REASON=Unable+to+add%3A+duplicate&EXTENDED=\n");
@@ -1159,7 +1394,7 @@ impl super::App {
         let now_ms = chrono::Utc::now().timestamp_millis();
         for i in 0..ALL.len() {
             let svc = ALL[(self.qauto.rr + i) % ALL.len()];
-            if !svc.auto(&cfg) {
+            if !svc.auto(&cfg) || (svc == Service::Qrzcq && !qrzcq_wait().is_zero()) {
                 continue;
             }
             // un indicatif à la fois, chacun par son compte
@@ -1234,7 +1469,7 @@ impl super::App {
             ui.label(RichText::new(crate::i18n::tr(b)).color(theme::CYAN()));
         }
         let targets = self.targets();
-        for svc in [Service::Lotw, Service::Eqsl, Service::Clublog, Service::Qrz, Service::Hrdlog] {
+        for svc in [Service::Lotw, Service::Eqsl, Service::Clublog, Service::Qrz, Service::Hrdlog, Service::Hamqth, Service::Qrzcq] {
             let (sf, _) = svc.sent_fields();
             let todo: Vec<Qso> = targets.iter().filter(|q| ex(q, sf) != "Y").cloned().collect();
             let label = match svc {
@@ -1417,8 +1652,14 @@ fn accounts_ui(ui: &mut egui::Ui, s: &mut Settings, calls: &[(String, usize)]) {
                 ui.label(crate::i18n::tr("Code d'envoi HRDLog.net"));
                 field(ui, &mut a.hrdlog_code, true, "");
                 ui.end_row();
+                ui.label(crate::i18n::tr("Clé API QRZCQ"));
+                field(ui, &mut a.qrzcq_key, true, "");
+                ui.end_row();
                 ui.label("Club Log");
                 ui.checkbox(&mut a.clublog, crate::i18n::tr("cet indicatif est dans mon compte Club Log (même jeton)"));
+                ui.end_row();
+                ui.label("HamQTH");
+                ui.checkbox(&mut a.hamqth, crate::i18n::tr("mon compte HamQTH gère aussi cet indicatif"));
                 ui.end_row();
             });
         });
@@ -1550,6 +1791,25 @@ fn settings_inner(ui: &mut egui::Ui, s: &mut Settings, calls: &[(String, usize)]
     });
     ui.checkbox(&mut s.hrdlog_onair, crate::i18n::tr("Afficher « On Air » sur HRDLog.net (fréquence et mode du poste)"));
     ui.label(RichText::new(crate::i18n::tr("Sur hrdlog.net : le « Upload code » est envoyé par e-mail à l'inscription et visible dans le profil. Ce n'est pas le mot de passe du site.")).small().color(theme::MUTED()));
+    ui.add_space(6.0);
+    theme::section(ui, "HamQTH");
+    egui::Grid::new("q_hamqth").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+        ui.label(crate::i18n::tr("Identifiant HamQTH"));
+        tx(ui, &mut s.hamqth_user, "F4XXX");
+        ui.end_row();
+        ui.label(crate::i18n::tr("Mot de passe HamQTH"));
+        pw(ui, &mut s.hamqth_password);
+        ui.end_row();
+    });
+    ui.label(RichText::new(crate::i18n::tr("C'est le même compte que pour la recherche du nom (Paramètres › Recherche) : s'il y est déjà renseigné, il n'y a rien à ajouter.")).small().color(theme::MUTED()));
+    ui.add_space(6.0);
+    theme::section(ui, "QRZCQ");
+    egui::Grid::new("q_qrzcq").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
+        ui.label(crate::i18n::tr("Clé API QRZCQ"));
+        pw(ui, &mut s.qrzcq_key);
+        ui.end_row();
+    });
+    ui.label(RichText::new(crate::i18n::tr("La clé API (API-Key) de votre compte qrzcq.com, pas le mot de passe de recherche. QRZCQ accepte un envoi par minute : les QSO partent groupés, puis le site les importe.")).small().color(theme::MUTED()));
     ui.add_space(6.0);
     accounts_ui(ui, s, calls);
     ui.add_space(6.0);

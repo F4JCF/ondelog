@@ -1,3 +1,13 @@
+## OndeLog 0.72.0
+
+**Les derniers QSO partent aussi tout seuls vers HamQTH et QRZCQ**
+
+- *Paramètres › QSL en ligne › Envoi automatique des QSO notés* : deux nouvelles cases, **HamQTH** et **QRZCQ**, à côté de QRZ Logbook, LoTW, eQSL, Club Log et HRDLog.net. Chaque QSO noté est envoyé, puis marqué envoyé ; sans Internet, il attend.
+- **HamQTH** : le compte de la recherche du nom suffit. **QRZCQ** : il faut la clé API de votre compte ; les QSO partent groupés, une fois par minute au plus, comme le site le demande.
+- Menu *QSL* : *Envoyer à HamQTH* et *Envoyer à QRZCQ*, pour les QSO déjà au carnet.
+- Comme pour les autres services, F4XXX, F4XXX/P et FR/F4XXX/P restent séparés (rubrique *Autres indicatifs*).
+- Mode d'emploi mis à jour (chapitre 22).
+
 ## OndeLog 0.71.0
 
 - **Spots : coche verte sur les références déjà contactées** (POTA, WWFF, SOTA, WWBOTA), comme pour l'indicatif. La référence passe en gris avec ✓ dès qu'elle est dans le carnet comme référence contactée, quelles que soient la bande et la station.

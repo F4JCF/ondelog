@@ -2150,3 +2150,23 @@ Profil	Profile
 Profil de station	Station profile
 Change l'indicatif, le locator, le poste, l'antenne… de ce QSO pour ceux du profil choisi. Les références de l'activation sont gardées.	Changes this QSO's call, locator, radio, antenna… to those of the chosen profile. Activation references are kept.
 Change l'indicatif, le locator, le poste, l'antenne… de ces QSO pour ceux du profil choisi. Les références des activations sont gardées.	Changes the call, locator, radio, antenna… of these QSOs to those of the chosen profile. Activation references are kept.
+identifiant ou mot de passe HamQTH refusé	HamQTH username or password refused
+HamQTH refuse la connexion pour l'instant (trop d'essais) ; vérifiez le mot de passe	HamQTH is refusing sign-in for now (too many attempts); check the password
+HamQTH a répondu {}	HamQTH answered {}
+HamQTH injoignable : {}	HamQTH unreachable: {}
+connexion HamQTH refusée	HamQTH sign-in refused
+identifiant ou mot de passe HamQTH non renseigné (Paramètres › QSL en ligne)	HamQTH username or password missing (Settings › Online QSL)
+l'indicatif {} n'est pas géré par ce compte HamQTH	callsign {} is not managed by this HamQTH account
+{} QSO refusés par HamQTH ({})	{} QSOs refused by HamQTH ({})
+fichier reçu par QRZCQ, import en cours chez eux	file received by QRZCQ, import in progress on their side
+QRZCQ a refusé l'envoi ({}) : vérifiez la clé API et l'indicatif	QRZCQ refused the upload ({}): check the API key and the callsign
+réponse inattendue de QRZCQ	unexpected answer from QRZCQ
+QRZCQ a répondu {}	QRZCQ answered {}
+QRZCQ injoignable : {}	QRZCQ unreachable: {}
+clé API QRZCQ non renseignée (Paramètres › QSL en ligne)	QRZCQ API key missing (Settings › Online QSL)
+Clé API QRZCQ	QRZCQ API key
+Identifiant HamQTH	HamQTH username
+Mot de passe HamQTH	HamQTH password
+mon compte HamQTH gère aussi cet indicatif	my HamQTH account also manages this callsign
+C'est le même compte que pour la recherche du nom (Paramètres › Recherche) : s'il y est déjà renseigné, il n'y a rien à ajouter.	This is the same account as for the name lookup (Settings › Lookup): if it is already filled in there, there is nothing to add.
+La clé API (API-Key) de votre compte qrzcq.com, pas le mot de passe de recherche. QRZCQ accepte un envoi par minute : les QSO partent groupés, puis le site les importe.	The API key of your qrzcq.com account, not the lookup password. QRZCQ accepts one upload per minute: QSOs are sent in groups, then imported by the site.
