@@ -238,6 +238,10 @@ pub struct Settings {
     pub auto_lotw: bool,
     pub auto_eqsl: bool,
     pub auto_clublog: bool,
+    /// HamQTH : même compte que la recherche ; QRZCQ : clé API du carnet
+    pub auto_hamqth: bool,
+    pub auto_qrzcq: bool,
+    pub qrzcq_key: String,
     pub auto_since: std::collections::BTreeMap<String, String>,
     /// matériel en service sur ce PC (carnet du matériel)
     pub gear: crate::gear::InUse,
@@ -458,6 +462,9 @@ impl Default for Settings {
             auto_lotw: false,
             auto_eqsl: false,
             auto_clublog: false,
+            auto_hamqth: false,
+            auto_qrzcq: false,
+            qrzcq_key: String::new(),
             auto_since: Default::default(),
             gear: Default::default(),
             rec_on: false,
