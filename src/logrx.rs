@@ -242,11 +242,23 @@ mod tests {
     #[test]
     fn tcp_carnet_et_navigateur() {
         use std::io::Write;
-        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-        let mut s = crate::settings::Settings::default();
-        s.logrx_port = port;
-        let st = start(crate::shared::for_test(s));
-        std::thread::sleep(Duration::from_millis(500));
+        // le port libre trouvé peut être repris par un autre test avant l'ouverture : on attend l'écoute, sinon un autre port
+        let (st, port) = (0..10)
+            .find_map(|_| {
+                let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+                let mut s = crate::settings::Settings::default();
+                s.logrx_port = port;
+                let st = start(crate::shared::for_test(s));
+                for _ in 0..200 {
+                    let msg = st.lock().unwrap().msg.clone();
+                    if !msg.is_empty() {
+                        return msg.starts_with("à l'écoute").then_some((st, port));
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                None
+            })
+            .expect("aucun port disponible");
         let rec = |c: &str| format!("<call:5>{c}<qso_date:8>20261221<time_on:4>1200<band:3>20m<mode:3>SSB<eor>");
         let send = |parts: &[String]| {
             let mut c = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
